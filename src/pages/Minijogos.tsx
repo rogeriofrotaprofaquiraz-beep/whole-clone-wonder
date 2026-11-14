@@ -6,13 +6,14 @@ import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { addCoins } from "@/lib/playerEconomy";
+import MoleculeStructureBuilder from "@/components/game/MoleculeStructureBuilder";
 import {
-  QUESTION_COUNTS, coinsFor, MOLECULES, sameAtoms, HUNT_ELEMENTS, PLANET, ESCAPE, CELLS, cellVoltage, rounds, norm, shuffle,
+  QUESTION_COUNTS, coinsFor, MOLECULES, HUNT_ELEMENTS, PLANET, ESCAPE, CELLS, cellVoltage, rounds, norm, shuffle,
 } from "@/lib/miniGames";
 
 type GameKey = "moleculas" | "biologicas" | "caca" | "planeta" | "escape" | "pilhas" | "temperatura";
 const GAMES: { key: GameKey; emoji: string; title: string; area: string; desc: string }[] = [
-  { key: "moleculas", emoji: "🧩", title: "Montagem de Moléculas", area: "Orgânica e Geral", desc: "Junte átomos C, H, O, N, Cl para formar a molécula pedida." },
+  { key: "moleculas", emoji: "🧩", title: "Montagem de Moléculas", area: "Orgânica e Geral", desc: "Ligue átomos C, H, O, N, Cl com ligações simples, duplas ou triplas, como o benzeno." },
   { key: "biologicas", emoji: "🧬", title: "Moléculas Biológicas", area: "Bioquímica", desc: "Monte glicose, aminoácido e ureia como um quebra-cabeça." },
   { key: "caca", emoji: "🗺️", title: "Caça aos Elementos", area: "Inorgânica", desc: "Ache metais, gases nobres e halogênios no mapa." },
   { key: "planeta", emoji: "🌍", title: "Salve o Planeta", area: "Ambiental", desc: "Escolha os processos menos poluentes." },
@@ -76,7 +77,7 @@ type Q = { prompt: string; render: (answer: (ok: boolean, why?: string) => void)
 function buildQuestions(game: GameKey, n: number): Q[] {
   if (game === "moleculas" || game === "biologicas") {
     const pool = MOLECULES.filter((m) => (game === "biologicas" ? m.level === 3 : m.level < 3 || m.name === "Ácido acético"));
-    return rounds(pool, n).map((m) => ({ prompt: `Monte: ${m.name}`, render: (ans) => <MoleculeBuilder target={m.atoms} onDone={(ok) => ans(ok, `${m.name} = ${m.formula}`)} /> }));
+    return rounds(pool, n).map((m) => ({ prompt: `Monte: ${m.name}`, render: (ans) => <MoleculeStructureBuilder target={m.atoms} onDone={(ok, why) => ans(ok, `${m.name} = ${m.formula}${why ? ` — ${why}` : ""}`)} /> }));
   }
   if (game === "caca") {
     const targets: ("metal" | "gás nobre" | "halogênio")[] = ["metal", "gás nobre", "halogênio"];
@@ -165,33 +166,6 @@ function Runner({ game, count, onExit }: { game: GameKey; count: number; onExit:
         </div>
       )}
     </Card>
-  );
-}
-
-const ATOMS = ["C", "H", "O", "N", "Cl"];
-function MoleculeBuilder({ target, onDone }: { target: Record<string, number>; onDone: (ok: boolean) => void }) {
-  const [built, setBuilt] = useState<Record<string, number>>({});
-  const addAtom = (a: string) => setBuilt((b) => ({ ...b, [a]: (b[a] ?? 0) + 1 }));
-  return (
-    <div className="space-y-3">
-      <div className="flex gap-2 flex-wrap">
-        {ATOMS.map((a) => (
-          <div key={a} draggable onDragStart={(e) => e.dataTransfer.setData("atom", a)} onClick={() => addAtom(a)}
-            className="w-12 h-12 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold cursor-grab select-none">{a}</div>
-        ))}
-      </div>
-      <div onDragOver={(e) => e.preventDefault()} onDrop={(e) => addAtom(e.dataTransfer.getData("atom"))}
-        className="min-h-24 rounded-xl border-2 border-dashed border-border p-3 flex flex-wrap gap-2 items-center">
-        {Object.keys(built).length === 0 && <span className="text-sm text-muted-foreground">Arraste ou toque nos átomos</span>}
-        {Object.entries(built).flatMap(([a, n]) => Array.from({ length: n }, (_, k) => (
-          <button key={a + k} onClick={() => setBuilt((b) => ({ ...b, [a]: b[a] - 1 }))} className="w-9 h-9 rounded-full bg-accent text-accent-foreground font-bold">{a}</button>
-        )))}
-      </div>
-      <div className="flex gap-2">
-        <Button onClick={() => onDone(sameAtoms(Object.fromEntries(Object.entries(built).filter(([, n]) => n > 0)), target))}>Conferir</Button>
-        <Button variant="outline" onClick={() => setBuilt({})}>Limpar</Button>
-      </div>
-    </div>
   );
 }
 

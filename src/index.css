@@ -70,6 +70,13 @@ All colors MUST be HSL.
     --qtype-purple: 291 40% 45%;
     --qtype-game: 32 90% 48%;
     --qtype-selected: 270 70% 95%;
+    --atom-c: 210 62% 34%;
+    --atom-h: 220 6% 72%;
+    --atom-o: 0 70% 48%;
+    --atom-n: 228 70% 60%;
+    --atom-cl: 130 55% 40%;
+    --bond: 220 8% 60%;
+    --bond-warn: 36 95% 50%;
 
     --sidebar-background: 0 0% 98%;
 

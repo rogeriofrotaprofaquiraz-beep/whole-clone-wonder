@@ -13,6 +13,9 @@ export const MOLECULES: Molecule[] = [
   { name: "Ácido clorídrico", formula: "HCl", atoms: { H: 1, Cl: 1 }, level: 1 },
   { name: "Etanol", formula: "C₂H₅OH", atoms: { C: 2, H: 6, O: 1 }, level: 2 },
   { name: "Metanol", formula: "CH₃OH", atoms: { C: 1, H: 4, O: 1 }, level: 2 },
+  { name: "Eteno", formula: "C₂H₄", atoms: { C: 2, H: 4 }, level: 2 },
+  { name: "Etino", formula: "C₂H₂", atoms: { C: 2, H: 2 }, level: 2 },
+  { name: "Benzeno", formula: "C₆H₆", atoms: { C: 6, H: 6 }, level: 2 },
   { name: "Clorometano", formula: "CH₃Cl", atoms: { C: 1, H: 3, Cl: 1 }, level: 2 },
   { name: "Ácido acético", formula: "CH₃COOH", atoms: { C: 2, H: 4, O: 2 }, level: 3 },
   { name: "Glicina (aminoácido)", formula: "C₂H₅NO₂", atoms: { C: 2, H: 5, N: 1, O: 2 }, level: 3 },
@@ -23,6 +26,86 @@ export function sameAtoms(a: Record<string, number>, b: Record<string, number>) 
   const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
   for (const k of keys) if ((a[k] ?? 0) !== (b[k] ?? 0)) return false;
   return true;
+}
+
+// Montagem estrutural: cada elemento precisa completar sua valência.
+export const VALENCE: Record<string, number> = { C: 4, H: 1, O: 2, N: 3, Cl: 1 };
+export type PlacedAtom = { id: number; el: string; x: number; y: number };
+export type BondOrder = 1 | 2 | 3;
+export type Bond = { a: number; b: number; order: BondOrder };
+export type AtomIssue = { id: number; label: string; have: number; need: number };
+export type StructureReport = {
+  atomIssues: AtomIssue[];
+  countMessages: string[];
+  connected: boolean;
+  stable: boolean;
+  ok: boolean;
+  messages: string[];
+};
+
+const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
+
+export function atomLabels(atoms: PlacedAtom[]): Record<number, string> {
+  const seen: Record<string, number> = {};
+  const out: Record<number, string> = {};
+  for (const a of atoms) { seen[a.el] = (seen[a.el] ?? 0) + 1; out[a.id] = `${a.el}${seen[a.el]}`; }
+  return out;
+}
+
+export function analyzeStructure(atoms: PlacedAtom[], bonds: Bond[], target?: Record<string, number>): StructureReport {
+  const labels = atomLabels(atoms);
+  const used: Record<number, number> = {};
+  for (const b of bonds) { used[b.a] = (used[b.a] ?? 0) + b.order; used[b.b] = (used[b.b] ?? 0) + b.order; }
+  const atomIssues: AtomIssue[] = atoms
+    .map((a) => ({ id: a.id, label: labels[a.id], have: used[a.id] ?? 0, need: VALENCE[a.el] ?? 0 }))
+    .filter((i) => i.have !== i.need);
+
+  const countMessages: string[] = [];
+  if (target) {
+    const built: Record<string, number> = {};
+    for (const a of atoms) built[a.el] = (built[a.el] ?? 0) + 1;
+    for (const el of new Set([...Object.keys(target), ...Object.keys(built)])) {
+      const d = (target[el] ?? 0) - (built[el] ?? 0);
+      if (d > 0) countMessages.push(`${plural(d, "Falta", "Faltam")} ${d} ${plural(d, "átomo", "átomos")} de ${el}`);
+      if (d < 0) countMessages.push(`${plural(-d, "Sobra", "Sobram")} ${-d} ${plural(-d, "átomo", "átomos")} de ${el}`);
+    }
+  }
+
+  let connected = true;
+  if (atoms.length > 1) {
+    const seen = new Set<number>([atoms[0].id]);
+    const stack = [atoms[0].id];
+    while (stack.length) {
+      const cur = stack.pop()!;
+      for (const b of bonds) {
+        const other = b.a === cur ? b.b : b.b === cur ? b.a : null;
+        if (other !== null && !seen.has(other)) { seen.add(other); stack.push(other); }
+      }
+    }
+    connected = seen.size === atoms.length;
+  }
+
+  const messages = [
+    ...countMessages,
+    ...atomIssues.map((i) => {
+      const d = i.need - i.have;
+      return d > 0
+        ? `${i.label}: ${plural(d, "falta", "faltam")} ${d} ${plural(d, "ligação", "ligações")} (faz ${i.need})`
+        : `${i.label}: ${plural(-d, "sobra", "sobram")} ${-d} ${plural(-d, "ligação", "ligações")} (faz só ${i.need})`;
+    }),
+    ...(connected ? [] : ["Há partes soltas: ligue todos os átomos numa só molécula"]),
+  ];
+  const stable = atoms.length > 0 && atomIssues.length === 0 && connected;
+  return { atomIssues, countMessages, connected, stable, ok: stable && countMessages.length === 0, messages };
+}
+
+/** Toca numa ligação existente: simples → dupla → tripla → remove. */
+export function cycleBond(bonds: Bond[], a: number, b: number): Bond[] {
+  const i = bonds.findIndex((x) => (x.a === a && x.b === b) || (x.a === b && x.b === a));
+  if (i < 0) return [...bonds, { a, b, order: 1 }];
+  const cur = bonds[i];
+  if (cur.order === 3) return bonds.filter((_, k) => k !== i);
+  return bonds.map((x, k) => (k === i ? { ...x, order: (cur.order + 1) as BondOrder } : x));
 }
 
 export type HuntEl = { symbol: string; name: string; group: number; period: number; family: "metal" | "gás nobre" | "halogênio" | "outro" };
