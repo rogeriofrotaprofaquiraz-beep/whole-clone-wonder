@@ -9,3 +9,4 @@
 - Use studentQuestions and atomic server reservations for individual question selection; course_question_disciplines and teacher-managed student_game_courses define eligibility, and student_question_history prevents cross-game/device repeats.
 - Bind code-room access to game_session_participants and team_members.user_id; local saved names or team IDs never establish authorization.
 - Private storage reads require owner_id or a server-validated administrator; shared course and hero media are delivered through their published signed links, not unrestricted bucket listing.
+- Render profile and gallery portraits through HeroPortrait so uploaded videos play as videos instead of broken images, while selected generated images retain priority.

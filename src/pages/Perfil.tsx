@@ -19,6 +19,7 @@ import { HeroOptionsDialog } from "@/components/game/HeroOptionsDialog";
 import { backgroundsFor } from "@/lib/elementBackgrounds";
 import { buildAvatarDataUrl } from "@/lib/localAvatar";
 import { AvatarModuleBuilder } from "@/components/game/AvatarModuleBuilder";
+import { HeroPortrait } from "@/components/game/HeroPortrait";
 import { APPEARANCE_LABELS, APPEARANCE_GROUPS, APPEARANCE_OPTIONS } from "@/lib/heroAppearance";
 
 
@@ -115,9 +116,8 @@ export default function Perfil() {
 
   // Prévia local do compositor — usada apenas na aba de personalização, NUNCA no card principal
   const livePreview = buildAvatarDataUrl(avatar?.appearance ?? {}, currentSymbol);
-  // Card principal: SOMENTE arte de IA. Desenhos simples (SVG) nunca são exibidos.
+  // Preserva o avatar escolhido e exibe a carta base no formato original.
   const gen = avatar?.generated_url as string | undefined;
-  const isSimpleDrawing = !!gen && (gen.startsWith("data:image/svg") || /\.svg(\?|$)/i.test(gen) || gen.includes("/fallback-"));
   const avatarImage = gen || currentEl.heroImage;
 
   // Arte da carta que pode servir de referência visual para a IA (imagem fixa, não vídeo/SVG)
@@ -304,7 +304,7 @@ export default function Perfil() {
             </CardHeader>
             <CardContent>
               <div className={`relative rounded-2xl overflow-hidden border-[3px] ${frame.ring} ${frame.glow} bg-slate-950 aspect-[2/3]`}>
-                <img src={avatarImage} alt={currentEl.heroName} className="w-full h-full object-cover"/>
+                <HeroPortrait src={avatarImage} fallback={currentEl.heroImage} name={currentEl.heroName} className="w-full h-full object-cover" />
                 <div className="absolute top-2 left-2">
                   <div className={`min-w-10 h-10 px-2 rounded-xl flex items-center justify-center border ${fb.bg} ${fb.text} ${fb.border} ${fb.glow} backdrop-blur-md`}>
                     <span className="text-xl font-black italic">{currentEl.symbol}</span>
@@ -390,7 +390,7 @@ export default function Perfil() {
                     </div>
                     <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3 max-h-[600px] overflow-y-auto pr-2">
                       {allCards
-                        .filter((el) => el.heroImage && !el.heroImage.endsWith(".mp4"))
+                        .filter((el) => el.heroImage)
                         .slice()
                         .sort((a, b) => gallerySort === "number" ? a.number - b.number : a.name.localeCompare(b.name, "pt-BR"))
                         .map((el) => {
@@ -414,7 +414,7 @@ export default function Perfil() {
                               className={`relative rounded-xl overflow-hidden border-2 transition-all hover:scale-[1.03] ${selected ? "border-emerald-400 ring-2 ring-emerald-400" : "border-white/10 hover:border-white/40"}`}
                             >
                               <div className="aspect-[2/3] bg-slate-950">
-                                <img src={el.heroImage} alt={el.heroName} className="w-full h-full object-cover" loading="lazy"/>
+                                <HeroPortrait src={el.heroImage} name={el.heroName} className="w-full h-full object-cover" loading="lazy" />
                               </div>
                               <div className="absolute top-1 left-1 text-[10px] font-black bg-black/70 rounded px-1.5 py-0.5">{el.symbol}</div>
                               <div className="absolute top-1 right-1 text-[10px] font-black bg-black/70 rounded px-1.5 py-0.5">#{el.number}</div>
