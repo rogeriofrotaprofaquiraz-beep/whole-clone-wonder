@@ -30,3 +30,8 @@
 - [x] Restringir regras abertas de dados pessoais, avaliações, permissões e salas a pessoas autorizadas.
 - [x] Vincular a leitura de arquivos privados ao proprietário ou administrador.
 - [x] Testar bloqueios de acesso e entrada autenticada em sala; repetir a verificação de segurança (nenhum alerta crítico nesses controles; 6 avisos e 6 informativos permanecem).
+
+# Roadmap (prompt-78)
+- [x] Analisar os heróis do site indicado e aplicar a direção visual às gerações de perfil e administração, preservando elemento e aparência escolhida.
+- [x] Testar as regras (6 testes passaram), publicar as duas funções e tentar geração autenticada sem substituir heróis salvos.
+- [ ] Conferir a imagem gerada: bloqueado por créditos de IA esgotados no espaço de trabalho; nenhuma nova tentativa até reposição.

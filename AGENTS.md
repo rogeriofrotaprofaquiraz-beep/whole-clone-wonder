@@ -10,3 +10,4 @@
 - Bind code-room access to game_session_participants and team_members.user_id; local saved names or team IDs never establish authorization.
 - Private storage reads require owner_id or a server-validated administrator; shared course and hero media are delivered through their published signed links, not unrestricted bucket listing.
 - Render profile and gallery portraits through HeroPortrait so uploaded videos play as videos instead of broken images, while selected generated images retain priority.
+- Share elemental hero art direction between player-avatar and administrator generation through a function-local shared prompt helper so both preserve chemical identity and user appearance consistently.

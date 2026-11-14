@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { elementHeroStyle } from "../_shared/elementHeroStyle.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -136,7 +137,12 @@ Deno.serve(async (req) => {
 
     const generateOne = async (variationIdx: number): Promise<{ url?: string; fallback?: boolean; reason?: string }> => {
       const diversity = `RANDOM CASTING for variation #${variationIdx + 1}: ${pick(sexes)} hero, ${pick(ethns)} ethnicity, ${pick(skins)} skin tone, ${pick(hairs)} hair, ${pick(builds)} build, unique pose. Each variation MUST look like a different person.`;
-      const fullPrompt = diversity + " " + prompt;
+      const fullPrompt = [
+        diversity,
+        `ELEMENT DETAILS (use physical properties and powers; disregard any card-frame, badge or caption layout instructions): ${prompt}`,
+        elementHeroStyle({ symbol, name: name || symbol, heroName }),
+        "The art direction above overrides any conflicting layout or generic laboratory style from the element details. Render only the full-bleed hero artwork, not a trading card.",
+      ].join("\n");
       try {
         const aiResp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
           method: "POST",

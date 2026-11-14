@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { elementHeroStyle } from "../_shared/elementHeroStyle.ts";
 
 /**
  * Avatar ULTRARREALISTA.
@@ -241,7 +242,7 @@ Deno.serve(async (req) => {
         ? `IGNORE the character shown in the reference — DO NOT copy his face, body, hair, ethnicity, gender or pose. Replace him entirely with the personalized character described below.`
         : ``,
       ``,
-      `FORMAT: vertical 2:3, full bleed photo, no borders, no UI, no text, no logos, no watermark, no numbers, no captions.`,
+      `FORMAT: vertical 2:3, full bleed artwork, no borders, no UI, no text except the chemical chest symbol, no logos, no watermark, no numbers, no captions.`,
       ``,
       `CHARACTER (MANDATORY):`,
       `- Gender presentation: ${genderEn} (MUST clearly look ${genderEn}).`,
@@ -266,9 +267,7 @@ Deno.serve(async (req) => {
       a.accessory ? `- Accessory: wearing ${a.accessory.replace(/_/g, " ")}.` : "",
       a.pose ? `- Pose override: ${a.pose.replace(/_/g, " ")} hero pose.` : "",
       ``,
-      `STYLE PATTERN (MANDATORY, match this look): high-end photorealistic studio photograph of a real person in a sleek superhero suit, like a professional cosplay/movie still — natural skin texture, real fabric and metallic sheen, friendly confident expression, NOT illustration.`,
-      `COMPOSITION: FULL-BODY head to feet, standing upright and centered, both feet on the floor inside frame, camera at chest height, sharp focus on the character, background softly in focus.`,
-      `LIGHTING: bright clean soft daylight with cool blue accents, glossy reflections on the floor, crisp and realistic.`,
+      elementHeroStyle({ symbol: el.symbol, name: el.name, heroName: el.hero_name, description: el.hero_description }),
       ``,
       `COSTUME:`,
       `- Suit texture evokes the REAL natural texture of "${el.name}".`,
@@ -277,8 +276,7 @@ Deno.serve(async (req) => {
       `- Outfit: ${outfitDesc}.`,
       accDesc && `- Accessory: ${accDesc}.`,
       ``,
-      `BACKGROUND: bright modern high-tech chemistry laboratory — white benches, glass flasks and beakers with colored liquids, microscope, monitor showing a molecule, glowing glass reactor, polished reflective floor; add subtle touches related to "${el.name}".`,
-      bgDesc && `Subtly blend with: ${bgDesc}.`,
+      bgDesc && `Equipped background (mandatory): ${bgDesc}.`,
       a.scene ? `Background override (mandatory): set the scene in a ${a.scene.replace(/_/g, " ")} environment, photoreal cinematic.` : ``,
       ``,
       `STRICTLY FORBIDDEN: copying the face/body/hair/gender of any person in the reference, pixel art, cartoon, anime, drawing, card frame, borders, captions, atomic numbers, UI chrome, watermarks, cropped feet or head.`,
