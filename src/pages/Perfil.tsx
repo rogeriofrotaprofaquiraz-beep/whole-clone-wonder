@@ -18,7 +18,6 @@ import { QuestionLog } from "@/components/game/QuestionLog";
 import { HeroOptionsDialog } from "@/components/game/HeroOptionsDialog";
 import { backgroundsFor } from "@/lib/elementBackgrounds";
 import { buildAvatarDataUrl } from "@/lib/localAvatar";
-import { AvatarModuleBuilder } from "@/components/game/AvatarModuleBuilder";
 import { HeroPortrait } from "@/components/game/HeroPortrait";
 import { APPEARANCE_LABELS, APPEARANCE_GROUPS, APPEARANCE_OPTIONS } from "@/lib/heroAppearance";
 
@@ -357,19 +356,12 @@ export default function Perfil() {
             <Tabs defaultValue="customize">
               <TabsList className="bg-slate-900/60 border border-white/10">
                 <TabsTrigger value="customize">1. Criar avatar ultrarrealista</TabsTrigger>
-                <TabsTrigger value="montar">🧩 Montar (grátis)</TabsTrigger>
                 <TabsTrigger value="gallery">2. Galeria de heróis</TabsTrigger>
                 <TabsTrigger value="questoes">3. Minhas questões</TabsTrigger>
               </TabsList>
 
               <TabsContent value="questoes">
                 {session?.user?.id && <Card><CardContent className="p-4"><QuestionLog userId={session.user.id} /></CardContent></Card>}
-              </TabsContent>
-              <TabsContent value="montar">
-                <Card className="bg-slate-900/60 border-white/10"><CardContent className="p-4">
-                  <AvatarModuleBuilder appearance={avatar?.appearance ?? {}} symbol={currentSymbol} elementName={currentEl.name} busy={busy}
-                    onApplyOption={(k, v) => updateAppearance({ [k]: v })} onSave={applyLocalAvatar} />
-                </CardContent></Card>
               </TabsContent>
               <TabsContent value="gallery">
                 <Card className="bg-slate-900/60 border-white/10">
