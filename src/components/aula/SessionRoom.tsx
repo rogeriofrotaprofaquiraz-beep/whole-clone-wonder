@@ -46,10 +46,22 @@ export function SessionRoom({ code, isHost }: { code: string; isHost: boolean })
   useEffect(() => {
     let canceled = false;
     (async () => {
+      const { data: current } = await supabase.auth.getUser();
+      if (!current.user) { toast.error("Faça login para entrar na sala"); setLoading(false); return; }
+      const { data: accessible } = await supabase.from("game_sessions").select("id").eq("code", code).maybeSingle();
+      if (!accessible) {
+        const { error: joinError } = await supabase.rpc("join_game_session_by_code", { _code: code });
+        if (joinError) { toast.error(joinError.message); setLoading(false); return; }
+      }
       const { data, error } = await supabase.from("game_sessions").select("*").eq("code", code).maybeSingle();
       if (canceled) return;
       if (error || !data) { toast.error("Sala não encontrada"); setLoading(false); return; }
       setSession(data);
+      const { data: identity } = await supabase.from("team_members").select("team_id,display_name").eq("user_id", current.user.id);
+      const { data: roomTeams } = await supabase.from("game_teams").select("id").eq("session_id", data.id);
+      const membership = identity?.find(member => roomTeams?.some(team => team.id === member.team_id));
+      setMyTeamId(membership?.team_id ?? null);
+      if (membership) setMyName(membership.display_name);
       setLoading(false);
     })();
     return () => { canceled = true; };
@@ -82,7 +94,8 @@ export function SessionRoom({ code, isHost }: { code: string; isHost: boolean })
   }, [session?.current_question_id]);
 
   const loadTeams = async () => {
-    const { data } = await supabase.from("game_teams").select("*").eq("session_id", session!.id).order("score", { ascending: false });
+    if (!session?.id) return;
+    const { data } = await supabase.from("game_teams").select("*").eq("session_id", session.id).order("score", { ascending: false });
     setTeams(data ?? []);
   };
   const loadMembers = async () => {
@@ -94,8 +107,9 @@ export function SessionRoom({ code, isHost }: { code: string; isHost: boolean })
     setMembers(data ?? []);
   };
   const loadAnswers = async () => {
-    const { data } = await supabase.from("session_answers").select("*").eq("session_id", session!.id)
-      .eq("round_number", session!.current_round).order("created_at");
+    if (!session?.id) return;
+    const { data } = await supabase.from("session_answers").select("*").eq("session_id", session.id)
+      .eq("round_number", session.current_round).order("created_at");
     setAnswers(data ?? []);
   };
 
@@ -109,7 +123,9 @@ export function SessionRoom({ code, isHost }: { code: string; isHost: boolean })
   };
   const joinTeam = async (teamId: string) => {
     if (!myName.trim()) { toast.error("Digite seu nome"); return; }
-    const { error } = await supabase.from("team_members").insert({ team_id: teamId, display_name: myName.trim() });
+    const { data: current } = await supabase.auth.getUser();
+    if (!current.user) { toast.error("Faça login para entrar na equipe"); return; }
+    const { error } = await supabase.from("team_members").insert({ team_id: teamId, display_name: myName.trim(), user_id: current.user.id });
     if (error) { toast.error(error.message); return; }
     setMyTeamId(teamId);
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ code, teamId, name: myName.trim() }));

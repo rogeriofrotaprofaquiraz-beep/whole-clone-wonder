@@ -218,6 +218,20 @@
       "when": 1794671795093,
       "tag": "0030_team_student_question_history",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1794673191977,
+      "tag": "0031_restrict_private_data_and_file_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1794673258147,
+      "tag": "0032_protect_player_statistics",
+      "breakpoints": true
     }
   ]
 }

@@ -7,3 +7,5 @@
 - All format-compatible questions are shared across games; game labels do not exclude questions, because the student's assigned course disciplines determine the bank.
 - Disciplines are rows in question_disciplines mapped to a chem_area; chem_questions.discipline stores the key so disciplines stay editable while games keep filtering by area.
 - Use studentQuestions and atomic server reservations for individual question selection; course_question_disciplines and teacher-managed student_game_courses define eligibility, and student_question_history prevents cross-game/device repeats.
+- Bind code-room access to game_session_participants and team_members.user_id; local saved names or team IDs never establish authorization.
+- Private storage reads require owner_id or a server-validated administrator; shared course and hero media are delivered through their published signed links, not unrestricted bucket listing.

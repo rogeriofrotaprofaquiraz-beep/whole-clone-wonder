@@ -1,0 +1,1 @@
+DROP POLICY "player_stats_select_all_authenticated" ON public.player_stats; CREATE POLICY own_player_statistics_read ON public.player_stats FOR SELECT TO authenticated USING(user_id=auth.uid() OR public.is_staff(auth.uid()));

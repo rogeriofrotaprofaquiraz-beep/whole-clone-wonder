@@ -1086,6 +1086,46 @@ export type Database = {
         }
         Relationships: []
       }
+      game_session_participants: {
+        Row: {
+          joined_at: string
+          session_id: string
+          user_id: string
+        }
+        Insert: {
+          joined_at?: string
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          joined_at?: string
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_session_participants_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "game_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "game_session_participants_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "leaderboard"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "game_session_participants_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       game_sessions: {
         Row: {
           area: Database["public"]["Enums"]["chem_area"]
@@ -1143,6 +1183,7 @@ export type Database = {
         Row: {
           color: string
           created_at: string
+          created_by: string | null
           id: string
           name: string
           ready: boolean
@@ -1152,6 +1193,7 @@ export type Database = {
         Insert: {
           color?: string
           created_at?: string
+          created_by?: string | null
           id?: string
           name: string
           ready?: boolean
@@ -1161,6 +1203,7 @@ export type Database = {
         Update: {
           color?: string
           created_at?: string
+          created_by?: string | null
           id?: string
           name?: string
           ready?: boolean
@@ -1168,6 +1211,20 @@ export type Database = {
           session_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "game_teams_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "leaderboard"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "game_teams_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "game_teams_session_id_fkey"
             columns: ["session_id"]
@@ -2110,18 +2167,21 @@ export type Database = {
           id: string
           joined_at: string
           team_id: string
+          user_id: string | null
         }
         Insert: {
           display_name: string
           id?: string
           joined_at?: string
           team_id: string
+          user_id?: string | null
         }
         Update: {
           display_name?: string
           id?: string
           joined_at?: string
           team_id?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -2129,6 +2189,20 @@ export type Database = {
             columns: ["team_id"]
             isOneToOne: false
             referencedRelation: "game_teams"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "leaderboard"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -2395,6 +2469,8 @@ export type Database = {
         Args: { _amount: number; _user_ids: string[] }
         Returns: number
       }
+      can_access_game_session: { Args: { _session: string }; Returns: boolean }
+      can_manage_game_team: { Args: { _team: string }; Returns: boolean }
       claim_game_questions: {
         Args: { _game: string; _ids: string[] }
         Returns: {
@@ -2572,6 +2648,7 @@ export type Database = {
       }
       is_staff: { Args: { _uid: string }; Returns: boolean }
       join_class_by_code: { Args: { _code: string }; Returns: string }
+      join_game_session_by_code: { Args: { _code: string }; Returns: string }
       link_child_by_code: { Args: { _code: string }; Returns: string }
       lookup_user_ids_by_emails: {
         Args: { _emails: string[] }

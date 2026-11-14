@@ -24,4 +24,9 @@
 - [x] Unificar seleção individual e de equipes cadastradas por cursos e disciplinas atribuídos pelo professor, sem reiniciar histórico.
 - [x] Registrar questões e índice de acertos no dossiê, com 4 pontos por acerto e 1 por erro.
 - [x] Testar regras e conferir Quiz, salvamento de cursos e leitura do dossiê autenticados.
-- [ ] Vincular todos os participantes das salas por código a contas individuais e testar vários aparelhos — a sala atual identifica integrantes por nome, sem vínculo seguro com contas.
+- [x] Vincular os participantes das salas por código a contas individuais; entrada e confirmação conferidas com uma conta autenticada.
+
+# Roadmap (prompt-71)
+- [x] Restringir regras abertas de dados pessoais, avaliações, permissões e salas a pessoas autorizadas.
+- [x] Vincular a leitura de arquivos privados ao proprietário ou administrador.
+- [x] Testar bloqueios de acesso e entrada autenticada em sala; repetir a verificação de segurança (nenhum alerta crítico nesses controles; 6 avisos e 6 informativos permanecem).
