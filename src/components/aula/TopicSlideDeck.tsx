@@ -1,3 +1,4 @@
+import { flattenTree } from "./subtopicTree";
 import SlideCanvas, { type CanvasSlide } from "./SlideCanvas";
 import { groupSlides } from "@/lib/slideGroups";
 import { deckPercent, saveDeckScore, logDeckScore, PASS_PERCENT } from "@/lib/deckScore";
@@ -30,8 +31,9 @@ export function buildSlides(c: any, subtopics: any[] = [], heroImg?: string): Sl
   if (arr(c.daily_life).length) s.push({ title: "No dia a dia", emoji: "🏠", lines: arr(c.daily_life) });
   if (arr(c.pitfalls).length) s.push({ title: "Cuidado com os erros", emoji: "⚠️", lines: arr(c.pitfalls) });
   if (arr(c.curiosities).length) s.push({ title: "Curiosidades", emoji: "✨", lines: arr(c.curiosities) });
-  for (const st of subtopics || []) {
-    if (st?.title && st?.text) s.push({ title: st.title, emoji: "🌿", lines: [st.text], image: st.image_url || undefined });
+  for (const { node: st, number } of flattenTree(subtopics || [])) {
+    const body = st?.content || (st as any)?.text;
+    if (st?.title && body) s.push({ title: `${number}. ${st.title}`, emoji: "🌿", lines: [body], image: st.image_url || undefined });
   }
   return s;
 }

@@ -11,3 +11,4 @@
 - Private storage reads require owner_id or a server-validated administrator; shared course and hero media are delivered through their published signed links, not unrestricted bucket listing.
 - Render profile and gallery portraits through HeroPortrait so uploaded videos play as videos instead of broken images, while selected generated images retain priority.
 - Share elemental hero art direction between player-avatar and administrator generation through a function-local shared prompt helper so both preserve chemical identity and user appearance consistently.
+- Use the shared subtopicTree utility for nested course subtopics (children at any depth); editor, student view and slides all read the same tree so numbering stays consistent.
