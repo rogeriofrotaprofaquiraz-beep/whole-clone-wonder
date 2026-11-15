@@ -2471,6 +2471,7 @@ export type Database = {
       }
       can_access_game_session: { Args: { _session: string }; Returns: boolean }
       can_manage_game_team: { Args: { _team: string }; Returns: boolean }
+      can_take_assessment: { Args: { _course: string }; Returns: boolean }
       claim_game_questions: {
         Args: { _game: string; _ids: string[] }
         Returns: {
@@ -2508,6 +2509,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      complete_course_lesson: { Args: { _lesson: string }; Returns: number }
       current_credit_bonus: { Args: { _user_id: string }; Returns: number }
       ensure_current_user_access: {
         Args: never
@@ -2665,6 +2667,15 @@ export type Database = {
           username: string
         }[]
       }
+      registration_classes: {
+        Args: never
+        Returns: {
+          grade_year: number
+          id: string
+          name: string
+          school_id: string
+        }[]
+      }
       reserve_team_question: {
         Args: { _question: string; _team: string }
         Returns: boolean
@@ -2691,6 +2702,18 @@ export type Database = {
             Args: { _answers: Json; _course_id: string; _indices?: Json }
             Returns: Json
           }
+      validate_certificate: {
+        Args: { _code: string }
+        Returns: {
+          code: string
+          course_id: string
+          course_title: string
+          hours: number
+          issued_at: string
+          score: number
+          student_name: string
+        }[]
+      }
     }
     Enums: {
       app_role:

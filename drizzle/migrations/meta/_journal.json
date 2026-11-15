@@ -232,6 +232,13 @@
       "when": 1794673258147,
       "tag": "0032_protect_player_statistics",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1794749331321,
+      "tag": "0033_close_selected_security_gaps",
+      "breakpoints": true
     }
   ]
 }

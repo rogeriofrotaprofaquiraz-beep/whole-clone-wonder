@@ -2128,7 +2128,7 @@ export default function TopicoDetalhe() {
     const path = `topicos/${slug}/capa-${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]+/g, "_")}`;
     const { error } = await supabase.storage.from("course-materials").upload(path, file, { upsert: false });
     if (error) { setUploadingCover(false); toast.error(error.message); return; }
-    const { data: signed } = await supabase.storage.from("course-materials").createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
+    const { data: signed } = await supabase.storage.from("course-materials").createSignedUrl(path, 60 * 60 * 24 * 30);
     setForm((f: any) => ({ ...f, image_url: signed?.signedUrl || "" }));
     setUploadingCover(false);
     toast.success("Imagem de capa enviada — lembre de salvar");

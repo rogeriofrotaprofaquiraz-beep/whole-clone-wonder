@@ -52,7 +52,8 @@ export const MODES = [
 
 export function genCode() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  return Array.from({ length: 5 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+  const bytes = crypto.getRandomValues(new Uint8Array(8));
+  return Array.from(bytes, (b) => chars[b % chars.length]).join("");
 }
 
 export const TEAM_COLORS = ["#4C1D95", "#059669", "#D97706", "#DB2777", "#0EA5E9", "#DC2626"];

@@ -22,7 +22,7 @@ export function RegistrationGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!uid || prof?.registration_completed !== false) return;
     supabase.from("schools").select("id, name").order("name").then(({ data }) => setSchools((data as any) ?? []));
-    supabase.from("classes").select("id, name, school_id").order("name").then(({ data }) => setClasses((data as any) ?? []));
+    supabase.rpc("registration_classes").then(({ data }) => setClasses((data as any) ?? []));
   }, [uid, prof?.registration_completed]);
 
   const load = async (id: string | null, mail: string) => {
@@ -55,7 +55,7 @@ export function RegistrationGate({ children }: { children: ReactNode }) {
       if (schools.length && (!schoolId || !classId)) { toast.error("Escolha sua escola e turma"); return; }
       setSaving(true);
       if (classId) {
-        const { error: ce } = await supabase.from("class_members").upsert({ class_id: classId, user_id: uid, role: "student" } as any, { onConflict: "class_id,user_id", ignoreDuplicates: true });
+        const { error: ce } = await supabase.from("class_members").upsert({ class_id: classId, user_id: uid, role: "student", status: "pending" } as any, { onConflict: "class_id,user_id", ignoreDuplicates: true });
         if (ce) { setSaving(false); toast.error(ce.message); return; }
       }
       const row = { id: uid, full_name: form.full_name.trim(), birth_date: form.birth_date, guardian_email: form.guardian_email.trim(), registration_completed: true };

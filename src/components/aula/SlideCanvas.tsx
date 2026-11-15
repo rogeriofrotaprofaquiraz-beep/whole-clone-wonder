@@ -1,3 +1,4 @@
+import DOMPurify from "dompurify";
 import { useRef, useState } from "react";
 
 export type SlideHeader = { image?: string; show?: boolean; bg?: string; color?: string; align?: "left" | "center" | "right"; subtitle?: string; size?: number; font?: string; bold?: boolean; italic?: boolean; icons?: string[] };
@@ -53,7 +54,7 @@ export default function SlideCanvas({ slide, editable, onChange, selected, onSel
   } : {};
   const saveText = () => {
     const el = textRef.current; if (!el) return;
-    onChange?.({ lines: el.innerText.split("\n"), text: { ...t, html: el.innerHTML } });
+    onChange?.({ lines: el.innerText.split("\n"), text: { ...t, html: DOMPurify.sanitize(el.innerHTML) } });
   };
   const cmd = (c: string, v?: string) => { document.execCommand(c, false, v); saveText(); };
   const setT = (p: Partial<SlideTextStyle>) => onChange?.({ text: { ...t, ...p } });
@@ -147,7 +148,7 @@ export default function SlideCanvas({ slide, editable, onChange, selected, onSel
             onPointerDown={e => e.stopPropagation()}
             className={`w-full whitespace-pre-line ${editable ? "outline-none ring-1 ring-dashed ring-slate-300 focus:ring-2 focus:ring-violet-400 rounded p-1" : ""}`}
             style={{ fontFamily: t.font, fontSize: scale(t.size || 18), textAlign: t.align, lineHeight: t.lineHeight }}
-            {...(useHtml ? { dangerouslySetInnerHTML: { __html: t.html! } } : { children: slide.lines.join("\n") })}
+            {...(useHtml ? { dangerouslySetInnerHTML: { __html: DOMPurify.sanitize(t.html!) } } : { children: slide.lines.join("\n") })}
           />
           {editable && slide.textWidth && (
             <span title="Arraste para mudar a largura da caixa de texto"
@@ -204,7 +205,7 @@ export default function SlideCanvas({ slide, editable, onChange, selected, onSel
 
 function htmlToText(html: string) {
   if (typeof document === "undefined") return "";
-  const d = document.createElement("div"); d.style.whiteSpace = "pre-line"; d.innerHTML = html;
+  const d = document.createElement("div"); d.style.whiteSpace = "pre-line"; d.innerHTML = DOMPurify.sanitize(html);
   document.body.appendChild(d); const v = d.innerText; d.remove(); return v;
 }
 

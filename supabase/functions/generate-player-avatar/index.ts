@@ -21,6 +21,11 @@ const ASPECT_RATIO = "2:3";
 
 const isUsableReference = (u?: string | null) =>
   !!u && /^https?:\/\//i.test(u) && !/\.(mp4|mov|webm|svg)(\?|$)/i.test(u);
+const TRUSTED_REF_HOSTS = [new URL(Deno.env.get("SUPABASE_URL") ?? "https://invalid.local").host, "image.pollinations.ai"];
+const isTrustedReference = (u?: string | null) => {
+  if (!isUsableReference(u)) return false;
+  try { const x = new URL(u!); return x.protocol === "https:" && TRUSTED_REF_HOSTS.includes(x.host); } catch { return false; }
+};
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -188,7 +193,7 @@ Deno.serve(async (req) => {
 
     // ---------- Imagem de referência da carta ----------
     // 1) arte oficial salva no banco  2) arte enviada pelo app  3) nenhuma (só texto)
-    const referenceUrl = isUsableReference(el.hero_image) ? el.hero_image : (isUsableReference(cardImageUrl) ? cardImageUrl : null);
+    const referenceUrl = isUsableReference(el.hero_image) ? el.hero_image : (isTrustedReference(cardImageUrl) ? cardImageUrl : null);
 
     let refBytes: Uint8Array | null = null;
     let refMime = "image/png";

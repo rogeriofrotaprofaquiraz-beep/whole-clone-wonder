@@ -10,7 +10,7 @@ import { Progress } from "@/components/ui/progress";
 import { ArrowLeft, CheckCircle2, Circle, Coins, Loader2, PlayCircle, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { areaMeta } from "@/lib/aula";
-import { addCoins } from "@/lib/playerEconomy";
+import DOMPurify from "dompurify";
 import TopicExercise from "@/components/TopicExercise";
 import CourseChecklist from "@/components/CourseChecklist";
 
@@ -117,7 +117,7 @@ function LessonContent({ text, backTo, lessonTitle }: { text: string; backTo: st
                     '<a href="$2" target="_blank" rel="noopener" class="text-[#4C1D95] underline font-semibold">$1</a>');
                 return (
                   <p key={k} className="text-sm text-slate-700 leading-relaxed"
-                     dangerouslySetInnerHTML={{ __html: html }} />
+                     dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(html, { ADD_ATTR: ["target"] }) }} />
                 );
               })}
             </div>
@@ -238,15 +238,10 @@ export default function CursoDetalhe() {
     if (!user?.id) { toast.error("Faça login"); return; }
     if (done.has(lesson.id)) { toast.info("Aula já concluída"); return; }
     setSaving(true);
-    const { error } = await supabase
-      .from("lesson_completions")
-      .insert({ lesson_id: lesson.id, user_id: user.id });
-    if (error) { toast.error(error.message); setSaving(false); return; }
-    try {
-      await addCoins(user.id, lesson.coin_reward);
-    } catch { /* ignore */ }
+    const { data: reward, error } = await supabase.rpc("complete_course_lesson", { _lesson: lesson.id });
+    if (error) { toast.error("Não foi possível concluir a aula"); setSaving(false); return; }
     setDone(new Set([...done, lesson.id]));
-    toast.success(`+${lesson.xp_reward} XP e +${lesson.coin_reward} ⚛`);
+    toast.success(`Aula concluída${reward ? ` · +${reward} ⚛` : ""}`);
     setSaving(false);
   };
 

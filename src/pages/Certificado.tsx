@@ -22,8 +22,8 @@ export default function Certificado() {
   useEffect(() => {
     (async () => {
       if (!code) return;
-      const { data } = await supabase.from("certificates").select("*").eq("code", code).maybeSingle();
-      setCert(data as any);
+      const { data } = await supabase.rpc("validate_certificate", { _code: code });
+      setCert(((data as any[]) ?? [])[0] ?? null);
       setLoading(false);
     })();
   }, [code]);
