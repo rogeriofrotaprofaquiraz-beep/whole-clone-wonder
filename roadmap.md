@@ -45,3 +45,9 @@
 - [x] Bloquear novas tentativas nas perguntas das aulas, mostrar resposta correta e explicação e permitir avançar mesmo após erro.
 - [x] Disponibilizar a tela final para edição completa e exclusão, preservando slides e questões.
 - [x] Testar respostas, persistência e edição autenticada da tela final; 134 testes passaram e os registros temporários foram removidos.
+
+# Roadmap (prompt-84)
+- [ ] Importar apresentações PPTX com textos editáveis e imagens na sequência da aula.
+- [ ] Sincronizar índice superior e coluna do editor; permitir excluir qualquer slide pela lista.
+- [ ] Garantir 70% no módulo anterior inclusive ao abrir um link direto.
+- [ ] Testar importação, exclusão, sincronização e liberação por aproveitamento.

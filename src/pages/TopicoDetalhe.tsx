@@ -1,6 +1,7 @@
 import { lessonSection, summaryEnabled, SUMMARY_HIDDEN_KEY } from "@/lib/lessonSummary";
 import TopicSlideDeck, { buildSlides } from "@/components/aula/TopicSlideDeck";
-import { clearLocalDeck } from "@/lib/deckScore";
+import { clearLocalDeck, getDeckScore, isLessonUnlocked, lessonPercent, lessonTopics, PASS_PERCENT, slugifyTopic } from "@/lib/deckScore";
+import { deckRevision } from "@/lib/lessonQuestionBank";
 import SlideDeckEditor, { SLIDE_STATUS, norm as normSlide, visibleToStudent, statusOf } from "@/components/aula/SlideDeckEditor";
 import { CustomFieldsView, type CustomField } from "@/components/aula/TopicFieldsDialog";
 import { SubtopicsView } from "@/components/aula/SubtopicsDialog";
@@ -15,7 +16,7 @@ import { toast } from "sonner";
 import {
   ArrowLeft, BookOpen, Lightbulb, FlaskConical, Sparkles, GraduationCap,
   Atom, Library, Target, Sigma, AlertTriangle, Pencil, Save, RotateCcw, Trash2,
-  Video, Paperclip, Upload, ExternalLink, Home, Smile, FileText, Wand2, Tag,
+  Video, Paperclip, Upload, ExternalLink, Home, Smile, FileText, Wand2, Tag, Loader2, Lock,
 } from "lucide-react";
 import LockedQuiz from "@/components/LockedQuiz";
 import EditableImage from "@/components/EditableImage";
@@ -1904,7 +1905,7 @@ function PublishChecklist({
         <div className="h-full bg-gradient-to-r from-violet-500 to-emerald-500 transition-all" style={{ width: `${pct}%` }} />
       </div>
       {slides.length === 0 ? <p className="text-sm text-slate-500 mb-3">Este tópico ainda não tem slides. Clique em "✏️ Editar slides" para criar.</p> : (
-        <div className="grid sm:grid-cols-2 gap-1.5 mb-3">
+        <div aria-label="Índice de slides e questões" className="grid sm:grid-cols-2 gap-1.5 mb-3">
           {slides.map((sl: any, k: number) => {
             const st = SLIDE_STATUS.find(o => o.key === statusOf(sl));
             return (
@@ -1944,6 +1945,7 @@ export default function TopicoDetalhe() {
   const topicIndex = params.get("idx");
   const title = rawTitle; // Original title used for logic
   const lesson = params.get("lesson") || "";
+  const courseId = params.get("course") || "";
   const back = params.get("back") || "/cursos";
   const autoEdit = params.get("edit") === "1";
 
@@ -1952,6 +1954,8 @@ export default function TopicoDetalhe() {
   const displayTitle = lesson ? `${title} — ${lesson}` : title;
 
   const [isAdmin, setIsAdmin] = useState(false);
+  const [adminReady, setAdminReady] = useState(false);
+  const [access, setAccess] = useState<{ checking: boolean; message: string | null }>({ checking: true, message: null });
   const [override, setOverride] = useState<(Partial<Section> & { image_url?: string; video_url?: string; footer_image_url?: string; materials?: Material[]; daily_life?: string[]; curiosities?: string[]; fun_facts?: string[]; lesson_plan?: string; bncc_codes?: BnccCode[]; section_images?: Record<string, string>; custom_fields?: CustomField[]; subtopics?: any[]; slide_deck?: any[] | null; edit_complete?: boolean; reviewed?: boolean; published?: boolean; updated_at?: string | null }) | null>(null);
   const [editing, setEditing] = useState(false);
   const [showFullPage, setShowFullPage] = useState(false);
@@ -1979,6 +1983,7 @@ export default function TopicoDetalhe() {
   };
   const [adminPreview, setAdminPreview] = useState(false);
   const [deckEditing, setDeckEditing] = useState(false);
+  const [draftSlides, setDraftSlides] = useState<any[] | null>(null);
   const [focusTitle, setFocusTitle] = useState<string | null>(null);
 
   useEffect(() => {
@@ -1988,8 +1993,60 @@ export default function TopicoDetalhe() {
         const { data } = await supabase.rpc("has_role", { _user_id: u.user.id, _role: "admin" });
         setIsAdmin(!!data);
       }
+      setAdminReady(true);
     })();
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    if (!adminReady) return;
+    if (isAdmin || !courseId || !lesson) { setAccess({ checking: false, message: null }); return; }
+    setAccess({ checking: true, message: null });
+    (async () => {
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user) { if (active) setAccess({ checking: false, message: "Entre na sua conta para continuar o curso." }); return; }
+      const { data: rows, error } = await supabase.from("course_lessons").select("id,title,content,order_index").eq("course_id", courseId).order("order_index");
+      if (error) throw error;
+      const lessons = rows || [];
+      const currentIndex = lessons.findIndex(item => item.title === lesson);
+      if (currentIndex < 0) { if (active) setAccess({ checking: false, message: null }); return; }
+      const readPercent = async (topics: string[]) => {
+        const slugs = topics.map(slugifyTopic);
+        const { data: logs, error: logError } = await supabase.from("activity_logs").select("page,metadata").eq("user_id", auth.user!.id).eq("action", "deck_score").in("page", slugs);
+        if (logError) throw logError;
+        const server: Record<string, number> = {};
+        (logs || []).forEach(log => { const slug = (log as any).page; server[slug] = Math.max(server[slug] || 0, Number((log as any).metadata?.pct || 0)); });
+        return lessonPercent(slugs.map(key => {
+          const local = getDeckScore(key), remote = server[key];
+          return local == null && remote == null ? null : Math.max(local ?? 0, remote ?? 0);
+        }));
+      };
+      const currentNumber = Math.max(1, Number(topicIndex) || 1);
+      if (currentNumber > 1) {
+        const topics = lessonTopics(lessons[currentIndex].content);
+        const previous = topics[currentNumber - 2];
+        if (previous) {
+          const pct = (await readPercent([previous])) ?? 0;
+          if (pct < PASS_PERCENT) { if (active) setAccess({ checking: false, message: `Você precisa de pelo menos ${PASS_PERCENT}% em “${previous}”. Seu aproveitamento foi ${pct}%.` }); return; }
+        }
+      } else if (currentIndex > 0) {
+        const previous = lessons[currentIndex - 1];
+        const topics = lessonTopics(previous.content);
+        const pct = topics.length ? await readPercent(topics) : null;
+        let previousDone = false;
+        if (!topics.length) {
+          const { data: completion } = await supabase.from("lesson_completions").select("id").eq("lesson_id", previous.id).eq("user_id", auth.user.id).maybeSingle();
+          previousDone = !!completion;
+        }
+        if (!isLessonUnlocked(currentIndex, pct, previousDone)) {
+          if (active) setAccess({ checking: false, message: `Conclua “${previous.title}” com pelo menos ${PASS_PERCENT}% de aproveitamento. Seu resultado foi ${pct ?? 0}%.` });
+          return;
+        }
+      }
+      if (active) setAccess({ checking: false, message: null });
+    })().catch(() => { if (active) setAccess({ checking: false, message: "Não foi possível conferir seu aproveitamento. Volte ao curso e tente novamente." }); });
+    return () => { active = false; };
+  }, [adminReady, isAdmin, courseId, lesson, topicIndex]);
 
   useEffect(() => {
     if (!slug) return;
@@ -2059,6 +2116,7 @@ export default function TopicoDetalhe() {
 
   const sectionImg = (key: string) => override?.section_images?.[key];
   const deckSlides = (Array.isArray(override?.slide_deck) && override!.slide_deck!.length) ? override!.slide_deck as any[] : buildSlides({ ...c, daily_life: override?.daily_life, curiosities: override?.curiosities }, override?.subtopics, sectionImg("hero") || imgUrl);
+  const liveDeckSlides = draftSlides ?? deckSlides;
   const applySectionImage = (key: string, url: string | null) => {
     setOverride((o) => {
       const cur = { ...(o?.section_images || {}) };
@@ -2309,6 +2367,9 @@ export default function TopicoDetalhe() {
 
 
 
+  if (access.checking) return <div className="min-h-screen grid place-items-center bg-background text-foreground"><Loader2 className="animate-spin" aria-label="Conferindo aproveitamento" /></div>;
+  if (access.message) return <div className="min-h-screen grid place-items-center bg-background p-4"><Card className="max-w-lg p-8 text-center space-y-4"><Lock className="mx-auto h-10 w-10 text-muted-foreground"/><h1 className="text-2xl font-black">Módulo ainda bloqueado</h1><p className="text-muted-foreground">{access.message}</p><Button asChild><Link to={back}><ArrowLeft className="h-4 w-4 mr-2"/>Voltar ao curso</Link></Button></Card></div>;
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-[#4C1D95] to-slate-900">
       <div className="max-w-4xl mx-auto p-4 py-6">
@@ -2323,10 +2384,10 @@ export default function TopicoDetalhe() {
           editing={editing}
           onGoTo={goToField}
           onOpenItem={(_k, label) => { setAdminPreview(false); setShowFullPage(false); setDeckEditing(false); setFocusTitle(null); setTimeout(() => setFocusTitle(label), 0); }}
-          slideStatus={(label) => { const f = normSlide(label); const sl = deckSlides.find((x: any) => normSlide(x.title) === f); const st = SLIDE_STATUS.find(o => o.key === (sl ? statusOf(sl) : "nao_editado")); return st ? <span className={`text-[10px] px-1.5 rounded-full border ${st.cls}`}>{st.label}</span> : null; }}
+          slideStatus={(label) => { const f = normSlide(label); const sl = liveDeckSlides.find((x: any) => normSlide(x.title) === f); const st = SLIDE_STATUS.find(o => o.key === (sl ? statusOf(sl) : "nao_editado")); return st ? <span className={`text-[10px] px-1.5 rounded-full border ${st.cls}`}>{st.label}</span> : null; }}
           hasHeroImage={!!(sectionImg("hero") || (editing && form ? (form.image_url || "").trim() : override?.image_url))}
           onFlagChange={(patch) => setOverride((o) => ({ ...(o || {}), ...patch }))}
-          slides={deckSlides}
+          slides={liveDeckSlides}
         />}
 
 
@@ -2338,19 +2399,19 @@ export default function TopicoDetalhe() {
           {(override as any)?.progress_reset_at && <span className="self-center text-xs text-white/70">Último reinício: {new Date((override as any).progress_reset_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</span>}</div>
         )}
         {isAdmin && !deckEditing && !adminPreview && !showFullPage && (
-          <SlideDeckEditor key={override?.slide_deck ? "saved" : "auto"} slug={slug!} title={title} lesson={lesson} courseId={params.get("course") || undefined} initial={deckSlides} focusTitle={focusTitle}
-            onClose={() => setShowFullPage(false)}
-            onSaved={(sl) => { setOverride((o) => ({ ...(o || {}), slide_deck: sl })); }} />
+          <SlideDeckEditor key={deckRevision(deckSlides)} slug={slug!} title={title} lesson={lesson} courseId={courseId || undefined} initial={deckSlides} focusTitle={focusTitle} onDraftChange={setDraftSlides}
+            onClose={() => { setDraftSlides(null); setShowFullPage(false); }}
+            onSaved={(sl) => { setDraftSlides(null); setOverride((o) => ({ ...(o || {}), slide_deck: sl })); }} />
         )}
         {isAdmin && deckEditing && (
-          <SlideDeckEditor slug={slug!} title={title} lesson={lesson} courseId={params.get("course") || undefined} initial={deckSlides}
-            onClose={() => setDeckEditing(false)}
-            onSaved={(sl) => { setOverride((o) => ({ ...(o || {}), slide_deck: sl })); setDeckEditing(false); }} />
+          <SlideDeckEditor slug={slug!} title={title} lesson={lesson} courseId={courseId || undefined} initial={deckSlides} onDraftChange={setDraftSlides}
+            onClose={() => { setDraftSlides(null); setDeckEditing(false); }}
+            onSaved={(sl) => { setDraftSlides(null); setOverride((o) => ({ ...(o || {}), slide_deck: sl })); setDeckEditing(false); }} />
         )}
         {((!isAdmin && !deckDone) || (isAdmin && adminPreview)) ? (
           <TopicSlideDeck
             slug={slug!}
-            slides={isAdmin ? deckSlides : deckSlides.filter(visibleToStudent)}
+            slides={isAdmin ? liveDeckSlides : deckSlides.filter(visibleToStudent)}
             onFinish={() => { if (isAdmin) { setAdminPreview(false); return; } localStorage.setItem(`deck-done:${slug}`, "1"); setDeckDone(true); window.scrollTo({ top: 0, behavior: "smooth" }); }}
           />
         ) : isAdmin && !showFullPage && !editing ? null : (<>

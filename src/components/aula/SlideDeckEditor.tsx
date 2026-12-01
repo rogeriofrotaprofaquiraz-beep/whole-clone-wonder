@@ -7,8 +7,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Plus, FileText, Library, ListChecks, Save, Eye, Pencil, Trash2, ImagePlus, ArrowUp, ArrowDown, Copy } from "lucide-react";
+import { Plus, FileText, Library, ListChecks, Save, Eye, Pencil, Trash2, ImagePlus, ArrowUp, ArrowDown, Copy, FileUp } from "lucide-react";
 import { applyGroupHeader, groupSlides } from "@/lib/slideGroups";
+import { parsePowerPoint } from "@/lib/powerPointImport";
 import { ActivityEditor, ActivityPlayer, ActivityTypePicker } from "./ActivityBuilder";
 import { newQuestion, type ActivityType } from "@/lib/activities";
 import { bankQuestionSlide, insertSequence, type BankQuestion } from "@/lib/lessonQuestionBank";
@@ -27,9 +28,9 @@ export const statusOf = (s?: { status?: SlideStatus }): SlideStatus => { const v
 export const norm = (t: string) => (t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 export const visibleToStudent = (s: DeckSlide) => statusOf(s) === "postado";
 
-export default function SlideDeckEditor({ slug, title, lesson, courseId, initial, onSaved, onClose, focusTitle }: {
+export default function SlideDeckEditor({ slug, title, lesson, courseId, initial, onSaved, onClose, onDraftChange, focusTitle }: {
   slug: string; title: string; lesson?: string; courseId?: string; initial: DeckSlide[]; focusTitle?: string | null;
-  onSaved: (slides: DeckSlide[] | null) => void; onClose: () => void;
+  onSaved: (slides: DeckSlide[] | null) => void; onClose: () => void; onDraftChange?: (slides: DeckSlide[]) => void;
 }) {
   const [slides, setSlides] = useState<DeckSlide[]>(() => initial.map(s => ({ ...s, id: s.id || crypto.randomUUID(), lines: [...s.lines] })));
   const [active, setActive] = useState(0);
@@ -40,10 +41,12 @@ export default function SlideDeckEditor({ slug, title, lesson, courseId, initial
   const [menuOpen, setMenuOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [importing, setImporting] = useState(false);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 5 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
   const s = slides[active];
   const groups = groupSlides(slides);
   const group = groups.find(g => g.idx.includes(active));
+  useEffect(() => { onDraftChange?.(slides); }, [slides, onDraftChange]);
   useEffect(() => {
     if (!focusTitle) return;
     const f = norm(focusTitle);
@@ -58,7 +61,15 @@ export default function SlideDeckEditor({ slug, title, lesson, courseId, initial
   const insertQuestions = (rows: BankQuestion[]) => insert(rows.map(r => ({ ...bankQuestionSlide(r, title), header: s?.header?.image ? { image: s.header.image, show: true } : undefined })));
   const insertActivity = (t: ActivityType) => { insert([{ ...blank(), kind: "atividade", emoji: "🎯", title: `Questão · ${title}`, activity: { questions: [newQuestion(t, title)] } }]); setTypeOpen(false); };
   const move = (delta: number) => { const to = active + delta; if (to < 0 || to >= slides.length) return; setSlides(a => arrayMove(a, active, to)); setActive(to); };
-  const remove = () => { if (!s || !confirm(`Excluir “${s.title}”?`)) return; setSlides(a => a.filter((_, i) => i !== active)); setActive(Math.max(0, active - 1)); };
+  const removeAt = (index: number) => {
+    const slide = slides[index];
+    if (!slide || !confirm(`Excluir “${slide.title}” deste módulo?`)) return;
+    const next = slides.filter((_, i) => i !== index);
+    setSlides(next);
+    setActive(current => Math.max(0, index < current ? current - 1 : Math.min(current, next.length - 1)));
+    setSelectedObject(null);
+  };
+  const remove = () => removeAt(active);
   const save = async (value: DeckSlide[] | null) => {
     if (value?.some(sl => sl.kind === "atividade" && !sl.activity?.questions.length)) { toast.error("Adicione uma pergunta aos slides de questão vazios."); return; }
     setSaving(true);
@@ -68,34 +79,53 @@ export default function SlideDeckEditor({ slug, title, lesson, courseId, initial
     if (error) { toast.error(error.message); return; }
     toast.success(value ? "Slides e questões salvos" : "Slides voltaram ao automático"); onSaved(clean);
   };
+  const storeImage = async (file: File) => {
+    const path = `topicos/${slug}/slide-${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]+/g, "_")}`;
+    const { error } = await supabase.storage.from("course-materials").upload(path, file); if (error) throw error;
+    const { data, error: linkError } = await supabase.storage.from("course-materials").createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
+    if (linkError || !data?.signedUrl) throw linkError || new Error("Não foi possível abrir a imagem.");
+    return data.signedUrl;
+  };
   const upload = async (file: File, header = false) => {
     if (!s) return;
     const slideId = s.id; const indices = group?.idx || [active];
     setUploading(true);
     try {
       if (!file.type.startsWith("image/")) throw new Error("Selecione uma imagem.");
-      const path = `topicos/${slug}/slide-${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]+/g, "_")}`;
-      const { error } = await supabase.storage.from("course-materials").upload(path, file); if (error) throw error;
-      const { data, error: linkError } = await supabase.storage.from("course-materials").createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
-      if (linkError || !data?.signedUrl) throw linkError || new Error("Não foi possível abrir a imagem.");
-      setSlides(a => header ? applyGroupHeader(a, indices, data.signedUrl) : a.map(sl => sl.id === slideId ? { ...sl, image: data.signedUrl } : sl));
+      const url = await storeImage(file);
+      setSlides(a => header ? applyGroupHeader(a, indices, url) : a.map(sl => sl.id === slideId ? { ...sl, image: url } : sl));
     } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível enviar a imagem."); } finally { setUploading(false); }
+  };
+  const importPowerPoint = async (file: File) => {
+    if (!/\.pptx$/i.test(file.name)) { toast.error("Selecione uma apresentação no formato .pptx."); return; }
+    setImporting(true);
+    try {
+      const parsed = await parsePowerPoint(file);
+      const imported: DeckSlide[] = [];
+      for (const item of parsed) {
+        const image = item.image ? await storeImage(new File([item.image], item.imageName || "powerpoint.png", { type: item.image.type })) : undefined;
+        imported.push({ id: crypto.randomUUID(), title: item.title, emoji: "📽️", lines: item.lines, image, kind: "conteudo", status: "nao_editado", header: s?.header?.image ? { image: s.header.image, show: true } : undefined });
+      }
+      insert(imported);
+      toast.success(`${imported.length} ${imported.length === 1 ? "lâmina importada" : "lâminas importadas"}. Revise o conteúdo e salve.`);
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível importar o PowerPoint."); } finally { setImporting(false); }
   };
   return <section className="bg-background text-foreground mb-6 border-y border-border">
     <div className="flex items-center gap-2 flex-wrap p-4 border-b border-border">
       <h2 className="font-bold text-lg mr-auto">Slides e questões</h2>
       <Button variant="outline" onClick={() => setPreview(v => !v)}>{preview ? <Pencil className="h-4 w-4 mr-2"/> : <Eye className="h-4 w-4 mr-2"/>}{preview ? "Editar" : "Ver como aluno"}</Button>
       <Button variant="ghost" onClick={onClose}>Fechar</Button>
-      <Button disabled={saving || uploading} onClick={() => void save(slides)}><Save className="h-4 w-4 mr-2"/>{saving ? "Salvando…" : "Salvar slides"}</Button>
+      <Button disabled={saving || uploading || importing} onClick={() => void save(slides)}><Save className="h-4 w-4 mr-2"/>{saving ? "Salvando…" : "Salvar slides"}</Button>
     </div>
     <div className="grid grid-cols-[minmax(0,1fr)] md:grid-cols-[230px_minmax(0,1fr)]">
-      <aside className="min-w-0 p-3 border-b md:border-b-0 md:border-r border-border space-y-3">
+      <aside aria-label="Sequência de slides" className="min-w-0 p-3 border-b md:border-b-0 md:border-r border-border space-y-3">
         <p className="text-xs text-muted-foreground">{slides.filter(sl => sl.kind !== "atividade").length} slides · {slides.filter(sl => sl.kind === "atividade").length} questões</p>
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={({ active: drag, over }) => { if (!over || drag.id === over.id) return; const from = slides.findIndex(sl => sl.id === drag.id); const to = slides.findIndex(sl => sl.id === over.id); const selectedId = s?.id; const reordered = arrayMove(slides, from, to); setSlides(reordered); setActive(Math.max(0, reordered.findIndex(sl => sl.id === selectedId))); }}>
-          <SortableContext items={slides.map(sl => sl.id || "")} strategy={verticalListSortingStrategy}><div className="flex md:flex-col gap-2 overflow-x-auto md:overflow-y-auto md:max-h-[680px]">{slides.map((sl, i) => <div key={sl.id} className="min-w-[180px] md:min-w-0"><SortableSlideItem id={sl.id || ""} title={sl.title} image={sl.image} activity={sl.kind === "atividade"} index={i} selected={active === i} onSelect={() => { setActive(i); setSelectedObject(null); }}/></div>)}</div></SortableContext>
+          <SortableContext items={slides.map(sl => sl.id || "")} strategy={verticalListSortingStrategy}><div className="flex md:flex-col gap-2 overflow-x-auto md:overflow-y-auto md:max-h-[680px]">{slides.map((sl, i) => <div key={sl.id} className="min-w-[180px] md:min-w-0"><SortableSlideItem id={sl.id || ""} title={sl.title} image={sl.image} activity={sl.kind === "atividade"} index={i} selected={active === i} onSelect={() => { setActive(i); setSelectedObject(null); }} onRemove={() => removeAt(i)}/></div>)}</div></SortableContext>
         </DndContext>
         <Popover open={menuOpen} onOpenChange={setMenuOpen}><PopoverTrigger asChild><Button variant="outline" className="w-full"><Plus className="h-4 w-4 mr-2"/>Adicionar</Button></PopoverTrigger><PopoverContent className="w-64 space-y-1">
           <Button variant="ghost" className="w-full justify-start" onClick={() => insert([blank()])}><FileText className="h-4 w-4 mr-2"/>Adicionar slide</Button>
+          <Button asChild variant="ghost" className="w-full justify-start" disabled={importing}><label><FileUp className="h-4 w-4 mr-2"/>{importing ? "Importando…" : "Importar PowerPoint (.pptx)"}<input aria-label="Importar PowerPoint" type="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" className="sr-only" disabled={importing} onChange={e => { const file = e.target.files?.[0]; setMenuOpen(false); if (file) void importPowerPoint(file); e.target.value = ""; }}/></label></Button>
           <Button variant="ghost" className="w-full justify-start" onClick={() => { setMenuOpen(false); setBankOpen(true); }}><Library className="h-4 w-4 mr-2"/>Do banco de questões</Button>
           <Button variant="ghost" className="w-full justify-start" onClick={() => { setMenuOpen(false); setTypeOpen(true); }}><ListChecks className="h-4 w-4 mr-2"/>Questão nesta aula</Button>
         </PopoverContent></Popover>
@@ -104,7 +134,7 @@ export default function SlideDeckEditor({ slug, title, lesson, courseId, initial
       <main className="min-w-0 p-4 space-y-4">
         {!s ? <p className="text-muted-foreground py-12 text-center">Nenhum slide nesta aula.</p> : <>
           <div className="flex gap-2 flex-wrap items-center"><span className="text-sm text-muted-foreground mr-auto">{active + 1} / {slides.length} · {s.kind === "atividade" ? "Questão" : "Slide"}</span>
-            {!preview && <><Button size="icon" variant="ghost" title="Mover para cima" aria-label="Mover para cima" disabled={active === 0} onClick={() => move(-1)}><ArrowUp className="h-4 w-4"/></Button><Button size="icon" variant="ghost" title="Mover para baixo" aria-label="Mover para baixo" disabled={active === slides.length - 1} onClick={() => move(1)}><ArrowDown className="h-4 w-4"/></Button><Button size="icon" variant="ghost" title="Duplicar" aria-label="Duplicar slide" onClick={() => insert([{ ...structuredClone(s), id: crypto.randomUUID(), status: "nao_editado" }])}><Copy className="h-4 w-4"/></Button><Button size="icon" variant="ghost" title="Excluir" aria-label="Excluir slide" onClick={remove}><Trash2 className="h-4 w-4"/></Button></>}
+            {!preview && <><Button size="icon" variant="ghost" title="Mover para cima" aria-label="Mover para cima" disabled={active === 0} onClick={() => move(-1)}><ArrowUp className="h-4 w-4"/></Button><Button size="icon" variant="ghost" title="Mover para baixo" aria-label="Mover para baixo" disabled={active === slides.length - 1} onClick={() => move(1)}><ArrowDown className="h-4 w-4"/></Button><Button size="icon" variant="ghost" title="Duplicar" aria-label="Duplicar slide" onClick={() => insert([{ ...structuredClone(s), id: crypto.randomUUID(), status: "nao_editado" }])}><Copy className="h-4 w-4"/></Button><Button size="sm" variant="outline" className="text-destructive" title="Excluir do módulo" aria-label="Excluir slide" onClick={remove}><Trash2 className="h-4 w-4 mr-1"/>Excluir slide</Button></>}
           </div>
           {!preview && <><Input aria-label="Título do slide" value={s.title} onChange={e => update({ title: e.target.value })}/><div className="flex flex-wrap gap-1">{SLIDE_STATUS.map(st => <Button key={st.key} size="sm" variant={statusOf(s) === st.key ? "default" : "outline"} onClick={() => update({ status: st.key })}>{st.label}</Button>)}</div></>}
           {s.bankQuestionId && <p className="text-xs text-muted-foreground">Banco de questões · {s.bankTopic}</p>}
