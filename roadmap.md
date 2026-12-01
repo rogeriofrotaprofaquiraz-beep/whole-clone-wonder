@@ -35,3 +35,8 @@
 - [x] Analisar os heróis do site indicado e aplicar a direção visual às gerações de perfil e administração, preservando elemento e aparência escolhida.
 - [x] Testar as regras (6 testes passaram), publicar as duas funções e tentar geração autenticada sem substituir heróis salvos.
 - [ ] Conferir a imagem gerada: bloqueado por créditos de IA esgotados no espaço de trabalho; nenhuma nova tentativa até reposição.
+
+# Roadmap (prompt-80)
+- [ ] Unificar banco de questões e assuntos das aulas, com comunicação direta entre disciplina, assunto e módulo.
+- [ ] Permitir inserir slides e questões na mesma sequência, no estilo da referência Wayground.
+- [ ] Testar seleção, criação, ordenação e visualização das questões no editor e na aula do aluno.
