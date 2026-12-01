@@ -1,11 +1,11 @@
-import { lessonSection, summaryEnabled, SUMMARY_HIDDEN_KEY } from "@/lib/lessonSummary";
-import { addChecklistItem, checklistItems, removeChecklistItem, renameChecklistItem, saveChecklistItems, type PublishChecklistItem } from "@/lib/publishChecklist";
+import { lessonSection } from "@/lib/lessonSummary";
+import { subtopicChecklist, saveSubtopicChecklist, addChecklistItem, checklistItems, removeChecklistItem, renameChecklistItem, saveChecklistItems, type PublishChecklistItem } from "@/lib/publishChecklist";
 import TopicSlideDeck, { buildSlides } from "@/components/aula/TopicSlideDeck";
 import { clearLocalDeck, getDeckScore, isAfterReset, isLessonUnlocked, lessonPercent, lessonTopics, PASS_PERCENT, slugifyTopic } from "@/lib/deckScore";
 import { deckRevision } from "@/lib/lessonQuestionBank";
 import SlideDeckEditor, { SLIDE_STATUS, norm as normSlide, visibleToStudent, statusOf } from "@/components/aula/SlideDeckEditor";
 import { CustomFieldsView, type CustomField } from "@/components/aula/TopicFieldsDialog";
-import { SubtopicsView } from "@/components/aula/SubtopicsDialog";
+import SubtopicsDialog from "@/components/aula/SubtopicsDialog";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -1820,7 +1820,7 @@ function applyAspect(base: Section, title: string, lesson: string): Section {
 type Material = { name: string; url: string };
 
 function PublishChecklist({
-  slug, title, lesson, override, content, hasHeroImage, onFlagChange, onSettingsChange, onGoTo, editing, onOpenItem, slideStatus, slides = [],
+  slug, title, lesson, override, content, hasHeroImage, onFlagChange, onSettingsChange, onGoTo, editing, onOpenItem, slideStatus, slides = [], onOpenSubtopic,
 }: {
   slug: string; title: string; lesson?: string;
   override: any; content: Section; hasHeroImage: boolean;
@@ -1829,10 +1829,12 @@ function PublishChecklist({
   onGoTo?: (key: string) => void; editing?: boolean;
   onOpenItem?: (key: string, label: string) => void; slideStatus?: (label: string) => React.ReactNode;
   slides?: any[];
+  onOpenSubtopic: (id: string) => void;
 }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [newItem, setNewItem] = useState("");
   const customItems = checklistItems(override?.section_images);
+  const subtopics = subtopicChecklist(override?.subtopics ?? [], override?.section_images);
   const L = content as any;
   const n = (v: any) => (Array.isArray(v) ? v.length : 0);
   const items: { key: string; label: string; ok: boolean; info: string; optional?: boolean }[] = [
@@ -1858,7 +1860,7 @@ function PublishChecklist({
   ];
   void items; void onGoTo; void slideStatus;
   // O checklist acompanha a lista de slides: cada slide é um item; fica pronto quando está "Postado".
-  const prog = { done: slides.filter((x: any) => statusOf(x) === "postado").length + customItems.filter(item => item.done).length, total: Math.max(1, slides.length + customItems.length) };
+  const prog = { done: slides.filter((x: any) => statusOf(x) === "postado").length + customItems.filter(item => item.done).length + subtopics.filter(item => item.done).length, total: Math.max(1, slides.length + customItems.length + subtopics.length) };
   const done = prog.done; const required = { length: prog.total };
   const pct = Math.round((done / Math.max(1, prog.total)) * 100);
 
@@ -1933,6 +1935,22 @@ function PublishChecklist({
             );
           })}
         </div>)}
+      {subtopics.length > 0 && <section aria-label="Checklist dos subtópicos" className="mb-3 space-y-2 border-t border-border pt-3">
+        <h2 className="text-sm font-bold text-foreground">Subtópicos</h2>
+        {subtopics.map(item => <div key={item.id} className="flex items-center gap-2">
+          <input type="checkbox" aria-label={`Concluir subtópico ${item.number}`} checked={item.done} disabled={busy !== null} onChange={async () => {
+            const previous = override?.section_images || {};
+            const settings = saveSubtopicChecklist(previous, subtopics.map(current => current.id === item.id ? { ...current, done: !current.done } : current));
+            setBusy("subtopics"); onSettingsChange(settings);
+            const { error } = await supabase.from("topic_overrides").upsert({ slug, title, lesson, section_images: settings as never }, { onConflict: "slug" });
+            setBusy(null);
+            if (error) { onSettingsChange(previous); toast.error(error.message); }
+          }} />
+          <Button variant="outline" className="h-auto min-h-9 flex-1 justify-start gap-2 whitespace-normal text-left" onClick={() => onOpenSubtopic(item.id)}>
+            <span className="text-muted-foreground">{item.number}</span><span className="flex-1 break-words">{item.label}</span><Pencil className="h-4 w-4 shrink-0" />
+          </Button>
+        </div>)}
+      </section>}
       <div className="mb-3 rounded-lg border border-slate-200 p-3 space-y-2">
         <p className="text-sm font-bold text-slate-700">Itens personalizados do checklist</p>
         {customItems.map(item => <div key={item.id} className="flex items-center gap-2">
@@ -1995,7 +2013,7 @@ export default function TopicoDetalhe() {
   const [access, setAccess] = useState<{ checking: boolean; message: string | null }>({ checking: true, message: null });
   const [override, setOverride] = useState<(Partial<Section> & { image_url?: string; video_url?: string; footer_image_url?: string; materials?: Material[]; daily_life?: string[]; curiosities?: string[]; fun_facts?: string[]; lesson_plan?: string; bncc_codes?: BnccCode[]; section_images?: Record<string, string>; custom_fields?: CustomField[]; subtopics?: any[]; slide_deck?: any[] | null; edit_complete?: boolean; reviewed?: boolean; published?: boolean; progress_reset_at?: string | null; updated_at?: string | null }) | null>(null);
   const [editing, setEditing] = useState(false);
-  const [showFullPage, setShowFullPage] = useState(false);
+  const [subtopicFocus, setSubtopicFocus] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadingFooter, setUploadingFooter] = useState(false);
@@ -2199,235 +2217,17 @@ export default function TopicoDetalhe() {
         daily_life: override?.daily_life, curiosities: override?.curiosities,
         bncc_codes: override?.bncc_codes, lesson_plan: override?.lesson_plan, video_url: override?.video_url, materials: override?.materials,
       };
-  const goToField = (key: string) => {
-    const go = () => {
-      const el = document.getElementById(`fld-${key}`);
-      if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); (el.querySelector("textarea,input") as HTMLElement | null)?.focus(); }
-    };
-    if (!editing) { startEdit(); setTimeout(go, 150); } else go();
-  };
-
-  const startEdit = () => {
-    const pack = funContent(classificationSource);
-    setForm({
-      simple: c.simple,
-      formal: c.formal,
-      keys: c.key.join("\n"),
-      principles: c.principles.join("\n"),
-      formulas: (c.formulas || []).map(f => `${f.expr} | ${f.desc}`).join("\n"),
-      examples: c.examples.join("\n"),
-      pitfalls: c.pitfalls.join("\n"),
-      exercises: c.exercises.join("\n"),
-      refs: c.refs.join("\n"),
-      daily_life: (override?.daily_life ?? pack.dailyLife).join("\n"),
-      curiosities: (override?.curiosities ?? pack.curiosities).join("\n"),
-      fun_facts: (override?.fun_facts ?? pack.funFacts).join("\n"),
-      image_url: override?.image_url || "",
-      video_url: override?.video_url || "",
-      footer_image_url: override?.footer_image_url || "",
-      materials: (override?.materials || []).map(m => `${m.name} | ${m.url}`).join("\n"),
-      lesson_plan: override?.lesson_plan || "",
-      bncc_codes: (override?.bncc_codes || []).map(b => `${b.type === "BNCC_DIGITAL" ? "DIG" : "BNC"} | ${b.code} | ${b.label}`).join("\n"),
-    });
-    setEditing(true);
-    setTimeout(() => {
-      document.getElementById("topic-admin-editor")?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 50);
-  };
-
-  useEffect(() => {
-    if (autoEdit && isAdmin && !editing) startEdit();
-    // eslint-disable-next-line
-  }, [autoEdit, isAdmin]);
-
-  const [uploadingCover, setUploadingCover] = useState(false);
-  const uploadCover = async (file: File) => {
-    if (!slug) return;
-    setUploadingCover(true);
-    const path = `topicos/${slug}/capa-${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]+/g, "_")}`;
+  const uploadSubtopicImage = async (file: File) => {
+    if (!slug) return null;
+    const path = `topicos/${slug}/subtopico-${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]+/g, "_")}`;
     const { error } = await supabase.storage.from("course-materials").upload(path, file, { upsert: false });
-    if (error) { setUploadingCover(false); toast.error(error.message); return; }
-    const { data: signed } = await supabase.storage.from("course-materials").createSignedUrl(path, 60 * 60 * 24 * 30);
-    setForm((f: any) => ({ ...f, image_url: signed?.signedUrl || "" }));
-    setUploadingCover(false);
-    toast.success("Imagem de capa enviada — lembre de salvar");
+    if (error) { toast.error(error.message); return null; }
+    const { data, error: linkError } = await supabase.storage.from("course-materials").createSignedUrl(path, 60 * 60 * 24 * 365);
+    if (linkError) toast.error(linkError.message);
+    return data?.signedUrl ?? null;
   };
 
-  const uploadMaterial = async (file: File) => {
-    if (!slug) return;
-    setUploading(true);
-    const path = `topicos/${slug}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]+/g, "_")}`;
-    const { error } = await supabase.storage.from("course-materials").upload(path, file, { upsert: false });
-    if (error) { setUploading(false); toast.error(error.message); return; }
-    const { data: signed } = await supabase.storage.from("course-materials").createSignedUrl(path, 60 * 60 * 24 * 365);
-    const url = signed?.signedUrl || "";
-    const line = `${file.name} | ${url}`;
-    setForm((f: any) => ({ ...f, materials: f.materials ? f.materials + "\n" + line : line }));
-    setUploading(false);
-    toast.success("Material anexado — lembre de salvar");
-  };
-
-  const uploadFooterImage = async (file: File, opts?: { instant?: boolean }) => {
-    if (!slug) return;
-    setUploadingFooter(true);
-    const path = `topicos/${slug}/footer-${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]+/g, "_")}`;
-    const { error } = await supabase.storage.from("course-materials").upload(path, file, { upsert: false });
-    if (error) { setUploadingFooter(false); toast.error(error.message); return; }
-    const { data: signed } = await supabase.storage.from("course-materials").createSignedUrl(path, 60 * 60 * 24 * 365);
-    const url = signed?.signedUrl || "";
-    if (opts?.instant) {
-      const { error: upErr } = await supabase.from("topic_overrides").upsert(
-        { slug, title, lesson, footer_image_url: url } as any,
-        { onConflict: "slug" }
-      );
-      setUploadingFooter(false);
-      if (upErr) { toast.error(upErr.message); return; }
-      setOverride((o) => ({ ...(o || {}), footer_image_url: url }));
-      toast.success("Imagem adicionada ao final do tópico");
-      return;
-    }
-    setForm((f: any) => ({ ...f, footer_image_url: url }));
-    setUploadingFooter(false);
-    toast.success("Imagem anexada — lembre de salvar");
-  };
-
-
-
-  const save = async () => {
-    if (!slug) return;
-    setSaving(true);
-    const toLines = (s: string) => (s || "").split("\n").map(x => x.trim().replace(/^([•●▪◦\-–*]|\d+[.)])\s+/, "").trim()).filter(Boolean);
-    const formulas = toLines(form.formulas).map((l: string) => {
-      const [expr, ...rest] = l.split("|");
-      return { expr: expr.trim(), desc: rest.join("|").trim() };
-    });
-    const materials = toLines(form.materials).map((l: string) => {
-      const [name, ...rest] = l.split("|");
-      return { name: name.trim(), url: rest.join("|").trim() };
-    }).filter((m: Material) => m.name && m.url);
-    const bncc_codes: BnccCode[] = toLines(form.bncc_codes || "").map((l: string) => {
-      const parts = l.split("|").map(x => x.trim());
-      if (parts.length >= 3) {
-        const t = parts[0].toUpperCase();
-        return { type: (t.startsWith("DIG") ? "BNCC_DIGITAL" : "BNCC") as BnccCode["type"], code: parts[1].toUpperCase(), label: parts.slice(2).join(" | ") };
-      }
-      if (parts.length === 2) return { type: "BNCC" as const, code: parts[0].toUpperCase(), label: parts[1] };
-      return { type: "BNCC" as const, code: parts[0].toUpperCase(), label: "" };
-    }).filter(b => b.code && b.label);
-    const payload = {
-      slug,
-      title,
-      lesson,
-      simple: form.simple.trim(),
-      formal: (form.formal || "").trim(),
-      keys: toLines(form.keys),
-      principles: toLines(form.principles),
-      formulas,
-      examples: toLines(form.examples),
-      pitfalls: toLines(form.pitfalls),
-      exercises: toLines(form.exercises),
-      refs: toLines(form.refs),
-      daily_life: toLines(form.daily_life || ""),
-      curiosities: toLines(form.curiosities || ""),
-      fun_facts: toLines(form.fun_facts || ""),
-      image_url: form.image_url.trim() || null,
-      video_url: form.video_url.trim() || null,
-      footer_image_url: (form.footer_image_url || "").trim() || null,
-      materials,
-      lesson_plan: (form.lesson_plan || "").trim() || null,
-      bncc_codes,
-    };
-    const { error } = await supabase.from("topic_overrides").upsert(payload, { onConflict: "slug" });
-    setSaving(false);
-    if (error) { toast.error(error.message); return; }
-    toast.success("Conteúdo do tópico salvo");
-    setOverride((previous) => ({
-      ...(previous || {}),
-      simple: payload.simple, formal: payload.formal,
-      key: payload.keys, principles: payload.principles, formulas: payload.formulas,
-      examples: payload.examples, pitfalls: payload.pitfalls, exercises: payload.exercises,
-      refs: payload.refs, image_url: payload.image_url || undefined,
-      video_url: payload.video_url || undefined,
-      footer_image_url: payload.footer_image_url || undefined,
-      materials: payload.materials,
-      daily_life: payload.daily_life,
-      curiosities: payload.curiosities,
-      fun_facts: payload.fun_facts,
-      lesson_plan: payload.lesson_plan || undefined,
-      bncc_codes: payload.bncc_codes,
-    }));
-    setEditing(false);
-  };
-
-  const generateLessonPlan = async () => {
-    if (!isAdmin) return;
-    setGeneratingPlan(true);
-    try {
-      const context = [c.simple, c.formal, ...(c.key || []), ...(c.principles || [])].filter(Boolean).join("\n");
-      const { data, error } = await supabase.functions.invoke("generate-topic-lesson-plan", {
-        body: { title, lesson, course: lesson, stage: "Ensino Médio", duration: "50 minutos", context },
-      });
-      if (error || (data as any)?.error) {
-        toast.error((data as any)?.error ?? error?.message ?? "Falha ao gerar plano");
-        return;
-      }
-      const plan = String((data as any).plan ?? "").trim();
-      const bncc: BnccCode[] = Array.isArray((data as any).bncc) ? (data as any).bncc : [];
-      if (editing && form) {
-        setForm((f: any) => ({
-          ...f,
-          lesson_plan: plan,
-          bncc_codes: bncc.map(b => `${b.type === "BNCC_DIGITAL" ? "DIG" : "BNC"} | ${b.code} | ${b.label}`).join("\n"),
-        }));
-        toast.success("Plano gerado — revise e clique em Salvar");
-      } else {
-        if (!slug) return;
-        const { error: upErr } = await supabase.from("topic_overrides").upsert(
-          { slug, title, lesson, lesson_plan: plan, bncc_codes: bncc } as any,
-          { onConflict: "slug" }
-        );
-        if (upErr) { toast.error(upErr.message); return; }
-        setOverride((o) => ({ ...(o || {}), lesson_plan: plan, bncc_codes: bncc }));
-        toast.success("Plano de aula gerado e salvo");
-      }
-    } finally {
-      setGeneratingPlan(false);
-    }
-  };
-
-  const toggleSummary = async () => {
-    if (!slug || !isAdmin) return;
-    const enabled = summaryEnabled(override?.section_images);
-    if (enabled && !confirm("Excluir a tela final desta aula? Os slides e as questões serão mantidos.")) return;
-    const section_images = { ...override?.section_images, [SUMMARY_HIDDEN_KEY]: enabled ? "1" : "0" };
-    const { error } = await supabase.from("topic_overrides").upsert({ slug, title, lesson, section_images }, { onConflict: "slug" });
-    if (error) { toast.error(error.message); return; }
-    setOverride(o => ({ ...o, section_images }));
-    toast.success(enabled ? "Tela final excluída" : "Tela final restaurada");
-  };
-
-  const resetToGenerated = async () => {
-    if (!slug) return;
-    if (!confirm("Remover edição personalizada e voltar ao conteúdo gerado automaticamente?")) return;
-    const { error } = await supabase.from("topic_overrides").delete().eq("slug", slug);
-    if (error) { toast.error(error.message); return; }
-    setOverride(null);
-    setEditing(false);
-    toast.success("Edição removida");
-  };
-
-  const videoEmbed = (u?: string) => {
-    if (!u) return null;
-    const yt = u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{6,})/);
-    if (yt) return `https://www.youtube.com/embed/${yt[1]}`;
-    const vm = u.match(/vimeo\.com\/(\d+)/);
-    if (vm) return `https://player.vimeo.com/video/${vm[1]}`;
-    return u;
-  };
-
-
-
-  const wideDeck = (!isAdmin && (!deckDone || reviewing)) || (isAdmin && (adminPreview || !showFullPage));
+  const wideDeck = (!isAdmin && (!deckDone || reviewing)) || isAdmin;
 
   if (access.checking) return <div className="min-h-screen grid place-items-center bg-background text-foreground"><Loader2 className="animate-spin" aria-label="Conferindo aproveitamento" /></div>;
   if (access.message) return <div className="min-h-screen grid place-items-center bg-background p-4"><Card className="max-w-lg p-8 text-center space-y-4"><Lock className="mx-auto h-10 w-10 text-muted-foreground"/><h1 className="text-2xl font-black">Módulo ainda bloqueado</h1><p className="text-muted-foreground">{access.message}</p><Button asChild><Link to={back}><ArrowLeft className="h-4 w-4 mr-2"/>Voltar ao curso</Link></Button></Card></div>;
@@ -2450,8 +2250,8 @@ export default function TopicoDetalhe() {
           override={override}
           content={liveContent as any}
           editing={editing}
-          onGoTo={goToField}
-          onOpenItem={(_k, label) => { setAdminPreview(false); setShowFullPage(false); setDeckEditing(false); setFocusTitle(null); setTimeout(() => setFocusTitle(label), 0); }}
+          onOpenSubtopic={setSubtopicFocus}
+          onOpenItem={(_k, label) => { setAdminPreview(false); setDeckEditing(false); setFocusTitle(null); setTimeout(() => setFocusTitle(label), 0); }}
           slideStatus={(label) => { const f = normSlide(label); const sl = liveDeckSlides.find((x: any) => normSlide(x.title) === f); const st = SLIDE_STATUS.find(o => o.key === (sl ? statusOf(sl) : "nao_editado")); return st ? <span className={`text-[10px] px-1.5 rounded-full border ${st.cls}`}>{st.label}</span> : null; }}
           hasHeroImage={!!(sectionImg("hero") || (editing && form ? (form.image_url || "").trim() : override?.image_url))}
           onFlagChange={(patch) => setOverride((o) => ({ ...(o || {}), ...patch }))}
@@ -2464,14 +2264,13 @@ export default function TopicoDetalhe() {
           <div className="mb-4 flex flex-wrap gap-2"><Button variant="secondary" onClick={() => setAdminPreview((v) => !v)}>{adminPreview ? "✖ Fechar visualização e voltar à edição" : "👁️ Ver slides como aluno"}</Button>
           {!editing && !adminPreview && <>
             <Button variant="secondary" onClick={() => { setAdminPreview(false); setDeckEditing(true); }}>✏️ Editar slides</Button>
-            <Button variant="secondary" onClick={() => { setAdminPreview(false); setDeckEditing(false); setShowFullPage(v => !v); }}>{showFullPage ? "Fechar tela final" : "Ver e editar tela final"}</Button>
             <Button variant="secondary" onClick={resetStudents}>🔄 Alunos refazem do zero</Button>
           </>}
           {(override as any)?.progress_reset_at && <span className="self-center text-xs text-white/70">Último reinício: {new Date((override as any).progress_reset_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</span>}</div>
         )}
-        {isAdmin && !deckEditing && !adminPreview && !showFullPage && (
+        {isAdmin && !deckEditing && !adminPreview && (
           <SlideDeckEditor key={deckRevision(deckSlides)} slug={slug!} title={title} lesson={lesson} courseId={courseId || undefined} initial={deckSlides} focusTitle={focusTitle} onDraftChange={setDraftSlides}
-            onClose={() => { setDraftSlides(null); setShowFullPage(false); }}
+            onClose={() => { setDraftSlides(null); }}
             onSaved={(sl) => { setDraftSlides(null); setOverride((o) => ({ ...(o || {}), slide_deck: sl })); }} />
         )}
         {isAdmin && deckEditing && (
@@ -2490,564 +2289,14 @@ export default function TopicoDetalhe() {
               localStorage.setItem(`deck-done:${slug}`, "1"); setDeckDone(true); window.scrollTo({ top: 0, behavior: "smooth" });
             }}
           />
-        ) : isAdmin && !showFullPage && !editing ? null : (<>
-        {!isAdmin && deckDone && <div className="mb-4 flex flex-wrap items-center gap-3 text-primary-foreground font-semibold"><span>🏆 Slides concluídos!</span><Button variant="secondary" onClick={() => { setReviewing(true); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Visualizar novamente</Button><Button asChild variant="secondary"><Link to={back}>Voltar ao curso</Link></Button><span className="text-sm font-normal">Na revisão, as respostas ficam bloqueadas.</span></div>}
-        {isAdmin && <div className="mb-4 flex flex-wrap items-center gap-2">
-          <Button onClick={startEdit}><Pencil size={16} /> Editar conteúdo final</Button>
-          <Button variant={summaryEnabled(override?.section_images) ? "destructive" : "secondary"} onClick={toggleSummary}><Trash2 size={16} /> {summaryEnabled(override?.section_images) ? "Excluir tela final" : "Restaurar tela final"}</Button>
-          {!summaryEnabled(override?.section_images) && <span className="text-primary-foreground">Tela final excluída para os alunos.</span>}
-        </div>}
-        {(isAdmin || summaryEnabled(override?.section_images)) && <Card className="overflow-hidden mb-6 border-0">
-
-          <div className="relative h-56 md:h-72 bg-gradient-to-br from-violet-700 to-indigo-900">
-            <EditableImage
-              src={sectionImg("hero") || imgUrl}
-              alt={`Ilustração de ${displayTitle}`}
-              className="w-full h-full opacity-80"
-              isAdmin={isAdmin} slug={slug!} title={title} lesson={lesson}
-              imageKey="hero" currentOverride={sectionImg("hero")}
-              onChange={(u) => applySectionImage("hero", u)}
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-            <div className="absolute bottom-0 left-0 right-0 p-6 text-white">
-              <div className="inline-flex items-center gap-1 bg-white/20 backdrop-blur px-2 py-1 rounded text-xs mb-2">
-                <GraduationCap size={12} /> {levelBadge(title)}
-              </div>
-              {lesson && <div className="text-xs uppercase tracking-wider text-white/70 mb-1">{lesson}</div>}
-              <h1 className="text-2xl md:text-4xl font-black leading-tight">
-                {topicIndex ? `${topicIndex.padStart(2, '0')}. ${rawTitle}` : rawTitle}
-              </h1>
-            </div>
+        ) : !isAdmin && deckDone ? (
+          <div className="mb-4 flex flex-wrap items-center gap-3 text-primary-foreground font-semibold">
+            <span>🏆 Slides concluídos!</span>
+            <Button variant="secondary" onClick={() => { setReviewing(true); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Visualizar novamente</Button>
+            <Button asChild variant="secondary"><Link to={back}>Voltar ao curso</Link></Button>
           </div>
-
-
-          <div className="p-6 md:p-8 space-y-6">
-            {/* Ideia principal — linguagem simples */}
-            {c.simple && <section>
-              <div className="flex items-center gap-2 text-[#4C1D95] font-bold mb-2">
-                <BookOpen size={18} /> Ideia principal (fundamental)
-              </div>
-              <div className="flex flex-col gap-4">
-                <EditableImage
-                  src={sectionImg("simple") || topicImage(`${title} conceito`, 1200, 500)}
-                  alt={`Ilustração — ${title}`}
-                  className="w-full h-56 md:h-72 rounded-lg border border-slate-200 overflow-hidden"
-                  isAdmin={isAdmin} slug={slug!} title={title} lesson={lesson}
-                  imageKey="simple" currentOverride={sectionImg("simple")}
-                  onChange={(u) => applySectionImage("simple", u)}
-                />
-                <p className="text-slate-700 leading-relaxed whitespace-pre-line">{c.simple}</p>
-              </div>
-            </section>}
-
-            {/* Definição formal */}
-            {c.formal && <section>
-              <div className="flex items-center gap-2 text-[#4C1D95] font-bold mb-2">
-                <Atom size={18} /> Definição formal (ensino médio / superior)
-              </div>
-              <div className="flex flex-col gap-4">
-                <EditableImage
-                  src={sectionImg("formal") || topicImage(`${title} definicao formal`, 1200, 500)}
-                  alt={`Definição de ${title}`}
-                  className="w-full h-56 md:h-72 rounded-lg border border-slate-200 overflow-hidden"
-                  isAdmin={isAdmin} slug={slug!} title={title} lesson={lesson}
-                  imageKey="formal" currentOverride={sectionImg("formal")}
-                  onChange={(u) => applySectionImage("formal", u)}
-                />
-                <p className="text-slate-700 leading-relaxed whitespace-pre-line">{c.formal}</p>
-              </div>
-            </section>}
-
-            {/* Conceitos-chave — cartões com explicação + imagem contextual */}
-            {c.key.length > 0 && <section>
-              <div className="flex items-center gap-2 text-[#4C1D95] font-bold mb-3">
-                <Lightbulb size={18} /> Conceitos-chave (com explicação)
-              </div>
-              <div className="flex flex-col gap-5">
-                {c.key.map((k, i) => (
-                  <div key={i} className="rounded-lg border border-violet-200 bg-violet-50/60 overflow-hidden">
-                    <div className="w-full h-64 overflow-hidden">
-                      <EditableImage
-                        src={sectionImg(`key_${i}`) || topicImage(`${title} ${k}`, 960, 400)}
-                        alt={`Ilustração de ${k}`}
-                        className="w-full h-full"
-                        isAdmin={isAdmin} slug={slug!} title={title} lesson={lesson}
-                        imageKey={`key_${i}`} currentOverride={sectionImg(`key_${i}`)}
-                        onChange={(u) => applySectionImage(`key_${i}`, u)}
-                      />
-                    </div>
-                    <div className="p-4">
-                      <div className="text-base font-bold text-[#4C1D95] mb-1">{k.includes('. ') ? k : `${String(i + 1).padStart(2, '0')}. ${k}`}</div>
-                      <div className="text-sm text-slate-700 leading-relaxed">{explainKey(k)}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>}
-
-            {/* Princípios — cabeçalho destacado + explicação + imagem */}
-            {c.principles.length > 0 && <section>
-              <div className="flex items-center gap-2 text-[#4C1D95] font-bold mb-3">
-                <Target size={18} /> Princípios e leis fundamentais
-              </div>
-              <ol className="space-y-5">
-                {c.principles.map((p, i) => {
-                  const { head, rest } = highlightPrinciple(p);
-                  const explain = explainPrinciple(p);
-                  return (
-                    <li key={i} className="rounded-lg border border-slate-200 bg-white overflow-hidden">
-                      <div className="w-full h-64 overflow-hidden">
-                        <EditableImage
-                          src={sectionImg(`principle_${i}`) || topicImage(`${title} ${head}`, 960, 400)}
-                          alt={`Ilustração de ${head}`}
-                          className="w-full h-full"
-                          isAdmin={isAdmin} slug={slug!} title={title} lesson={lesson}
-                          imageKey={`principle_${i}`} currentOverride={sectionImg(`principle_${i}`)}
-                          onChange={(u) => applySectionImage(`principle_${i}`, u)}
-                        />
-                      </div>
-                      <div className="p-4 flex gap-3">
-                        <div className="w-7 h-7 shrink-0 rounded-full bg-[#4C1D95] text-white text-xs font-bold flex items-center justify-center">
-                          {String(i + 1).padStart(2, '0')}
-                        </div>
-                        <div className="flex-1">
-                          <div className="font-bold text-sm text-slate-900">{head}</div>
-                          {rest && <div className="text-xs text-slate-700 mt-0.5 leading-relaxed">{rest}</div>}
-                          <div className="text-xs text-slate-600 mt-2 leading-relaxed border-l-2 border-violet-300 pl-2 italic">
-                            {explain}
-                          </div>
-                        </div>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ol>
-            </section>}
-
-            {/* Fórmulas */}
-            {c.formulas && c.formulas.length > 0 && (
-              <section>
-                <div className="flex items-center gap-2 text-[#4C1D95] font-bold mb-2">
-                  <Sigma size={18} /> Fórmulas e equações
-                </div>
-                <div className="grid gap-2">
-                  {c.formulas.map((f, i) => (
-                    <div key={i} className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                      <div className="font-mono text-[#4C1D95] font-bold text-lg">{f.expr}</div>
-                      <div className="text-xs text-slate-600 mt-1">{f.desc}</div>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {/* Aplicações no cotidiano — lista unificada, sem duplicar exemplos */}
-            {(() => {
-              const pack = funContent(classificationSource);
-              const dailyLifeOverride = override?.daily_life ?? pack.dailyLife;
-              // Une exemplos da base + cotidiano (override tem prioridade), remove duplicatas
-              const seen = new Set<string>();
-              const dailyLife = [...dailyLifeOverride, ...c.examples]
-                .filter((t) => {
-                  const k = t.trim().toLowerCase();
-                  if (seen.has(k)) return false;
-                  seen.add(k);
-                  return true;
-                });
-              const curiosities = override?.curiosities ?? pack.curiosities;
-              // Só usa funFacts do override; sem fallback genérico (evita repetição em todos os tópicos)
-              const funFacts = override?.fun_facts?.length ? override.fun_facts : [];
-              const seenC = new Set<string>();
-              const allCuriosities = [...curiosities, ...funFacts].filter((t) => {
-                const k = t.trim().toLowerCase();
-                if (seenC.has(k)) return false;
-                seenC.add(k);
-                return true;
-              });
-              return (
-                <>
-                  {dailyLife.length > 0 && <section className="rounded-xl p-4 bg-emerald-50 border border-emerald-200">
-                    <div className="flex items-center gap-2 text-emerald-800 font-bold mb-2">
-                      <FlaskConical size={18} /> Aplicações no cotidiano
-                    </div>
-                    <ul className="space-y-5 text-sm text-slate-700">
-                      {dailyLife.map((t, i) => (
-                        <li key={i} className="rounded-lg border border-emerald-200 bg-white overflow-hidden">
-                          <div className="w-full h-64 overflow-hidden">
-                            <EditableImage
-                              src={sectionImg(`daily_${i}`) || topicImage(`${title} ${t}`, 960, 400)}
-                              alt=""
-                              className="w-full h-full"
-                              isAdmin={isAdmin} slug={slug!} title={title} lesson={lesson}
-                              imageKey={`daily_${i}`} currentOverride={sectionImg(`daily_${i}`)}
-                              onChange={(u) => applySectionImage(`daily_${i}`, u)}
-                            />
-                          </div>
-                          <div className="p-4 leading-relaxed font-medium"><span className="text-[#059669] font-black mr-2">{String(i + 1).padStart(2, '0')}.</span>{t}</div>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>}
-
-                  {allCuriosities.length > 0 && <section className="rounded-xl p-4 bg-violet-50 border border-violet-200">
-                    <div className="flex items-center gap-2 text-[#4C1D95] font-bold mb-2">
-                      <Sparkles size={18} /> Curiosidades
-                    </div>
-                    <ul className="space-y-5 text-sm text-slate-700">
-                      {allCuriosities.map((t, i) => (
-                        <li key={i} className="rounded-lg border border-violet-200 bg-white overflow-hidden">
-                          <div className="w-full h-64 overflow-hidden">
-                            <EditableImage
-                              src={sectionImg(`curio_${i}`) || topicImage(`${title} ${t}`, 960, 400)}
-                              alt=""
-                              className="w-full h-full"
-                              isAdmin={isAdmin} slug={slug!} title={title} lesson={lesson}
-                              imageKey={`curio_${i}`} currentOverride={sectionImg(`curio_${i}`)}
-                              onChange={(u) => applySectionImage(`curio_${i}`, u)}
-                            />
-                          </div>
-                          <div className="p-4 leading-relaxed font-medium"><span className="text-[#4C1D95] font-black mr-2">{String(i + 1).padStart(2, '0')}.</span>{t}</div>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>}
-                </>
-              );
-            })()}
-
-            {/* Alertas — erros comuns / armadilhas conceituais */}
-            {c.pitfalls.length > 0 && <section className="rounded-xl p-4 bg-red-50 border border-red-200">
-              <div className="flex items-center gap-2 text-red-700 font-bold mb-2">
-                <AlertTriangle size={18} /> Alertas (erros comuns)
-              </div>
-              <ul className="space-y-1.5 text-sm text-slate-700 list-disc pl-5">
-                {c.pitfalls.map((p, i) => (
-                  <li key={i} className="leading-relaxed">
-                    <span className="font-bold text-red-600 mr-1">{String(i + 1).padStart(2, '0')}.</span>
-                    {p}
-                  </li>
-                ))}
-              </ul>
-            </section>}
-
-
-
-
-            {/* Vídeo-aula (opcional) */}
-            {override?.video_url && (
-              <section>
-                <div className="flex items-center gap-2 text-[#4C1D95] font-bold mb-2">
-                  <Video size={18} /> Vídeo-aula
-                </div>
-                <div className="aspect-video rounded-lg overflow-hidden bg-black">
-                  <iframe src={videoEmbed(override.video_url)!} className="w-full h-full" allowFullScreen title={`Vídeo — ${title}`} />
-                </div>
-              </section>
-            )}
-
-            {/* Campos definidos pelo administrador */}
-            <CustomFieldsView fields={(override as any)?.custom_fields} />
-            <SubtopicsView items={(override as any)?.subtopics} />
-
-            {/* Materiais complementares */}
-            {override?.materials && override.materials.length > 0 && (
-              <section className="rounded-xl p-4 bg-indigo-50 border border-indigo-200">
-                <div className="flex items-center gap-2 text-indigo-800 font-bold mb-3">
-                  <Paperclip size={18} /> Materiais complementares
-                </div>
-                <ul className="space-y-1.5">
-                  {override.materials.map((m, i) => (
-                    <li key={i}>
-                      <a href={m.url} target="_blank" rel="noopener noreferrer"
-                        className="flex items-center gap-2 text-sm text-indigo-700 hover:text-indigo-900 hover:underline">
-                        <ExternalLink size={14} /> <span className="flex-1">{m.name}</span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-
-
-            {/* Plano de aula (admin gera) */}
-            {(override?.lesson_plan || (override?.bncc_codes && override.bncc_codes.length > 0) || isAdmin) && (
-              <section className="rounded-xl p-4 bg-emerald-50 border border-emerald-200">
-                <div className="flex items-center justify-between gap-2 flex-wrap mb-3">
-                  <div className="flex items-center gap-2 text-emerald-800 font-bold">
-                    <FileText size={18} /> Plano de aula
-                  </div>
-                  {isAdmin && (
-                    <Button size="sm" onClick={generateLessonPlan} disabled={generatingPlan}
-                      className="bg-emerald-600 hover:bg-emerald-700">
-                      <Wand2 size={14} className="mr-1" />
-                      {generatingPlan ? "Gerando..." : override?.lesson_plan ? "Regenerar com IA" : "Gerar com IA"}
-                    </Button>
-                  )}
-                </div>
-                {override?.lesson_plan ? (
-                  <pre className="whitespace-pre-wrap font-sans text-sm text-slate-800 leading-relaxed">
-                    {override.lesson_plan}
-                  </pre>
-                ) : (
-                  <p className="text-xs text-emerald-800/80">
-                    {isAdmin
-                      ? "Nenhum plano publicado ainda. Clique em Gerar com IA para criar um plano moderno alinhado à BNCC."
-                      : "Plano de aula ainda não publicado para este tópico."}
-                  </p>
-                )}
-
-                {override?.bncc_codes && override.bncc_codes.length > 0 && (
-                  <div className="mt-4 pt-3 border-t border-emerald-200">
-                    <div className="flex items-center gap-2 text-emerald-800 font-bold mb-2 text-sm">
-                      <Tag size={14} /> Códigos BNCC / BNCC Digital
-                    </div>
-                    <ul className="grid sm:grid-cols-2 gap-2">
-                      {override.bncc_codes.map((b, i) => (
-                        <li key={i} className="flex items-start gap-2 text-xs bg-white border border-emerald-200 rounded-md px-2 py-1.5">
-                          <span className={`shrink-0 font-mono font-bold px-1.5 py-0.5 rounded ${b.type === "BNCC_DIGITAL" ? "bg-sky-100 text-sky-800" : "bg-emerald-100 text-emerald-800"}`}>
-                            {b.code}
-                          </span>
-                          <span className="text-slate-700">{b.label}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    <p className="text-[10px] text-slate-500 mt-2">
-                      Legenda: <span className="font-mono text-emerald-700">verde</span> = BNCC · <span className="font-mono text-sky-700">azul</span> = BNCC Digital / Computação
-                    </p>
-                  </div>
-                )}
-              </section>
-            )}
-
-            {/* Referências bibliográficas */}
-            {c.refs.length > 0 && <section className="rounded-xl p-4 bg-slate-50 border border-slate-200">
-              <div className="flex items-center gap-2 text-slate-700 font-bold mb-2">
-                <Library size={18} /> Referências bibliográficas
-              </div>
-              <p className="text-xs text-slate-600 mb-2">
-                Este material foi elaborado com base nas obras de referência da graduação e vestibular:
-              </p>
-              <ul className="text-xs text-slate-700 space-y-1 mb-3 list-disc pl-5">
-                {BOOKS.map((b, i) => <li key={i}>{b.full}</li>)}
-              </ul>
-              <p className="text-xs font-semibold text-slate-700">Para se aprofundar neste tópico específico:</p>
-              <ul className="text-xs text-slate-700 space-y-1 list-disc pl-5">
-                {c.refs.map((r, i) => (
-                  <li key={i} className="leading-relaxed">
-                    <span className="font-bold text-slate-500 mr-1">{String(i + 1).padStart(2, '0')}.</span>
-                    {r}
-                  </li>
-                ))}
-              </ul>
-            </section>}
-
-            {/* Quiz avaliativo travado (janela fullscreen) — vale nota */}
-            <LockedQuiz
-              slug={slug ?? ""}
-              title={title}
-              category={classify(classificationSource)}
-              courseId={params.get("courseId")}
-            />
-
-
-
-            {/* Imagem final do tópico (upload/exibição) */}
-            {(override?.footer_image_url || isAdmin) && (
-              <section className="rounded-xl p-4 bg-violet-50 border border-violet-200">
-                <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
-                  <div className="flex items-center gap-2 text-[#4C1D95] font-bold">
-                    <Sparkles size={18} /> Imagem do tópico
-                  </div>
-                  {isAdmin && (
-                    <div className="flex items-center gap-2">
-                      <label className="inline-flex items-center gap-1 text-xs px-3 py-1.5 rounded border border-violet-300 bg-white hover:bg-violet-100 text-[#4C1D95] cursor-pointer">
-                        <Upload size={12} />
-                        {uploadingFooter ? "Enviando..." : override?.footer_image_url ? "Substituir imagem" : "Inserir imagem"}
-                        <input type="file" accept="image/*" className="hidden" disabled={uploadingFooter}
-                          onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadFooterImage(f, { instant: true }); e.currentTarget.value = ""; }} />
-                      </label>
-                      {override?.footer_image_url && (
-                        <Button size="sm" variant="outline" onClick={async () => {
-                          if (!slug) return;
-                          if (!confirm("Remover a imagem final deste tópico?")) return;
-                          const { error } = await supabase.from("topic_overrides").upsert(
-                            { slug, title, lesson, footer_image_url: null } as any,
-                            { onConflict: "slug" }
-                          );
-                          if (error) { toast.error(error.message); return; }
-                          setOverride((o) => ({ ...(o || {}), footer_image_url: undefined }));
-                          toast.success("Imagem removida");
-                        }}>
-                          <Trash2 size={12} className="mr-1" /> Remover
-                        </Button>
-                      )}
-                    </div>
-                  )}
-                </div>
-                {override?.footer_image_url ? (
-                  <img src={override.footer_image_url} alt={`Imagem — ${title}`}
-                    className="w-full rounded-lg border border-violet-200 bg-white" loading="lazy" />
-                ) : (
-                  <p className="text-xs text-slate-600">
-                    Nenhuma imagem inserida ainda. Use o botão acima para anexar uma imagem que ficará ao final deste tópico.
-                  </p>
-                )}
-              </section>
-            )}
-
-
-            {isAdmin && (
-              <section id="topic-admin-editor" className="rounded-xl p-4 bg-amber-50 border border-amber-300">
-                <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
-                  <div className="flex items-center gap-2 text-amber-800 font-bold">
-                    <Pencil size={18} /> Edição do conteúdo (admin)
-                  </div>
-                  <div className="flex gap-2">
-                    {!editing && (
-                      <Button size="sm" onClick={startEdit} className="bg-amber-600 hover:bg-amber-700">
-                        <Pencil size={14} className="mr-1" /> Editar este tópico
-                      </Button>
-                    )}
-                    {override && (
-                      <Button size="sm" variant="outline" onClick={resetToGenerated}>
-                        <Trash2 size={14} className="mr-1" /> Remover edição
-                      </Button>
-                    )}
-                  </div>
-                </div>
-
-
-                {editing && form && (
-                  <div className="space-y-3 mt-3">
-                    <p className="text-xs text-slate-600 bg-white rounded border border-amber-200 p-2">
-                      Cada caixa mostra quanto falta para o checklist. Nas listas, coloque <b>um item por linha</b> (pode colar de Word/PDF; marcadores como "•", "-" ou "1." são removidos ao salvar).
-                    </p>
-                    {[
-                      { step: "1. Explicação", fields: [
-                        { k: "simple", f: "simple", label: "Ideia principal (linguagem simples, mín. 21 letras)", rows: 3, text: true },
-                        { k: "formal", f: "formal", label: "Definição formal (médio/superior, mín. 21 letras)", rows: 3, text: true },
-                        { k: "keys", f: "keys", label: "Conceitos-chave (mín. 3)", rows: 4, min: 3 },
-                        { k: "principles", f: "principles", label: "Princípios e leis (mín. 2)", rows: 4, min: 2 },
-                        { k: "formulas", f: "formulas", label: "Fórmulas (expressão | descrição)", rows: 3, ph: "E = h·ν | Energia do fóton" },
-                        { k: "examples", f: "examples", label: "Exemplos", rows: 3 },
-                      ]},
-                      { step: "2. Contexto", fields: [
-                        { k: "daily_life", f: "daily_life", label: "Aplicações no cotidiano (mín. 1)", rows: 4, min: 1 },
-                        { k: "curiosities", f: "curiosities", label: "Curiosidades (mín. 1)", rows: 4, min: 1 },
-                        { k: "fun_facts", f: "fun_facts", label: "Fatos engraçados", rows: 3 },
-                        { k: "pitfalls", f: "pitfalls", label: "Alertas / erros comuns (mín. 1)", rows: 3, min: 1 },
-                      ]},
-                      { step: "3. Prática e fontes", fields: [
-                        { k: "exercises", f: "exercises", label: "Exercícios de revisão (mín. 3)", rows: 4, min: 3 },
-                        { k: "refs", f: "refs", label: "Referências (mín. 1)", rows: 3, min: 1 },
-                      ]},
-                    ].map((g) => (
-                      <div key={g.step} className="rounded-lg border border-slate-200 bg-white p-3 space-y-3">
-                        <div className="text-sm font-bold text-slate-800">{g.step}</div>
-                        {g.fields.map((fd: any) => {
-                          const val = form[fd.f] || "";
-                          const cnt = fd.text ? val.trim().length : lns(val).length;
-                          const ok = fd.text ? cnt > 20 : fd.min ? cnt >= fd.min : true;
-                          return (
-                            <div key={fd.k} id={`fld-${fd.k}`}>
-                              <div className="flex items-center justify-between">
-                                <label htmlFor={`input-${fd.k}`} className="text-xs font-semibold text-slate-700">{fd.label}</label>
-                                <Button size="icon" variant="ghost" title={`Excluir ${fd.label}`} aria-label={`Excluir ${fd.k}`} onClick={() => setForm({ ...form, [fd.f]: "" })}><Trash2 size={14} /></Button>
-                                <span className={`text-[10px] px-1.5 rounded ${ok ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-700"}`}>
-                                  {fd.text ? `${cnt} letras` : `${cnt} ${cnt === 1 ? "item" : "itens"}`}{fd.min && !ok ? ` · faltam ${fd.min - cnt}` : ""}
-                                </span>
-                              </div>
-                              <Textarea id={`input-${fd.k}`} rows={fd.rows} value={val} placeholder={fd.ph} onChange={(e) => setForm({ ...form, [fd.f]: e.target.value })} />
-                            </div>
-                          );
-                        })}
-                      </div>
-                    ))}
-                    <div className="text-sm font-bold text-slate-800 pt-1">4. Mídia, plano de aula e BNCC</div>
-                    <div id="fld-hero">
-                      <label className="text-xs font-semibold text-slate-700">URL da imagem de capa</label>
-                      <Input value={form.image_url} onChange={e => setForm({ ...form, image_url: e.target.value })} placeholder="https://... ou envie uma imagem" />
-                      <div className="mt-2 flex items-center gap-3 flex-wrap">
-                        <label className="inline-flex items-center gap-1 text-xs px-3 py-1.5 rounded border border-indigo-300 bg-white hover:bg-indigo-50 text-indigo-700 cursor-pointer">
-                          <Upload size={12} /> {uploadingCover ? "Enviando..." : "Enviar imagem do computador"}
-                          <input type="file" accept="image/*" className="hidden" disabled={uploadingCover}
-                            onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadCover(f); e.currentTarget.value = ""; }} />
-                        </label>
-                        {form.image_url && <img src={form.image_url} alt="Capa" className="h-14 rounded border border-slate-200 object-cover" />}
-                      </div>
-                    </div>
-                    <div id="fld-video">
-                      <label className="text-xs font-semibold text-slate-700 flex items-center gap-1">
-                        <Video size={12} /> URL do vídeo (YouTube, Vimeo ou embed direto)
-                      </label>
-                      <Input value={form.video_url} onChange={e => setForm({ ...form, video_url: e.target.value })} placeholder="https://youtu.be/..." />
-                    </div>
-                    <div id="fld-materials">
-                      <label className="text-xs font-semibold text-slate-700 flex items-center gap-1">
-                        <Paperclip size={12} /> Materiais complementares (um por linha, formato: <code>nome | url</code>)
-                      </label>
-                      <Textarea rows={4} value={form.materials} onChange={e => setForm({ ...form, materials: e.target.value })}
-                        placeholder="Slides da aula | https://exemplo.com/slides.pdf" />
-                      <div className="mt-2 flex items-center gap-2">
-                        <label className="inline-flex items-center gap-1 text-xs px-3 py-1.5 rounded border border-indigo-300 bg-white hover:bg-indigo-50 text-indigo-700 cursor-pointer">
-                          <Upload size={12} /> {uploading ? "Enviando..." : "Anexar arquivo (PDF, PPT, imagem, vídeo)"}
-                          <input type="file" className="hidden" disabled={uploading}
-                            onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadMaterial(f); e.currentTarget.value = ""; }} />
-                        </label>
-                        <span className="text-[11px] text-slate-500">O arquivo é anexado à lista acima; clique em Salvar para confirmar.</span>
-                      </div>
-                    </div>
-
-                    <div id="fld-lesson_plan" className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 space-y-2">
-                      <label className="text-xs font-semibold text-emerald-800 flex items-center gap-1">
-                        <FileText size={12} /> Plano de aula moderno (Markdown)
-                      </label>
-                      <Textarea rows={10} value={form.lesson_plan || ""} onChange={e => setForm({ ...form, lesson_plan: e.target.value })}
-                        placeholder="Cole ou gere com IA um plano de aula completo em Markdown." />
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Button size="sm" type="button" onClick={generateLessonPlan} disabled={generatingPlan}
-                          className="bg-emerald-600 hover:bg-emerald-700">
-                          <Wand2 size={14} className="mr-1" /> {generatingPlan ? "Gerando..." : "Gerar plano com IA"}
-                        </Button>
-                        <span className="text-[11px] text-emerald-800/70">A geração também popula os códigos BNCC abaixo.</span>
-                      </div>
-                    </div>
-
-                    <div id="fld-bncc_codes">
-                      <label className="text-xs font-semibold text-slate-700 flex items-center gap-1">
-                        <Tag size={12} /> Códigos BNCC / BNCC Digital (um por linha: <code>BNC|CÓDIGO|descrição</code> ou <code>DIG|CÓDIGO|descrição</code>)
-                      </label>
-                      <Textarea rows={5} value={form.bncc_codes || ""} onChange={e => setForm({ ...form, bncc_codes: e.target.value })}
-                        placeholder="BNC | EM13CNT301 | Construir questões, elaborar hipóteses..." />
-                    </div>
-
-
-                    <div className="sticky bottom-2 z-10 flex gap-2 p-2 rounded-lg bg-amber-100/95 border border-amber-300 shadow">
-                      <Button size="sm" onClick={save} disabled={saving} className="bg-emerald-600 hover:bg-emerald-700">
-                        <Save size={14} className="mr-1" /> {saving ? "Salvando..." : "Salvar edição"}
-                      </Button>
-                      <Button size="sm" variant="outline" onClick={() => setEditing(false)}>
-                        <RotateCcw size={14} className="mr-1" /> Cancelar
-                      </Button>
-                    </div>
-                  </div>
-                )}
-              </section>
-            )}
-
-            <div className="flex flex-wrap gap-3 pt-2">
-              <button onClick={() => navigate(-1)} className="bg-[#4C1D95] hover:bg-[#3b1478] text-white px-4 py-2 rounded-md transition-colors font-medium">
-                Tópico anterior
-              </button>
-              <Link to="/cursos">
-                <Button variant="outline">Ver todos os cursos</Button>
-              </Link>
-            </div>
-
-          </div>
-        </Card>}
-        {!isAdmin && deckDone && !summaryEnabled(override?.section_images) && <Link to={back}><Button variant="secondary"><ArrowLeft size={16} /> Voltar ao curso</Button></Link>}
-        </>)}
+        ) : null}
+        {isAdmin && slug && <SubtopicsDialog open={subtopicFocus !== null} initialFocusId={subtopicFocus ?? undefined} onClose={() => setSubtopicFocus(null)} slug={slug} title={title} lesson={lesson} courseTitle={courseTitle} upload={uploadSubtopicImage} onSaved={items => setOverride(previous => ({ ...previous, subtopics: items }))} />}
       </div>
     </div>
   );

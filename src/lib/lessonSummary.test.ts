@@ -8,10 +8,10 @@ it("mantém texto excluído sem recriar conteúdo automático", () => {
 it("mantém listas excluídas sem recriar exemplos", () => {
   expect(lessonSection([], ["Exemplo automático"])).toEqual([]);
 });
-it("exclui e restaura somente a tela final", () => {
-  expect(summaryEnabled()).toBe(true);
+it("remove a tela final de todos os módulos sem permitir recuperação", () => {
+  expect(summaryEnabled()).toBe(false);
   expect(summaryEnabled({ [SUMMARY_HIDDEN_KEY]: "1", hero: "imagem" })).toBe(false);
-  expect(summaryEnabled({ [SUMMARY_HIDDEN_KEY]: "0" })).toBe(true);
+  expect(summaryEnabled({ [SUMMARY_HIDDEN_KEY]: "0" })).toBe(false);
 });
 it("leva a explicação do banco para o gabarito da aula", () => {
   const row = { question: "Qual é sólido?", options: ["Gelo", "Vapor"], correct_index: 0, explanation: "O gelo é água no estado sólido." } as BankQuestion;

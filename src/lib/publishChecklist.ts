@@ -1,4 +1,22 @@
+import { flattenTree, type Subtopic } from "@/components/aula/subtopicTree";
+
 export const CHECKLIST_ITEMS_KEY = "__publish_checklist";
+export const SUBTOPIC_CHECKLIST_KEY = "__subtopic_checklist";
+
+export function subtopicChecklist(items: Subtopic[] = [], settings?: Record<string, string> | null) {
+  let completed: string[] = [];
+  try {
+    const saved = JSON.parse(settings?.[SUBTOPIC_CHECKLIST_KEY] || "[]");
+    if (Array.isArray(saved)) completed = saved.filter(id => typeof id === "string");
+  } catch { /* Invalid legacy settings start unchecked. */ }
+  return flattenTree(items).map(({ node, number, depth }) => ({
+    id: node.id, label: node.title, number, depth, done: completed.includes(node.id),
+  }));
+}
+
+export function saveSubtopicChecklist(settings: Record<string, string> | null | undefined, items: { id: string; done: boolean }[]): Record<string, string> {
+  return { ...settings, [SUBTOPIC_CHECKLIST_KEY]: JSON.stringify(items.filter(item => item.done).map(item => item.id)) };
+}
 
 export type PublishChecklistItem = { id: string; label: string; done: boolean };
 

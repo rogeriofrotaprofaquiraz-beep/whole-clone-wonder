@@ -14,9 +14,10 @@ export type { Subtopic } from "./subtopicTree";
 
 const countAll = (l: Subtopic[] = []): number => l.reduce((s, n) => s + 1 + countAll(n.children), 0);
 
-export default function SubtopicsDialog({ open, onClose, slug, title, lesson, courseTitle, upload }: {
+export default function SubtopicsDialog({ open, onClose, slug, title, lesson, courseTitle, upload, initialFocusId, onSaved }: {
   open: boolean; onClose: () => void; slug: string; title: string; lesson: string; courseTitle?: string;
   upload: (f: File) => Promise<string | null>;
+  initialFocusId?: string; onSaved?: (items: Subtopic[]) => void;
 }) {
   const [items, setItems] = useState<Subtopic[]>([]);
   const [openIds, setOpenIds] = useState<Set<string>>(new Set());
@@ -29,7 +30,8 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
     let active = true;
     setLoading(true);
     setItems([]);
-    setOpenIds(new Set());
+    setOpenIds(new Set(initialFocusId ? [initialFocusId] : []));
+    setFocusId(initialFocusId ?? null);
     supabase.from("topic_overrides").select("subtopics").eq("slug", slug).maybeSingle()
       .then(({ data, error }) => {
         if (!active) return;
@@ -38,7 +40,7 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
         setLoading(false);
       });
     return () => { active = false; };
-  }, [open, slug]);
+  }, [open, slug, initialFocusId]);
 
   const toggle = (id: string) => setOpenIds(s => { const c = new Set(s); c.has(id) ? c.delete(id) : c.add(id); return c; });
   const reveal = (id: string) => {
@@ -68,6 +70,7 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
     setSaving(false);
     if (error) { toast.error(error.message); return; }
     toast.success(`Estrutura salva em ${lesson}`);
+    onSaved?.(cleanTree(items));
     onClose();
   };
 

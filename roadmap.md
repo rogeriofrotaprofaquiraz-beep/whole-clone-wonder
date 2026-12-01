@@ -63,3 +63,8 @@
 - [x] Mostrar no topo a disciplina em edição e retornar à mesma edição ao fechar a visualização.
 - [x] Inserir subtópicos no módulo selecionado e abrir cada item novo diretamente para edição.
 - [x] Testar os fluxos com administrador e aluno, sem alterar notas na revisão; 148 testes passaram e os registros temporários foram removidos.
+
+# Roadmap (prompt-87)
+- [x] Exibir cada subtópico e subnível no checklist, com acesso à edição.
+- [x] Remover a antiga tela final de todos os módulos e as opções de restauração, preservando slides, questões e revisão.
+- [x] Testar as regras e conferir o fluxo autenticado: marcação persistente e edição do item selecionado; celular sem transbordamento, 151 testes aprovados.

@@ -37,4 +37,15 @@ describe("estrutura de subtópicos do módulo", () => {
     expect(payload.lesson).toBe("Módulo 1");
     expect(payload.subtopics[0]).toMatchObject({ title: "Matéria", content: "Tudo que tem massa e ocupa lugar." });
   });
+
+  it("abre o subtópico selecionado no checklist e devolve a estrutura salva", async () => {
+    db.maybeSingle.mockResolvedValue({ data: { subtopics: [{ id: "materia", title: "Matéria", content: "Conteúdo original" }] }, error: null });
+    const onSaved = vi.fn();
+    render(<SubtopicsDialog open onClose={vi.fn()} slug="quimica" title="Química" lesson="Introdução" upload={vi.fn()} initialFocusId="materia" onSaved={onSaved} />);
+    const content = await screen.findByLabelText("Conteúdo do subtópico 1");
+    fireEvent.change(content, { target: { value: "Novo conteúdo" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith([{ id: "materia", title: "Matéria", content: "Novo conteúdo", children: [] }]));
+    expect(db.upsert.mock.calls[0][0].slug).toBe("quimica");
+  });
 });

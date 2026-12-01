@@ -15,4 +15,5 @@
 
 - Keep lesson slides and bank question snapshots in one ordered slide_deck; carry course discipline context into the picker and retain source IDs so bank edits do not silently change published lessons.
 
-- Persist final-review visibility in the reserved `__summary_hidden` key of topic presentation settings; preserve these settings and slide snapshots when saving review content so deleting the review never deletes the deck.
+- Keep module completion and read-only review in the slide player, independent of legacy final-screen settings, so removing the legacy view never deletes slides or answers.
+- Derive subtopic checklist rows from the shared tree and persist completion by node ID in presentation settings, so reordering and renaming preserve checks without copying the structure.
