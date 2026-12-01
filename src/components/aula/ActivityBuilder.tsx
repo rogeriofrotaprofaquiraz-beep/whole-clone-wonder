@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { GamePlayer, GAME_TYPES } from "./ActivityGames";
-import { ACTIVITY_TYPES, OPTION_TYPES, TYPE_MENU, plainWords, convertQuestion, parseChart, blanksOf, grade, isGraded, newQuestion, type Activity, type ActivityType, type Question } from "@/lib/activities";
+import { ACTIVITY_TYPES, OPTION_TYPES, TYPE_MENU, correctAnswer, plainWords, convertQuestion, parseChart, blanksOf, grade, isGraded, newQuestion, type Activity, type ActivityType, type Question } from "@/lib/activities";
 
 /** Grade de tipos de pergunta (estilo Wayground). */
 export function ActivityTypePicker({ onPick }: { onPick: (t: ActivityType) => void }) {
@@ -208,6 +208,9 @@ export function ActivityEditor({ activity, about, onChange, single }: { activity
             <MiniChart text={q.chart} /></div>}
           {q.image && <img src={q.image} alt="" className="max-h-40 rounded border object-contain" />}
           </>}
+          <label className="block text-sm text-foreground">Explicação da resposta
+            <textarea className="mt-1 w-full border rounded-md p-2 bg-background" rows={3} value={q.explanation || ""} onChange={e => set(i, { explanation: e.target.value })} />
+          </label>
           {(q.type === "arraste" || q.type === "destaque") && <>
             <textarea className={`${inp} w-full`} rows={3} value={q.text || ""} onChange={e => set(i, { text: e.target.value })} />
             <p className="text-[11px] text-slate-500">{q.type === "arraste" ? "Coloque entre [colchetes] as palavras que o aluno vai arrastar para os espaços." : "Coloque entre [colchetes] as palavras que o aluno deve destacar."} Corretas: {blanksOf(q.text).join(", ") || "nenhuma"}</p>
@@ -288,22 +291,27 @@ export function ActivityEditor({ activity, about, onChange, single }: { activity
 
 const shuffle = <T,>(a: T[]) => [...a].map(v => [Math.random(), v] as const).sort((x, y) => x[0] - y[0]).map(x => x[1]);
 
-function QuestionPlayer({ q, onResult }: { q: Question; onResult: (ok: boolean) => void }) {
-  const [r, setR] = useState<any>(["selecao", "destaque"].includes(q.type) ? [] : ["categorizar", "correspondencia"].includes(q.type) ? {} : undefined);
+type Attempt = { ok: boolean; response: any };
+
+function QuestionPlayer({ q, onResult, attempt, onAnswered }: { q: Question; onResult: (ok: boolean) => void; attempt?: Attempt; onAnswered: (a: Attempt) => void }) {
+  const [r, setR] = useState<any>(attempt?.response ?? (["selecao", "destaque"].includes(q.type) ? [] : ["categorizar", "correspondencia"].includes(q.type) ? {} : undefined));
   const [pick, setPick] = useState<string | null>(null);
   const pool = useMemo(() => shuffle([...blanksOf(q.text), ...(q.distractors || []).filter(Boolean)]), [q]);
-  const [res, setRes] = useState<boolean | null>(null);
-  const [tries, setTries] = useState(0);
+  const [res, setRes] = useState<boolean | null>(attempt?.ok ?? null);
+  const submitted = useRef(!!attempt);
   const bOrder = useMemo(() => shuffle((q.pairs || []).map((_, i) => i)), [q]);
-  const [order, setOrder] = useState<string[]>(() => shuffle(q.items || []));
+  const [order, setOrder] = useState<string[]>(() => q.type === "reordenar" && attempt ? attempt.response : shuffle(q.items || []));
   const allItems = useMemo(() => shuffle((q.categories || []).flatMap(c => c.items.filter(Boolean))), [q]);
   const blanks = blanksOf(q.text);
   const check = (val = r) => {
+    if (submitted.current) return;
     const v = q.type === "reordenar" ? order : val;
+    if (!isGraded(q) && !grade(q, v)) return;
+    submitted.current = true;
     const ok = grade(q, v); setRes(ok);
-    if (ok || !isGraded(q)) onResult(tries === 0); else setTries(t => t + 1);
+    onAnswered({ ok, response: v });
   };
-  const locked = res === true || (res !== null && !isGraded(q));
+  const locked = res !== null;
   const btn = "border rounded-lg px-3 py-2 text-left bg-white hover:bg-violet-50";
   return (
     <div className="space-y-3">
@@ -317,8 +325,8 @@ function QuestionPlayer({ q, onResult }: { q: Question; onResult: (ok: boolean) 
             return (
               <button key={k} type="button" disabled={locked} style={{ background: quizColor(k) }}
                 onClick={() => setR(q.type === "selecao" ? (r.includes(k) ? r.filter((x: number) => x !== k) : [...r, k]) : k)}
-                className={`relative rounded-lg p-3 text-quiz-panel-foreground font-semibold flex ${q.layout === "vertical" ? "items-center gap-3 text-left min-h-[56px]" : "flex-col items-center justify-center text-center min-h-[120px]"} transition ${on ? "ring-4 ring-quiz-correct scale-[1.02]" : "opacity-95 hover:opacity-100"}`}>
-                {on && <span className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-quiz-correct grid place-items-center text-xs">✓</span>}
+                className={`relative rounded-lg p-3 text-quiz-panel-foreground font-semibold flex ${q.layout === "vertical" ? "items-center gap-3 text-left min-h-[56px]" : "flex-col items-center justify-center text-center min-h-[120px]"} transition ${locked && isGraded(q) && q.correct?.includes(k) ? "ring-4 ring-quiz-correct" : on ? `ring-4 ${res === false ? "ring-destructive" : "ring-quiz-correct"}` : "opacity-95 hover:opacity-100"}`}>
+                {on && <span className={`absolute top-1.5 right-1.5 w-6 h-6 rounded-full ${res === false ? "bg-destructive" : "bg-quiz-correct"} grid place-items-center text-xs`}>{res === false ? "✕" : "✓"}</span>}
                 {img && <img src={img} alt="" className={`${q.layout === "vertical" ? "max-h-12" : "max-h-24 mb-1"} rounded object-contain`} />}
                 {o && <span>{o}</span>}
               </button>);
@@ -350,7 +358,7 @@ function QuestionPlayer({ q, onResult }: { q: Question; onResult: (ok: boolean) 
           <button key={k} type="button" draggable={!locked && !used} disabled={locked || used} onDragStart={e => e.dataTransfer.setData("text", w)} onClick={() => setPick(w)}
             className={`px-3 py-1.5 rounded-lg font-semibold text-quiz-panel-foreground bg-qtype-teal ${pick === w ? "ring-4 ring-quiz-correct" : ""} ${used ? "opacity-30" : ""}`}>{w}</button>); })}</div>
         <p className="leading-[3rem]">{(q.text || "").split(/\[[^\]]+\]/).map((part, k) => <span key={k}>{part}{k < blanks.length && (
-          <span onDragOver={e => e.preventDefault()} onDrop={e => { const w = e.dataTransfer.getData("text"); const a = [...(r || [])]; a[k] = w; setR(a); }}
+          <span onDragOver={e => e.preventDefault()} onDrop={e => { if (locked) return; const w = e.dataTransfer.getData("text"); const a = [...(r || [])]; a[k] = w; setR(a); }}
             onClick={() => { if (locked) return; const a = [...(r || [])]; a[k] = pick ?? undefined; setR(a); setPick(null); }}
             className="inline-block min-w-[110px] mx-1 px-2 py-1 border-2 border-dashed border-qtype-teal rounded-lg text-center align-middle leading-normal cursor-pointer bg-muted">{r?.[k] || "…"}</span>)}</span>)}</p>
         <p className="text-xs text-muted-foreground">Arraste as palavras (ou clique numa palavra e depois no espaço).</p>
@@ -385,7 +393,12 @@ function QuestionPlayer({ q, onResult }: { q: Question; onResult: (ok: boolean) 
       {!locked && !GAME_TYPES.includes(q.type) && <Button className="bg-violet-700 hover:bg-violet-800" onClick={() => check()}>Responder</Button>}
       {res === true && isGraded(q) && <p className="text-emerald-700 font-bold">✅ Correto!</p>}
       {res !== null && !isGraded(q) && <p className="text-emerald-700 font-bold">✅ Resposta registrada!</p>}
-      {res === false && isGraded(q) && <p className="text-red-600">Ops! Releia o slide anterior e tente de novo.</p>}
+      {res !== null && isGraded(q) && <div role="status" className="rounded-md border border-quiz-correct bg-quiz-correct/10 p-3 text-foreground space-y-2">
+        {res === false && <p className="font-semibold text-destructive">Resposta incorreta.</p>}
+        <p><strong>Resposta correta:</strong> {correctAnswer(q)}</p>
+        <p><strong>Explicação:</strong> {q.explanation || `O gabarito desta questão é ${correctAnswer(q)}. Compare sua resposta com os conceitos apresentados na aula.`}</p>
+      </div>}
+      {locked && <Button onClick={() => onResult(res === true)}>Continuar</Button>}
     </div>
   );
 }
@@ -429,18 +442,24 @@ function Recorder({ video, disabled, onDone }: { video: boolean; disabled: boole
 }
 
 /** Aluno responde as perguntas do slide de atividade; ao terminar devolve estrelas (1 a 3). */
-export function ActivityPlayer({ activity, onDone }: { activity: Activity; onDone: (stars: number) => void }) {
+export function ActivityPlayer({ activity, onDone, progressKey }: { activity: Activity; onDone: (stars: number) => void; progressKey?: string }) {
   const [k, setK] = useState(0);
-  const [firstTry, setFirstTry] = useState(0);
+  const [attempts, setAttempts] = useState<Record<string, Attempt>>(() => {
+    try { return progressKey ? JSON.parse(localStorage.getItem(progressKey) || "{}") : {}; } catch { return {}; }
+  });
   const qs = activity.questions;
   if (!qs.length) return <p className="text-slate-500">Atividade sem perguntas.</p>;
   if (k >= qs.length) return <p className="text-emerald-700 font-bold">🎉 Atividade concluída!</p>;
   return (
     <div className="p-4 rounded-xl bg-pink-50 border border-pink-200">
       <p className="text-xs text-pink-700 font-semibold mb-2">🎯 Pergunta {k + 1} de {qs.length}</p>
-      <QuestionPlayer key={qs[k].id} q={qs[k]} onResult={ok => {
-        const ft = firstTry + (ok ? 1 : 0); setFirstTry(ft);
-        setTimeout(() => { if (k + 1 >= qs.length) onDone(Math.max(1, Math.round((ft / qs.length) * 3))); setK(k + 1); }, 700);
+      <QuestionPlayer key={qs[k].id} q={qs[k]} attempt={attempts[qs[k].id]} onAnswered={a => {
+        const updated = { ...attempts, [qs[k].id]: a };
+        setAttempts(updated);
+        if (progressKey) localStorage.setItem(progressKey, JSON.stringify(updated));
+      }} onResult={() => {
+        if (k + 1 >= qs.length) onDone(Math.round((qs.filter(q => attempts[q.id]?.ok).length / qs.length) * 3));
+        setK(k + 1);
       }} />
     </div>
   );

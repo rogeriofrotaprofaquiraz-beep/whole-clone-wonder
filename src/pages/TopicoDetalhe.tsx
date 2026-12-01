@@ -1,3 +1,4 @@
+import { lessonSection, summaryEnabled, SUMMARY_HIDDEN_KEY } from "@/lib/lessonSummary";
 import TopicSlideDeck, { buildSlides } from "@/components/aula/TopicSlideDeck";
 import { clearLocalDeck } from "@/lib/deckScore";
 import SlideDeckEditor, { SLIDE_STATUS, norm as normSlide, visibleToStudent, statusOf } from "@/components/aula/SlideDeckEditor";
@@ -2028,15 +2029,15 @@ export default function TopicoDetalhe() {
   }, [slug]);
 
   const c: Section = {
-    simple: override?.simple || generated.simple,
-    formal: override?.formal || generated.formal,
-    key: override?.key?.length ? override.key : generated.key,
-    principles: override?.principles?.length ? override.principles : generated.principles,
-    formulas: override?.formulas?.length ? override.formulas : generated.formulas,
-    examples: override?.examples?.length ? override.examples : generated.examples,
-    pitfalls: override?.pitfalls?.length ? override.pitfalls : generated.pitfalls,
-    exercises: override?.exercises?.length ? override.exercises : generated.exercises,
-    refs: override?.refs?.length ? override.refs : generated.refs,
+    simple: lessonSection(override?.simple, generated.simple),
+    formal: lessonSection(override?.formal, generated.formal),
+    key: lessonSection(override?.key, generated.key),
+    principles: lessonSection(override?.principles, generated.principles),
+    formulas: lessonSection(override?.formulas, generated.formulas),
+    examples: lessonSection(override?.examples, generated.examples),
+    pitfalls: lessonSection(override?.pitfalls, generated.pitfalls),
+    exercises: lessonSection(override?.exercises, generated.exercises),
+    refs: lessonSection(override?.refs, generated.refs),
   };
 
   const heroQuery = (() => {
@@ -2100,9 +2101,9 @@ export default function TopicoDetalhe() {
       pitfalls: c.pitfalls.join("\n"),
       exercises: c.exercises.join("\n"),
       refs: c.refs.join("\n"),
-      daily_life: (override?.daily_life?.length ? override.daily_life : pack.dailyLife).join("\n"),
-      curiosities: (override?.curiosities?.length ? override.curiosities : pack.curiosities).join("\n"),
-      fun_facts: (override?.fun_facts?.length ? override.fun_facts : pack.funFacts).join("\n"),
+      daily_life: (override?.daily_life ?? pack.dailyLife).join("\n"),
+      curiosities: (override?.curiosities ?? pack.curiosities).join("\n"),
+      fun_facts: (override?.fun_facts ?? pack.funFacts).join("\n"),
       image_url: override?.image_url || "",
       video_url: override?.video_url || "",
       footer_image_url: override?.footer_image_url || "",
@@ -2222,7 +2223,8 @@ export default function TopicoDetalhe() {
     setSaving(false);
     if (error) { toast.error(error.message); return; }
     toast.success("Conteúdo do tópico salvo");
-    setOverride({
+    setOverride((previous) => ({
+      ...(previous || {}),
       simple: payload.simple, formal: payload.formal,
       key: payload.keys, principles: payload.principles, formulas: payload.formulas,
       examples: payload.examples, pitfalls: payload.pitfalls, exercises: payload.exercises,
@@ -2235,7 +2237,7 @@ export default function TopicoDetalhe() {
       fun_facts: payload.fun_facts,
       lesson_plan: payload.lesson_plan || undefined,
       bncc_codes: payload.bncc_codes,
-    });
+    }));
     setEditing(false);
   };
 
@@ -2273,6 +2275,17 @@ export default function TopicoDetalhe() {
     } finally {
       setGeneratingPlan(false);
     }
+  };
+
+  const toggleSummary = async () => {
+    if (!slug || !isAdmin) return;
+    const enabled = summaryEnabled(override?.section_images);
+    if (enabled && !confirm("Excluir a tela final desta aula? Os slides e as questões serão mantidos.")) return;
+    const section_images = { ...override?.section_images, [SUMMARY_HIDDEN_KEY]: enabled ? "1" : "0" };
+    const { error } = await supabase.from("topic_overrides").upsert({ slug, title, lesson, section_images }, { onConflict: "slug" });
+    if (error) { toast.error(error.message); return; }
+    setOverride(o => ({ ...o, section_images }));
+    toast.success(enabled ? "Tela final excluída" : "Tela final restaurada");
   };
 
   const resetToGenerated = async () => {
@@ -2320,6 +2333,7 @@ export default function TopicoDetalhe() {
         {isAdmin && !editing && (
           <div className="mb-4 flex flex-wrap gap-2"><Button variant="secondary" onClick={() => setAdminPreview((v) => !v)}>{adminPreview ? "✖ Fechar visão do aluno" : "👁️ Ver slides como aluno"}</Button>
           <Button variant="secondary" onClick={() => { setAdminPreview(false); setDeckEditing(true); }}>✏️ Editar slides</Button>
+          <Button variant="secondary" onClick={() => { setAdminPreview(false); setDeckEditing(false); setShowFullPage(v => !v); }}>{showFullPage ? "Fechar tela final" : "Ver e editar tela final"}</Button>
           <Button variant="secondary" onClick={resetStudents}>🔄 Alunos refazem do zero</Button>
           {(override as any)?.progress_reset_at && <span className="self-center text-xs text-white/70">Último reinício: {new Date((override as any).progress_reset_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</span>}</div>
         )}
@@ -2339,9 +2353,15 @@ export default function TopicoDetalhe() {
             slides={isAdmin ? deckSlides : deckSlides.filter(visibleToStudent)}
             onFinish={() => { if (isAdmin) { setAdminPreview(false); return; } localStorage.setItem(`deck-done:${slug}`, "1"); setDeckDone(true); window.scrollTo({ top: 0, behavior: "smooth" }); }}
           />
-        ) : isAdmin ? null : (<>
-        {!isAdmin && deckDone && <div className="mb-4 text-emerald-300 font-semibold">🏆 Slides concluídos! Agora revise o conteúdo completo abaixo. <button className="underline ml-2" onClick={() => { localStorage.removeItem(`deck-done:${slug}`); localStorage.removeItem(`deck-progress:${slug}`); setDeckDone(false); }}>Refazer slides</button></div>}
-        <Card className="overflow-hidden mb-6 border-0">
+        ) : isAdmin && !showFullPage && !editing ? null : (<>
+        {!isAdmin && deckDone && <div className="mb-4 text-primary-foreground font-semibold">🏆 Slides concluídos!</div>}
+        {isAdmin && <div className="mb-4 flex flex-wrap items-center gap-2">
+          <Button onClick={startEdit}><Pencil size={16} /> Editar conteúdo final</Button>
+          <Button variant={summaryEnabled(override?.section_images) ? "destructive" : "secondary"} onClick={toggleSummary}><Trash2 size={16} /> {summaryEnabled(override?.section_images) ? "Excluir tela final" : "Restaurar tela final"}</Button>
+          {!summaryEnabled(override?.section_images) && <span className="text-primary-foreground">Tela final excluída para os alunos.</span>}
+        </div>}
+        {(isAdmin || summaryEnabled(override?.section_images)) && <Card className="overflow-hidden mb-6 border-0">
+
           <div className="relative h-56 md:h-72 bg-gradient-to-br from-violet-700 to-indigo-900">
             <EditableImage
               src={sectionImg("hero") || imgUrl}
@@ -2366,7 +2386,7 @@ export default function TopicoDetalhe() {
 
           <div className="p-6 md:p-8 space-y-6">
             {/* Ideia principal — linguagem simples */}
-            <section>
+            {c.simple && <section>
               <div className="flex items-center gap-2 text-[#4C1D95] font-bold mb-2">
                 <BookOpen size={18} /> Ideia principal (fundamental)
               </div>
@@ -2381,10 +2401,10 @@ export default function TopicoDetalhe() {
                 />
                 <p className="text-slate-700 leading-relaxed whitespace-pre-line">{c.simple}</p>
               </div>
-            </section>
+            </section>}
 
             {/* Definição formal */}
-            <section>
+            {c.formal && <section>
               <div className="flex items-center gap-2 text-[#4C1D95] font-bold mb-2">
                 <Atom size={18} /> Definição formal (ensino médio / superior)
               </div>
@@ -2399,10 +2419,10 @@ export default function TopicoDetalhe() {
                 />
                 <p className="text-slate-700 leading-relaxed whitespace-pre-line">{c.formal}</p>
               </div>
-            </section>
+            </section>}
 
             {/* Conceitos-chave — cartões com explicação + imagem contextual */}
-            <section>
+            {c.key.length > 0 && <section>
               <div className="flex items-center gap-2 text-[#4C1D95] font-bold mb-3">
                 <Lightbulb size={18} /> Conceitos-chave (com explicação)
               </div>
@@ -2426,10 +2446,10 @@ export default function TopicoDetalhe() {
                   </div>
                 ))}
               </div>
-            </section>
+            </section>}
 
             {/* Princípios — cabeçalho destacado + explicação + imagem */}
-            <section>
+            {c.principles.length > 0 && <section>
               <div className="flex items-center gap-2 text-[#4C1D95] font-bold mb-3">
                 <Target size={18} /> Princípios e leis fundamentais
               </div>
@@ -2465,7 +2485,7 @@ export default function TopicoDetalhe() {
                   );
                 })}
               </ol>
-            </section>
+            </section>}
 
             {/* Fórmulas */}
             {c.formulas && c.formulas.length > 0 && (
@@ -2487,17 +2507,17 @@ export default function TopicoDetalhe() {
             {/* Aplicações no cotidiano — lista unificada, sem duplicar exemplos */}
             {(() => {
               const pack = funContent(classificationSource);
-              const dailyLifeOverride = override?.daily_life?.length ? override.daily_life : [];
+              const dailyLifeOverride = override?.daily_life ?? pack.dailyLife;
               // Une exemplos da base + cotidiano (override tem prioridade), remove duplicatas
               const seen = new Set<string>();
-              const dailyLife = [...(dailyLifeOverride.length ? dailyLifeOverride : pack.dailyLife), ...c.examples]
+              const dailyLife = [...dailyLifeOverride, ...c.examples]
                 .filter((t) => {
                   const k = t.trim().toLowerCase();
                   if (seen.has(k)) return false;
                   seen.add(k);
                   return true;
                 });
-              const curiosities = override?.curiosities?.length ? override.curiosities : pack.curiosities;
+              const curiosities = override?.curiosities ?? pack.curiosities;
               // Só usa funFacts do override; sem fallback genérico (evita repetição em todos os tópicos)
               const funFacts = override?.fun_facts?.length ? override.fun_facts : [];
               const seenC = new Set<string>();
@@ -2509,7 +2529,7 @@ export default function TopicoDetalhe() {
               });
               return (
                 <>
-                  <section className="rounded-xl p-4 bg-emerald-50 border border-emerald-200">
+                  {dailyLife.length > 0 && <section className="rounded-xl p-4 bg-emerald-50 border border-emerald-200">
                     <div className="flex items-center gap-2 text-emerald-800 font-bold mb-2">
                       <FlaskConical size={18} /> Aplicações no cotidiano
                     </div>
@@ -2530,9 +2550,9 @@ export default function TopicoDetalhe() {
                         </li>
                       ))}
                     </ul>
-                  </section>
+                  </section>}
 
-                  <section className="rounded-xl p-4 bg-violet-50 border border-violet-200">
+                  {allCuriosities.length > 0 && <section className="rounded-xl p-4 bg-violet-50 border border-violet-200">
                     <div className="flex items-center gap-2 text-[#4C1D95] font-bold mb-2">
                       <Sparkles size={18} /> Curiosidades
                     </div>
@@ -2553,13 +2573,13 @@ export default function TopicoDetalhe() {
                         </li>
                       ))}
                     </ul>
-                  </section>
+                  </section>}
                 </>
               );
             })()}
 
             {/* Alertas — erros comuns / armadilhas conceituais */}
-            <section className="rounded-xl p-4 bg-red-50 border border-red-200">
+            {c.pitfalls.length > 0 && <section className="rounded-xl p-4 bg-red-50 border border-red-200">
               <div className="flex items-center gap-2 text-red-700 font-bold mb-2">
                 <AlertTriangle size={18} /> Alertas (erros comuns)
               </div>
@@ -2571,7 +2591,7 @@ export default function TopicoDetalhe() {
                   </li>
                 ))}
               </ul>
-            </section>
+            </section>}
 
 
 
@@ -2663,7 +2683,7 @@ export default function TopicoDetalhe() {
             )}
 
             {/* Referências bibliográficas */}
-            <section className="rounded-xl p-4 bg-slate-50 border border-slate-200">
+            {c.refs.length > 0 && <section className="rounded-xl p-4 bg-slate-50 border border-slate-200">
               <div className="flex items-center gap-2 text-slate-700 font-bold mb-2">
                 <Library size={18} /> Referências bibliográficas
               </div>
@@ -2682,7 +2702,7 @@ export default function TopicoDetalhe() {
                   </li>
                 ))}
               </ul>
-            </section>
+            </section>}
 
             {/* Quiz avaliativo travado (janela fullscreen) — vale nota */}
             <LockedQuiz
@@ -2739,7 +2759,7 @@ export default function TopicoDetalhe() {
             )}
 
 
-            {false && isAdmin && (
+            {isAdmin && (
               <section id="topic-admin-editor" className="rounded-xl p-4 bg-amber-50 border border-amber-300">
                 <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
                   <div className="flex items-center gap-2 text-amber-800 font-bold">
@@ -2759,16 +2779,6 @@ export default function TopicoDetalhe() {
                   </div>
                 </div>
 
-                {override && !editing && (
-                  <p className="text-xs text-amber-700">
-                    Este tópico está usando conteúdo editado manualmente (salvo em <code>topic_overrides</code>, slug: <code>{slug}</code>).
-                  </p>
-                )}
-                {!override && !editing && (
-                  <p className="text-xs text-amber-700">
-                    Conteúdo gerado automaticamente. Clique em <b>Editar</b> para personalizar textos, exemplos, fórmulas e referências deste tópico.
-                  </p>
-                )}
 
                 {editing && form && (
                   <div className="space-y-3 mt-3">
@@ -2804,12 +2814,13 @@ export default function TopicoDetalhe() {
                           return (
                             <div key={fd.k} id={`fld-${fd.k}`}>
                               <div className="flex items-center justify-between">
-                                <label className="text-xs font-semibold text-slate-700">{fd.label}</label>
+                                <label htmlFor={`input-${fd.k}`} className="text-xs font-semibold text-slate-700">{fd.label}</label>
+                                <Button size="icon" variant="ghost" title={`Excluir ${fd.label}`} aria-label={`Excluir ${fd.k}`} onClick={() => setForm({ ...form, [fd.f]: "" })}><Trash2 size={14} /></Button>
                                 <span className={`text-[10px] px-1.5 rounded ${ok ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-700"}`}>
                                   {fd.text ? `${cnt} letras` : `${cnt} ${cnt === 1 ? "item" : "itens"}`}{fd.min && !ok ? ` · faltam ${fd.min - cnt}` : ""}
                                 </span>
                               </div>
-                              <Textarea rows={fd.rows} value={val} placeholder={fd.ph} onChange={(e) => setForm({ ...form, [fd.f]: e.target.value })} />
+                              <Textarea id={`input-${fd.k}`} rows={fd.rows} value={val} placeholder={fd.ph} onChange={(e) => setForm({ ...form, [fd.f]: e.target.value })} />
                             </div>
                           );
                         })}
@@ -2897,7 +2908,8 @@ export default function TopicoDetalhe() {
             </div>
 
           </div>
-        </Card>
+        </Card>}
+        {!isAdmin && deckDone && !summaryEnabled(override?.section_images) && <Link to={back}><Button variant="secondary"><ArrowLeft size={16} /> Voltar ao curso</Button></Link>}
         </>)}
       </div>
     </div>

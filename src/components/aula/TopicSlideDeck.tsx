@@ -2,7 +2,7 @@ import { deckRevision } from "@/lib/lessonQuestionBank";
 import { flattenTree } from "./subtopicTree";
 import SlideCanvas, { type CanvasSlide } from "./SlideCanvas";
 import { groupSlides } from "@/lib/slideGroups";
-import { deckPercent, saveDeckScore, logDeckScore, PASS_PERCENT } from "@/lib/deckScore";
+import { deckPercent, saveDeckScore, logDeckScore } from "@/lib/deckScore";
 import { useMemo, useState, useEffect, useRef } from "react";
 import { ActivityPlayer } from "./ActivityBuilder";
 import { Button } from "@/components/ui/button";
@@ -48,7 +48,7 @@ export default function TopicSlideDeck({ slug, slides, onFinish }: { slug: strin
   });
   const [seconds, setSeconds] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
-  const [tries, setTries] = useState(0);
+
 
   const previousDeck = useRef(`${storeKey}:${revision}`);
   useEffect(() => {
@@ -58,7 +58,7 @@ export default function TopicSlideDeck({ slug, slides, onFinish }: { slug: strin
     setDone({}); setI(0);
   }, [revision, storeKey]);
   useEffect(() => { localStorage.setItem(storeKey, JSON.stringify(done)); localStorage.setItem(`${storeKey}:revision`, revision); }, [done, storeKey, revision]);
-  useEffect(() => { setSeconds(0); setPicked(null); setTries(0); }, [i]);
+  useEffect(() => { setSeconds(0); setPicked(null); }, [i]);
   useEffect(() => {
     const t = setInterval(() => setSeconds((x) => x + 1), 1000);
     return () => clearInterval(t);
@@ -72,19 +72,20 @@ export default function TopicSlideDeck({ slug, slides, onFinish }: { slug: strin
     if (!sl || sl.kind === "atividade") return null;
     const sentences = sl.lines.join(" ").split(/(?<=[.!?;])\s+/).map((x) => x.trim()).filter((x) => x.length > 25 && pickWord(x));
     if (!sentences.length) return null;
-    const correct = sentences[Math.floor(Math.random() * sentences.length)];
+    const seed = parseInt(revision, 36) + i;
+    const correct = sentences[seed % sentences.length];
     const key = pickWord(correct);
     if (!key) return null;
     const pool = Array.from(new Set(allWords.filter((w) => w.toLowerCase() !== key.toLowerCase() && !correct.toLowerCase().includes(w.toLowerCase()))));
     const wrong: string[] = [];
     while (wrong.length < 2 && pool.length) {
-      const w = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+      const w = pool.splice(seed % pool.length, 1)[0];
       wrong.push(correct.replace(key, w));
     }
     if (!wrong.length) return null;
-    const opts = [correct, ...wrong].sort(() => Math.random() - 0.5);
+    const opts = [...wrong]; opts.splice(seed % (wrong.length + 1), 0, correct);
     return { answer: correct, opts };
-  }, [i, slides, allWords]);
+  }, [i, slides, allWords, revision]);
   const groups = useMemo(() => groupSlides(slides), [slides]);
 
   if (!slides.length) return null;
@@ -95,10 +96,9 @@ export default function TopicSlideDeck({ slug, slides, onFinish }: { slug: strin
   const isLast = i === slides.length - 1;
 
   const answer = (o: string) => {
-    if (!challenge || solved) return;
+    if (!challenge || solved || picked !== null) return;
     setPicked(o);
-    if (o === challenge.answer) setDone((d) => ({ ...d, [i]: Math.max(1, 3 - tries) }));
-    else setTries((t) => t + 1);
+    setDone((d) => ({ ...d, [i]: o === challenge.answer ? 3 : 0 }));
   };
 
   const isAct = slides[i]?.kind === "atividade";
@@ -111,10 +111,6 @@ export default function TopicSlideDeck({ slug, slides, onFinish }: { slug: strin
     const pct = deckPercent(Object.values(final).reduce((a, b) => a + b, 0), slides.length);
     saveDeckScore(slug, pct);
     logDeckScore(slug, pct).catch(() => {});
-    if (pct < PASS_PERCENT) {
-      alert(`Você fez ${pct}%. É preciso pelo menos ${PASS_PERCENT}% para liberar o próximo tópico. Refaça os slides!`);
-      setDone({}); setI(0); return;
-    }
     onFinish();
   };
 
@@ -133,7 +129,7 @@ export default function TopicSlideDeck({ slug, slides, onFinish }: { slug: strin
 
       <div className="p-6 md:p-10 min-h-[360px] text-slate-900">
         {isAct ? <>{sl.header?.image && sl.header.show !== false && <img src={sl.header.image} alt="Cabeçalho do módulo" className="w-full aspect-[16/3] object-cover mb-4"/>}<div className="text-3xl mb-1">{sl.emoji}</div><h2 className="text-2xl font-black mb-4">{sl.title}</h2>
-          {solved ? <p className="text-emerald-700 font-bold">✅ Atividade feita — +{done[i]} ⭐</p> : <ActivityPlayer key={i} activity={sl.activity || { questions: [] }} onDone={st => setDone(d => ({ ...d, [i]: st }))} />}</> :
+          {solved ? <p className="text-emerald-700 font-bold">✅ Atividade feita — +{done[i]} ⭐</p> : <ActivityPlayer key={i} progressKey={`${storeKey}:attempts:${revision}:${i}`} activity={sl.activity || { questions: [] }} onDone={st => setDone(d => ({ ...d, [i]: st }))} />}</> :
         (sl.header || sl.objects?.length || sl.bg || sl.text || sl.imagePos) ? <div className="mb-4"><SlideCanvas slide={sl} /></div> : <>
         <div className="text-4xl mb-2">{sl.emoji}</div>
         <h2 className="text-2xl md:text-3xl font-black mb-4">{sl.title}</h2>
@@ -147,20 +143,22 @@ export default function TopicSlideDeck({ slug, slides, onFinish }: { slug: strin
           <div className="mt-6 p-4 rounded-xl bg-violet-50 border border-violet-200">
             {!readEnough ? (
               <p className="text-violet-800 font-medium">📖 Leia com atenção... o desafio libera em {MIN_SECONDS - seconds}s</p>
-            ) : solved ? (
-              <p className="text-emerald-700 font-bold">✅ Correto! Você entendeu o texto — +{done[i]} ⭐</p>
             ) : (
               <>
                 <p className="text-violet-900 font-semibold mb-3">🎯 Segundo o texto deste slide, qual afirmação está correta?</p>
                 <div className="flex flex-col gap-2">
                   {challenge.opts.map((o) => (
-                    <Button key={o} variant="outline" onClick={() => answer(o)} style={{ whiteSpace: "normal", height: "auto", textAlign: "left", justifyContent: "flex-start" }}
-                      className={picked === o && o !== challenge.answer ? "border-red-400 bg-red-50 text-red-700 animate-pulse" : ""}>
+                    <Button key={o} variant="outline" disabled={solved} onClick={() => answer(o)} style={{ whiteSpace: "normal", height: "auto", textAlign: "left", justifyContent: "flex-start" }}
+                      className={solved && o === challenge.answer ? "border-quiz-correct bg-quiz-correct/10 text-foreground disabled:opacity-100" : picked === o ? "border-destructive text-destructive disabled:opacity-100" : ""}>
                       {o}
                     </Button>
                   ))}
                 </div>
-                {tries > 0 && <p className="text-red-600 text-sm mt-2">Ops! Releia o slide e tente de novo.</p>}
+                {solved && <div role="status" className="mt-3 space-y-2 text-foreground">
+                  <p className={done[i] > 0 ? "font-semibold text-quiz-correct" : "font-semibold text-destructive"}>{done[i] > 0 ? "Correto!" : "Resposta incorreta."}</p>
+                  <p><strong>Resposta correta:</strong> {challenge.answer}</p>
+                  <p><strong>Explicação:</strong> Esta afirmação está no texto do slide e mantém seu significado original. As outras opções alteram um dos conceitos apresentados.</p>
+                </div>}
               </>
             )}
           </div>

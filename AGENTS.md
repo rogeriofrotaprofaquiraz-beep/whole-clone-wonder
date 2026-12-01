@@ -14,3 +14,5 @@
 - Use the shared subtopicTree utility for nested course subtopics (children at any depth); editor, student view and slides all read the same tree so numbering stays consistent.
 
 - Keep lesson slides and bank question snapshots in one ordered slide_deck; carry course discipline context into the picker and retain source IDs so bank edits do not silently change published lessons.
+
+- Persist final-review visibility in the reserved `__summary_hidden` key of topic presentation settings; preserve these settings and slide snapshots when saving review content so deleting the review never deletes the deck.

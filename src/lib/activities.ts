@@ -21,6 +21,7 @@ export type Question = {
   hotspot?: { x: number; y: number; r: number };   // ponto de acesso: alvo em % da imagem
   distractors?: string[];                          // arraste e solte: palavras extras (erradas)
   media?: string;                                  // passagem: texto · vídeo: link
+  explanation?: string;
 };
 export type Activity = { questions: Question[] };
 
@@ -159,4 +160,17 @@ export const plainWords = (text = "") => text.replace(/\[([^\]]+)\]/g, "$1").spl
 export function parseChart(text = ""): { label: string; value: number }[] {
   return text.split("\n").map(l => l.match(/^\s*(.+?)\s*[:=;]\s*(-?[\d.,]+)\s*$/)).filter((m): m is RegExpMatchArray => !!m)
     .map(m => ({ label: m[1], value: Number(m[2].replace(",", ".")) })).filter(x => Number.isFinite(x.value));
+}
+
+/** Gabarito legível dos formatos avaliativos, sem depender da resposta enviada. */
+export function correctAnswer(q: Question): string {
+  if (OPTION_TYPES.includes(q.type)) return (q.correct?.length ? q.correct : [0]).map(i => q.options?.[i] || `Alternativa ${i + 1}`).join("; ");
+  if (["lacunas", "arraste", "destaque"].includes(q.type)) return blanksOf(q.text).join("; ");
+  if (q.type === "matematica") return q.answer || "";
+  if (q.type === "reordenar") return (q.items || []).join(" → ");
+  if (q.type === "graficos") return parseChart(q.chart).map(d => `${d.label}: ${d.value}`).join("; ");
+  if (q.categories) return q.categories.map(c => `${c.name}: ${c.items.join(", ")}`).join("; ");
+  if (q.pairs) return q.pairs.map(p => `${p.a} → ${p.b}`).join("; ");
+  if (q.type === "hotspot" && q.hotspot) return `Ponto da imagem: ${q.hotspot.x}% na horizontal e ${q.hotspot.y}% na vertical (margem: ${q.hotspot.r}%).`;
+  return "";
 }

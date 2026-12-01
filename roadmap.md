@@ -40,3 +40,8 @@
 - [x] Unificar banco de questões e assuntos das aulas, com comunicação direta entre disciplina, assunto e módulo.
 - [x] Permitir inserir slides e questões na mesma sequência, no estilo da referência Wayground.
 - [x] Testar seleção, criação, ordenação e resposta na visão do aluno; salvamento e reabertura autenticados, celular sem transbordamento e 27 testes passaram.
+
+# Roadmap (prompt-83)
+- [x] Bloquear novas tentativas nas perguntas das aulas, mostrar resposta correta e explicação e permitir avançar mesmo após erro.
+- [x] Disponibilizar a tela final para edição completa e exclusão, preservando slides e questões.
+- [x] Testar respostas, persistência e edição autenticada da tela final; 134 testes passaram e os registros temporários foram removidos.
