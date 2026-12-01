@@ -68,3 +68,6 @@
 - [x] Exibir cada subtópico e subnível no checklist, com acesso à edição.
 - [x] Remover a antiga tela final de todos os módulos e as opções de restauração, preservando slides, questões e revisão.
 - [x] Testar as regras e conferir o fluxo autenticado: marcação persistente e edição do item selecionado; celular sem transbordamento, 151 testes aprovados.
+
+# Roadmap (prompt-88)
+- [x] Evitar numeração duplicada quando o professor já digitou o número no título do subtópico (editor, checklist, slides e visão do aluno), sem alterar dados salvos.

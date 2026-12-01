@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, CornerDownRight, IndentDecrease, IndentIncrease, Plus, Trash2 } from "lucide-react";
 import {
-  type Subtopic, addChild, addSiblingAfter, blank, cleanTree, flattenTree, indentNode, moveNode, outdentNode, removeNode, updateNode,
+  type Subtopic, addChild, addSiblingAfter, blank, cleanTree, flattenTree, hasOwnNumber, subtopicLabel, indentNode, moveNode, outdentNode, removeNode, updateNode,
 } from "./subtopicTree";
 
 export type { Subtopic } from "./subtopicTree";
@@ -84,7 +84,7 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
           <Button type="button" size="sm" variant="ghost" className="h-7 px-1.5 text-xs" aria-label={`Editar conteúdo do subtópico ${number}`} title="Editar conteúdo" onClick={() => toggle(node.id)}>
             {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}<span className="hidden md:inline">Editar</span>
           </Button>
-          <span className="text-xs font-bold text-violet-800 min-w-8">{number}</span>
+          {!hasOwnNumber(node.title) && <span className="text-xs font-bold text-violet-800 min-w-8">{number}</span>}
           <Input aria-label={`Título do subtópico ${number}`} autoFocus={focusId === node.id} className="h-8 flex-1 min-w-[180px]" value={node.title} placeholder={depth === 0 ? "Nome do subtópico" : "Nome do subnível"}
             onChange={e => setItems(l => updateNode(l, path, { title: e.target.value }))} />
           <Button size="icon" variant="ghost" className="h-7 w-7" title="Adicionar subnível dentro" onClick={() => insertChild(path)}><CornerDownRight size={14} /></Button>
@@ -158,7 +158,7 @@ const embed = (u: string) => {
 function ViewNode({ s, number, first }: { s: Subtopic; number: string; first: boolean }) {
   return (
     <details open={first} className="rounded-lg border border-violet-100 p-3">
-      <summary className="cursor-pointer font-semibold text-violet-800">{number}. {s.title}</summary>
+      <summary className="cursor-pointer font-semibold text-violet-800">{subtopicLabel(number, s.title)}</summary>
       {s.content && <p className="mt-2 whitespace-pre-line text-slate-800">{s.content}</p>}
       {s.image_url && <img src={s.image_url} alt={s.title} className="mt-2 max-h-80 rounded" />}
       {s.video_url && (

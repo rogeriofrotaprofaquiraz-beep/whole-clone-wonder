@@ -28,3 +28,17 @@ describe("subtopic tree", () => {
     expect(flattenTree(cleanTree([n("A", [n(" ")])])).length).toBe(1);
   });
 });
+
+describe("numeração digitada pelo professor", () => {
+  it("não duplica o número quando o título já começa com ele", async () => {
+    const { subtopicLabel, hasOwnNumber } = await import("./subtopicTree");
+    expect(subtopicLabel("1", "1.1 Conceito de Química")).toBe("1.1 Conceito de Química");
+    expect(hasOwnNumber("1.1 Conceito de Química")).toBe(true);
+  });
+  it("adiciona a numeração automática quando o título não tem número", async () => {
+    const { subtopicLabel, hasOwnNumber } = await import("./subtopicTree");
+    expect(subtopicLabel("2", "Matéria")).toBe("2. Matéria");
+    expect(hasOwnNumber("3 estados da matéria")).toBe(true);
+    expect(hasOwnNumber("H2O e misturas")).toBe(false);
+  });
+});

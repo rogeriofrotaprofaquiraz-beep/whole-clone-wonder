@@ -19,6 +19,7 @@ import {
   Atom, Library, Target, Sigma, AlertTriangle, Pencil, Save, RotateCcw, Trash2,
   Video, Paperclip, Upload, ExternalLink, Home, Smile, FileText, Wand2, Tag, Loader2, Lock, Plus,
 } from "lucide-react";
+import { hasOwnNumber } from "@/components/aula/subtopicTree";
 import LockedQuiz from "@/components/LockedQuiz";
 import EditableImage from "@/components/EditableImage";
 
@@ -1947,7 +1948,7 @@ function PublishChecklist({
             if (error) { onSettingsChange(previous); toast.error(error.message); }
           }} />
           <Button variant="outline" className="h-auto min-h-9 flex-1 justify-start gap-2 whitespace-normal text-left" onClick={() => onOpenSubtopic(item.id)}>
-            <span className="text-muted-foreground">{item.number}</span><span className="flex-1 break-words">{item.label}</span><Pencil className="h-4 w-4 shrink-0" />
+            {!hasOwnNumber(item.label) && <span className="text-muted-foreground">{item.number}</span>}<span className="flex-1 break-words">{item.label}</span><Pencil className="h-4 w-4 shrink-0" />
           </Button>
         </div>)}
       </section>}

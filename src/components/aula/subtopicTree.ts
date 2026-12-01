@@ -45,3 +45,9 @@ export const flattenTree = (l: Subtopic[] = [], prefix = ""): { node: Subtopic; 
     const number = prefix ? `${prefix}.${i + 1}` : `${i + 1}`;
     return [{ node: n, number, depth: number.split(".").length - 1 }, ...flattenTree(n.children ?? [], number)];
   });
+
+/** True when the teacher already typed an outline number such as "1.1 Matéria". */
+export const hasOwnNumber = (title = "") => /^\s*\d+(?:\.\d+)*\.?\s+\S/.test(title);
+
+/** Label shown to students and in slides: keeps the typed number instead of adding a second one. */
+export const subtopicLabel = (number: string, title = "") => (hasOwnNumber(title) ? title.trim() : `${number}. ${title}`);

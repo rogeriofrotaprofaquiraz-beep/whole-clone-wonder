@@ -1,5 +1,5 @@
 import { deckRevision } from "@/lib/lessonQuestionBank";
-import { flattenTree } from "./subtopicTree";
+import { flattenTree, subtopicLabel } from "./subtopicTree";
 import SlideCanvas, { type CanvasSlide } from "./SlideCanvas";
 import { groupSlides } from "@/lib/slideGroups";
 import { deckPercent, saveDeckScore, logDeckScore } from "@/lib/deckScore";
@@ -34,7 +34,7 @@ export function buildSlides(c: any, subtopics: any[] = [], heroImg?: string): Sl
   if (arr(c.curiosities).length) s.push({ title: "Curiosidades", emoji: "✨", lines: arr(c.curiosities) });
   for (const { node: st, number } of flattenTree(subtopics || [])) {
     const body = st?.content || (st as any)?.text;
-    if (st?.title && body) s.push({ title: `${number}. ${st.title}`, emoji: "🌿", lines: [body], image: st.image_url || undefined });
+    if (st?.title && body) s.push({ title: subtopicLabel(number, st.title), emoji: "🌿", lines: [body], image: st.image_url || undefined });
   }
   return s;
 }
