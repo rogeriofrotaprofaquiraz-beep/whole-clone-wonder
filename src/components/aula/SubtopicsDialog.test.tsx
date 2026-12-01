@@ -1,0 +1,40 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import SubtopicsDialog from "./SubtopicsDialog";
+
+const db = vi.hoisted(() => ({ maybeSingle: vi.fn(), upsert: vi.fn() }));
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: {
+    from: vi.fn(() => ({
+      select: vi.fn(() => ({ eq: vi.fn(() => ({ maybeSingle: db.maybeSingle })) })),
+      upsert: db.upsert,
+    })),
+  },
+}));
+
+describe("estrutura de subtópicos do módulo", () => {
+  beforeEach(() => {
+    db.maybeSingle.mockReset().mockResolvedValue({ data: { subtopics: [] }, error: null });
+    db.upsert.mockReset().mockResolvedValue({ error: null });
+  });
+
+  it("abre cada item novo para edição e salva no módulo escolhido", async () => {
+    render(<SubtopicsDialog open onClose={vi.fn()} slug="o-que-e-quimica" title="O que é Química" lesson="Módulo 1" courseTitle="Química Geral" upload={vi.fn()} />);
+
+    expect(await screen.findByText("Nenhum subtópico ainda.")).toBeInTheDocument();
+    expect(screen.getByText("Química Geral")).toBeInTheDocument();
+    expect(screen.getByText("Módulo 1")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar subtópico" }));
+    fireEvent.change(screen.getByLabelText("Título do subtópico 1"), { target: { value: "Matéria" } });
+    expect(screen.getByLabelText("Conteúdo do subtópico 1")).toBeVisible();
+    fireEvent.change(screen.getByLabelText("Conteúdo do subtópico 1"), { target: { value: "Tudo que tem massa e ocupa lugar." } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() => expect(db.upsert).toHaveBeenCalledTimes(1));
+    const payload = db.upsert.mock.calls[0][0];
+    expect(payload.slug).toBe("o-que-e-quimica");
+    expect(payload.lesson).toBe("Módulo 1");
+    expect(payload.subtopics[0]).toMatchObject({ title: "Matéria", content: "Tudo que tem massa e ocupa lugar." });
+  });
+});

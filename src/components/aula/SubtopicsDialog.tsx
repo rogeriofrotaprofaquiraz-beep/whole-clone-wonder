@@ -14,21 +14,52 @@ export type { Subtopic } from "./subtopicTree";
 
 const countAll = (l: Subtopic[] = []): number => l.reduce((s, n) => s + 1 + countAll(n.children), 0);
 
-export default function SubtopicsDialog({ open, onClose, slug, title, lesson, upload }: {
-  open: boolean; onClose: () => void; slug: string; title: string; lesson: string;
+export default function SubtopicsDialog({ open, onClose, slug, title, lesson, courseTitle, upload }: {
+  open: boolean; onClose: () => void; slug: string; title: string; lesson: string; courseTitle?: string;
   upload: (f: File) => Promise<string | null>;
 }) {
   const [items, setItems] = useState<Subtopic[]>([]);
   const [openIds, setOpenIds] = useState<Set<string>>(new Set());
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (!open) return;
+    let active = true;
+    setLoading(true);
+    setItems([]);
+    setOpenIds(new Set());
     supabase.from("topic_overrides").select("subtopics").eq("slug", slug).maybeSingle()
-      .then(({ data }) => setItems(((data as any)?.subtopics as Subtopic[]) ?? []));
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) toast.error(error.message);
+        else setItems(((data as any)?.subtopics as Subtopic[]) ?? []);
+        setLoading(false);
+      });
+    return () => { active = false; };
   }, [open, slug]);
 
   const toggle = (id: string) => setOpenIds(s => { const c = new Set(s); c.has(id) ? c.delete(id) : c.add(id); return c; });
+  const reveal = (id: string) => {
+    setOpenIds(current => new Set(current).add(id));
+    setFocusId(id);
+  };
+  const insertRoot = () => {
+    const node = blank();
+    setItems(current => [...current, node]);
+    reveal(node.id);
+  };
+  const insertChild = (path: number[]) => {
+    const node = blank();
+    setItems(current => addChild(current, path, node));
+    reveal(node.id);
+  };
+  const insertSibling = (path: number[]) => {
+    const node = blank();
+    setItems(current => addSiblingAfter(current, path, node));
+    reveal(node.id);
+  };
 
   const save = async () => {
     setSaving(true);
@@ -36,7 +67,7 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, up
       .upsert({ slug, title, lesson, subtopics: cleanTree(items) } as any, { onConflict: "slug" });
     setSaving(false);
     if (error) { toast.error(error.message); return; }
-    toast.success("Estrutura salva");
+    toast.success(`Estrutura salva em ${lesson}`);
     onClose();
   };
 
@@ -46,15 +77,15 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, up
     const kids = node.children ?? [];
     return (
       <div key={node.id} style={{ marginLeft: depth * 20 }} className="space-y-1">
-        <div className={`flex items-center gap-1 rounded-md border px-2 py-1 ${depth === 0 ? "bg-violet-50 border-violet-200" : "bg-white border-slate-200"}`}>
-          <button type="button" title="Mostrar conteúdo" onClick={() => toggle(node.id)} className="p-1 text-slate-500">
-            {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-          </button>
+        <div className={`flex flex-wrap items-center gap-1 rounded-md border px-2 py-1 ${depth === 0 ? "bg-violet-50 border-violet-200" : "bg-white border-slate-200"}`}>
+          <Button type="button" size="sm" variant="ghost" className="h-7 px-1.5 text-xs" aria-label={`Editar conteúdo do subtópico ${number}`} title="Editar conteúdo" onClick={() => toggle(node.id)}>
+            {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}<span className="hidden md:inline">Editar</span>
+          </Button>
           <span className="text-xs font-bold text-violet-800 min-w-8">{number}</span>
-          <Input className="h-8 flex-1" value={node.title} placeholder={depth === 0 ? "Nome do subtópico" : "Nome do subnível"}
+          <Input aria-label={`Título do subtópico ${number}`} autoFocus={focusId === node.id} className="h-8 flex-1 min-w-[180px]" value={node.title} placeholder={depth === 0 ? "Nome do subtópico" : "Nome do subnível"}
             onChange={e => setItems(l => updateNode(l, path, { title: e.target.value }))} />
-          <Button size="icon" variant="ghost" className="h-7 w-7" title="Adicionar subnível dentro" onClick={() => { setItems(l => addChild(l, path)); }}><CornerDownRight size={14} /></Button>
-          <Button size="icon" variant="ghost" className="h-7 w-7" title="Adicionar item abaixo" onClick={() => setItems(l => addSiblingAfter(l, path))}><Plus size={14} /></Button>
+          <Button size="icon" variant="ghost" className="h-7 w-7" title="Adicionar subnível dentro" onClick={() => insertChild(path)}><CornerDownRight size={14} /></Button>
+          <Button size="icon" variant="ghost" className="h-7 w-7" title="Adicionar item abaixo" onClick={() => insertSibling(path)}><Plus size={14} /></Button>
           <Button size="icon" variant="ghost" className="h-7 w-7" title="Subir" onClick={() => setItems(l => moveNode(l, path, -1))}><ArrowUp size={14} /></Button>
           <Button size="icon" variant="ghost" className="h-7 w-7" title="Descer" onClick={() => setItems(l => moveNode(l, path, 1))}><ArrowDown size={14} /></Button>
           <Button size="icon" variant="ghost" className="h-7 w-7" title="Virar subnível do item acima" disabled={path[path.length - 1] === 0} onClick={() => setItems(l => indentNode(l, path))}><IndentIncrease size={14} /></Button>
@@ -67,7 +98,7 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, up
         </div>
         {expanded && (
           <div className="ml-8 space-y-2 rounded-md border border-dashed border-slate-300 p-2">
-            <Textarea rows={3} value={node.content} placeholder="Conteúdo (opcional)" onChange={e => setItems(l => updateNode(l, path, { content: e.target.value }))} />
+            <Textarea aria-label={`Conteúdo do subtópico ${number}`} rows={3} value={node.content} placeholder="Conteúdo (opcional)" onChange={e => setItems(l => updateNode(l, path, { content: e.target.value }))} />
             <div className="flex flex-wrap items-center gap-2">
               <Input className="flex-1 min-w-[180px] h-8" value={node.image_url ?? ""} placeholder="URL da imagem (opcional)" onChange={e => setItems(l => updateNode(l, path, { image_url: e.target.value }))} />
               <label className="text-xs px-2 py-1 rounded border bg-white cursor-pointer">
@@ -91,19 +122,25 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, up
     <Dialog open={open} onOpenChange={o => !o && onClose()}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto bg-white text-slate-900">
         <DialogHeader><DialogTitle>🌿 Estrutura — {title}</DialogTitle></DialogHeader>
+        <div className="rounded-md border border-violet-200 bg-violet-50 p-3 text-xs text-slate-700 space-y-1">
+          {courseTitle && <p><strong>Disciplina:</strong> {courseTitle}</p>}
+          <p><strong>Módulo:</strong> {lesson || "Não informado"}</p>
+          <p><strong>Tópico em edição:</strong> {title}</p>
+        </div>
         <p className="text-xs text-slate-500">
           Use <CornerDownRight size={12} className="inline" /> para criar um subnível dentro do item, <Plus size={12} className="inline" /> para um item no mesmo nível
-          e <IndentIncrease size={12} className="inline" /> / <IndentDecrease size={12} className="inline" /> para mudar o nível. Toque na seta para editar o conteúdo.
+          e <IndentIncrease size={12} className="inline" /> / <IndentDecrease size={12} className="inline" /> para mudar o nível. Todo item novo abre para edição.
         </p>
-        {items.length === 0 && <p className="text-sm italic text-slate-500">Nenhum subtópico ainda.</p>}
+        {loading && <p className="text-sm italic text-slate-500">Carregando estrutura deste módulo…</p>}
+        {!loading && items.length === 0 && <p className="text-sm italic text-slate-500">Nenhum subtópico ainda.</p>}
         <div className="space-y-1">
           {items.map((s, i) => renderRow(s, [i], `${i + 1}`))}
         </div>
-        <div className="flex justify-between pt-2">
-          <Button variant="outline" onClick={() => setItems(a => [...a, blank()])}>
+        <div className="flex justify-between gap-2 pt-2">
+          <Button variant="outline" disabled={loading} onClick={insertRoot}>
             <Plus size={14} className="mr-1" /> Adicionar subtópico
           </Button>
-          <Button onClick={save} disabled={saving}>{saving ? "Salvando..." : "Salvar"}</Button>
+          <Button onClick={save} disabled={saving || loading}>{saving ? "Salvando..." : "Salvar"}</Button>
         </div>
       </DialogContent>
     </Dialog>

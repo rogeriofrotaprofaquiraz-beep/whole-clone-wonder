@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
 import { rememberResets, isAfterReset, getDeckScore, isTopicUnlocked, PASS_PERCENT, isLessonUnlocked, lessonPercent, lessonTopics, slugifyTopic } from "@/lib/deckScore";
@@ -7,7 +7,7 @@ import CourseHistory from "@/components/CourseHistory";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { ArrowLeft, CheckCircle2, Circle, Coins, Loader2, PlayCircle, Zap } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Circle, Coins, Eye, Loader2, PlayCircle, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { areaMeta } from "@/lib/aula";
 import DOMPurify from "dompurify";
@@ -50,7 +50,7 @@ function slugify(s: string) {
 }
 
 /** Renderiza conteúdo em markdown-lite agrupando seções e transformando bullets em links. */
-function LessonContent({ text, backTo, lessonTitle, courseId }: { text: string; backTo: string; lessonTitle?: string; courseId?: string }) {
+function LessonContent({ text, backTo, lessonTitle, courseId, completed = false }: { text: string; backTo: string; lessonTitle?: string; courseId?: string; completed?: boolean }) {
   // Agrupa por seções ## ; ignora H1 (duplica o título da aula) e junta bullets.
   type Section = { heading?: string; bullets: string[]; paragraphs: string[] };
   const sections: Section[] = [];
@@ -129,7 +129,7 @@ function LessonContent({ text, backTo, lessonTitle, courseId }: { text: string; 
                 const url = `/topico/${slugify(topic)}?t=${encodeURIComponent(topic)}${lessonParam}${courseId ? `&course=${encodeURIComponent(courseId)}` : ""}&back=${encodeURIComponent(backTo)}`;
                 const prevSlug = k > 0 ? slugify(s.bullets[k - 1]) : "";
                 const prevScore = k > 0 ? getDeckScore(prevSlug) : null;
-                const unlocked = adminFree || isTopicUnlocked(k, prevScore);
+                const unlocked = adminFree || isTopicUnlocked(k, prevScore, completed);
                 if (!unlocked) return (
                   <li key={k}>
                     <div title={`Faça pelo menos ${PASS_PERCENT}% nos slides do tópico anterior para liberar`}
@@ -161,7 +161,11 @@ function LessonContent({ text, backTo, lessonTitle, courseId }: { text: string; 
 
 export default function CursoDetalhe() {
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const backTo = searchParams.get("back") || "/cursos";
+  const editingPreview = searchParams.get("preview") === "edit";
+  const courseBack = editingPreview ? `/cursos/${id}?back=${encodeURIComponent(backTo)}&preview=edit` : `/cursos/${id}`;
   const [user, setUser] = useState<any>(null);
   const [course, setCourse] = useState<Course | null>(null);
   const [lessons, setLessons] = useState<Lesson[]>([]);
@@ -252,7 +256,7 @@ export default function CursoDetalhe() {
     const k = lessons.findIndex(x => x.id === l.id);
     if (k <= 0) return true;
     const prev = lessons[k - 1];
-    return isLessonUnlocked(k, lessonPct(prev), done.has(prev.id));
+    return isLessonUnlocked(k, lessonPct(prev), done.has(prev.id), done.has(l.id));
   };
 
   const progress = lessons.length ? Math.round((done.size / lessons.length) * 100) : 0;
@@ -271,9 +275,11 @@ export default function CursoDetalhe() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-[#4C1D95] to-slate-900 p-4">
       <div className="max-w-5xl mx-auto py-6">
-        <Link to="/cursos" className="inline-flex items-center gap-2 text-white/80 hover:text-white mb-4">
-          <ArrowLeft size={18} /> Cursos
+        <Link to={backTo} className={`inline-flex items-center gap-2 mb-4 ${editingPreview ? "rounded-md bg-slate-900 px-4 py-2 font-semibold text-white hover:bg-slate-800" : "text-white/80 hover:text-white"}`}>
+          <ArrowLeft size={18} /> {editingPreview ? "Fechar visualização e voltar à edição" : "Cursos"}
         </Link>
+
+        {editingPreview && <div role="status" className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"><strong>Visualizando a disciplina:</strong> {course.title}. Ao fechar, você voltará à edição.</div>}
 
         <CourseChecklist courseId={course.id} lessons={lessons as any} />
 
@@ -395,7 +401,7 @@ export default function CursoDetalhe() {
                         <div className="text-[11px] font-semibold text-[#4C1D95] uppercase tracking-wide mb-2">
                           Ementa desta aula
                         </div>
-                        <LessonContent courseId={course.id} text={l.content} backTo={`/cursos/${id}`} lessonTitle={l.title} />
+                        <LessonContent courseId={course.id} completed={done.has(l.id)} text={l.content} backTo={courseBack} lessonTitle={l.title} />
                       </div>
                     )}
                   </li>
@@ -440,7 +446,7 @@ export default function CursoDetalhe() {
                   </div>
                 )}
                 <div className="prose prose-sm max-w-none text-slate-700">
-                  {active.content && <LessonContent courseId={course.id} text={active.content} backTo={`/cursos/${id}`} lessonTitle={active.title} />}
+                  {active.content && <LessonContent courseId={course.id} completed={done.has(active.id)} text={active.content} backTo={courseBack} lessonTitle={active.title} />}
                 </div>
                 <div className="mt-6 flex items-center gap-3">
                   <Button
@@ -452,6 +458,10 @@ export default function CursoDetalhe() {
                       saving ? <><Loader2 className="animate-spin mr-2" size={16} />Salvando</> :
                       <>Marcar como concluída (+{active.xp_reward} XP, +{active.coin_reward} ⚛)</>}
                   </Button>
+                  {done.has(active.id) && lessonTopics(active.content)[0] && <Button variant="outline" onClick={() => {
+                    const topic = lessonTopics(active.content)[0];
+                    navigate(`/topico/${slugifyTopic(topic)}?t=${encodeURIComponent(topic)}&lesson=${encodeURIComponent(active.title)}&course=${encodeURIComponent(course.id)}&back=${encodeURIComponent(courseBack)}&review=1&idx=1`);
+                  }}><Eye size={16} className="mr-2" />Visualizar novamente</Button>}
                   {active.order_index < lessons.length && (
                     <Button variant="outline" onClick={() => {
                       const next = lessons.find(l => l.order_index === active.order_index + 1);
@@ -499,7 +509,7 @@ export default function CursoDetalhe() {
                 <h3 className="font-bold text-base mb-2">{l.title}</h3>
                 {l.content && (
                   <div className="prose prose-sm max-w-none text-slate-700">
-                    <LessonContent courseId={course.id} text={l.content} backTo={`/cursos/${id}`} lessonTitle={l.title} />
+                    <LessonContent courseId={course.id} completed={done.has(l.id)} text={l.content} backTo={courseBack} lessonTitle={l.title} />
                   </div>
                 )}
                 <div className="mt-2">

@@ -29,9 +29,9 @@ export function getDeckScore(slug: string, resetAt: string | null | undefined = 
   } catch { return null; }
 }
 
-/** O primeiro tópico sempre fica liberado; os seguintes exigem 70% no anterior. */
-export function isTopicUnlocked(index: number, prevScore: number | null) {
-  if (index === 0) return true;
+/** O primeiro tópico e os concluídos ficam liberados; os seguintes exigem 70% no anterior. */
+export function isTopicUnlocked(index: number, prevScore: number | null, currentCompleted = false) {
+  if (index === 0 || currentCompleted) return true;
   return (prevScore ?? 0) >= PASS_PERCENT;
 }
 
@@ -51,9 +51,9 @@ export function lessonPercent(scores: (number | null)[]): number | null {
   return Math.round(scores.reduce<number>((a, b) => a + (b ?? 0), 0) / scores.length);
 }
 
-/** Aula 1 sempre liberada; as seguintes exigem 70% na aula anterior (ou aula anterior concluída se não tiver tópicos). */
-export function isLessonUnlocked(index: number, prevPct: number | null, prevDone: boolean) {
-  if (index === 0) return true;
+/** Aula 1 e aulas concluídas ficam liberadas; as seguintes exigem 70% na anterior. */
+export function isLessonUnlocked(index: number, prevPct: number | null, prevDone: boolean, currentDone = false) {
+  if (index === 0 || currentDone) return true;
   if (prevPct === null) return prevDone;
   return prevPct >= PASS_PERCENT;
 }

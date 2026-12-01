@@ -13,6 +13,12 @@ describe("subtopic tree", () => {
     const t = removeNode([n("A", [n("B", [n("C")])]), n("D")], [0]);
     expect(flattenTree(t).map((x) => x.node.title)).toEqual(["D"]);
   });
+  it("inserts the provided item inside the selected module topic", () => {
+    const item = n("Novo subtópico");
+    const t = addChild([n("Módulo escolhido")], [0], item);
+    expect(t[0].children?.[0]).toBe(item);
+    expect(flattenTree(t).map((x) => x.number)).toEqual(["1", "1.1"]);
+  });
   it("indents and outdents", () => {
     const ind = indentNode([n("A"), n("B")], [1]);
     expect(ind[0].children?.[0].title).toBe("B");

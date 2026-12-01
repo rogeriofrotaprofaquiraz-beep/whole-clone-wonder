@@ -57,3 +57,9 @@
 - [x] Permitir inserir, editar e excluir itens do checklist de publicação do administrador.
 - [x] Permitir revisar o módulo concluído com todas as respostas bloqueadas e sem recalcular a nota.
 - [x] Testar importação, checklist e revisão no navegador; registros temporários removidos e suíte completa aprovada.
+
+# Roadmap (prompt-86)
+- [x] Permitir ao aluno visualizar novamente os módulos concluídos, inclusive após abrir em outro dispositivo.
+- [x] Mostrar no topo a disciplina em edição e retornar à mesma edição ao fechar a visualização.
+- [x] Inserir subtópicos no módulo selecionado e abrir cada item novo diretamente para edição.
+- [x] Testar os fluxos com administrador e aluno, sem alterar notas na revisão; 148 testes passaram e os registros temporários foram removidos.

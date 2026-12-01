@@ -6,6 +6,8 @@ describe("liberação por pontuação", () => {
   it("libera o próximo com 70%", () => expect(isTopicUnlocked(1, 70)).toBe(true));
   it("bloqueia o próximo com 69%", () => expect(isTopicUnlocked(1, 69)).toBe(false));
   it("bloqueia se o anterior não foi feito", () => expect(isTopicUnlocked(2, null)).toBe(false));
+  it("permite visualizar novamente um tópico concluído mesmo se o anterior foi reiniciado", () => expect(isTopicUnlocked(2, 0, true)).toBe(true));
+  it("mantém o bloqueio de um tópico novo com 69% no anterior", () => expect(isTopicUnlocked(2, 69, false)).toBe(false));
   it("calcula porcentagem por estrelas (3 por slide)", () => expect(deckPercent(7, 4)).toBe(58));
 });
 
@@ -14,6 +16,8 @@ describe("liberação de aulas", () => {
   it("aula 1 sempre liberada", () => expect(isLessonUnlocked(0, null, false)).toBe(true));
   it("aula 2 libera com 70% na aula 1", () => expect(isLessonUnlocked(1, 70, false)).toBe(true));
   it("aula 2 bloqueada com 69% na aula 1", () => expect(isLessonUnlocked(1, 69, true)).toBe(false));
+  it("aula concluída pode ser visualizada novamente sem exigir nova nota", () => expect(isLessonUnlocked(2, 0, false, true)).toBe(true));
+  it("aula nova continua bloqueada com 69% na anterior", () => expect(isLessonUnlocked(2, 69, false, false)).toBe(false));
   it("tópico não feito conta 0 na média", () => expect(lessonPercent([100, null])).toBe(50));
   it("lê tópicos do conteúdo", () => expect(lessonTopics("# A\n- **01 X**\ntexto\n• Y")).toEqual(["01 X", "Y"]));
 });

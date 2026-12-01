@@ -1,7 +1,7 @@
 import { lessonSection, summaryEnabled, SUMMARY_HIDDEN_KEY } from "@/lib/lessonSummary";
 import { addChecklistItem, checklistItems, removeChecklistItem, renameChecklistItem, saveChecklistItems, type PublishChecklistItem } from "@/lib/publishChecklist";
 import TopicSlideDeck, { buildSlides } from "@/components/aula/TopicSlideDeck";
-import { clearLocalDeck, getDeckScore, isLessonUnlocked, lessonPercent, lessonTopics, PASS_PERCENT, slugifyTopic } from "@/lib/deckScore";
+import { clearLocalDeck, getDeckScore, isAfterReset, isLessonUnlocked, lessonPercent, lessonTopics, PASS_PERCENT, slugifyTopic } from "@/lib/deckScore";
 import { deckRevision } from "@/lib/lessonQuestionBank";
 import SlideDeckEditor, { SLIDE_STATUS, norm as normSlide, visibleToStudent, statusOf } from "@/components/aula/SlideDeckEditor";
 import { CustomFieldsView, type CustomField } from "@/components/aula/TopicFieldsDialog";
@@ -1984,6 +1984,7 @@ export default function TopicoDetalhe() {
   const courseId = params.get("course") || "";
   const back = params.get("back") || "/cursos";
   const autoEdit = params.get("edit") === "1";
+  const reviewRequested = params.get("review") === "1";
 
   const classificationSource = lesson && classify(title) === "geral" ? `${lesson} ${title}` : title;
   const generated = applyAspect(buildContent(classificationSource), title, lesson);
@@ -1992,7 +1993,7 @@ export default function TopicoDetalhe() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminReady, setAdminReady] = useState(false);
   const [access, setAccess] = useState<{ checking: boolean; message: string | null }>({ checking: true, message: null });
-  const [override, setOverride] = useState<(Partial<Section> & { image_url?: string; video_url?: string; footer_image_url?: string; materials?: Material[]; daily_life?: string[]; curiosities?: string[]; fun_facts?: string[]; lesson_plan?: string; bncc_codes?: BnccCode[]; section_images?: Record<string, string>; custom_fields?: CustomField[]; subtopics?: any[]; slide_deck?: any[] | null; edit_complete?: boolean; reviewed?: boolean; published?: boolean; updated_at?: string | null }) | null>(null);
+  const [override, setOverride] = useState<(Partial<Section> & { image_url?: string; video_url?: string; footer_image_url?: string; materials?: Material[]; daily_life?: string[]; curiosities?: string[]; fun_facts?: string[]; lesson_plan?: string; bncc_codes?: BnccCode[]; section_images?: Record<string, string>; custom_fields?: CustomField[]; subtopics?: any[]; slide_deck?: any[] | null; edit_complete?: boolean; reviewed?: boolean; published?: boolean; progress_reset_at?: string | null; updated_at?: string | null }) | null>(null);
   const [editing, setEditing] = useState(false);
   const [showFullPage, setShowFullPage] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -2002,6 +2003,7 @@ export default function TopicoDetalhe() {
   const [form, setForm] = useState<any>(null);
   const [deckDone, setDeckDone] = useState(() => typeof window !== "undefined" && !!slug && localStorage.getItem(`deck-done:${slug}`) === "1");
   const [reviewing, setReviewing] = useState(false);
+  const [courseTitle, setCourseTitle] = useState("");
   // Professor mandou refazer do zero: apaga o progresso deste aparelho uma única vez por reinício.
   useEffect(() => {
     const r = (override as any)?.progress_reset_at as string | undefined;
@@ -2038,6 +2040,7 @@ export default function TopicoDetalhe() {
     let active = true;
     if (!adminReady) return;
     if (isAdmin || !courseId || !lesson) { setAccess({ checking: false, message: null }); return; }
+    if (deckDone) { setAccess({ checking: false, message: null }); return; }
     setAccess({ checking: true, message: null });
     (async () => {
       const { data: auth } = await supabase.auth.getUser();
@@ -2047,6 +2050,15 @@ export default function TopicoDetalhe() {
       const lessons = rows || [];
       const currentIndex = lessons.findIndex(item => item.title === lesson);
       if (currentIndex < 0) { if (active) setAccess({ checking: false, message: null }); return; }
+      const currentLesson = lessons[currentIndex];
+      const [{ data: completion }, { data: topicReset }] = await Promise.all([
+        supabase.from("lesson_completions").select("completed_at").eq("lesson_id", currentLesson.id).eq("user_id", auth.user.id).maybeSingle(),
+        supabase.from("topic_overrides").select("progress_reset_at").eq("slug", slug!).maybeSingle(),
+      ]);
+      if (completion && isAfterReset(completion.completed_at, topicReset?.progress_reset_at)) {
+        if (active) { setDeckDone(true); setAccess({ checking: false, message: null }); }
+        return;
+      }
       const readPercent = async (topics: string[]) => {
         const slugs = topics.map(slugifyTopic);
         const { data: logs, error: logError } = await supabase.from("activity_logs").select("page,metadata").eq("user_id", auth.user!.id).eq("action", "deck_score").in("page", slugs);
@@ -2083,7 +2095,17 @@ export default function TopicoDetalhe() {
       if (active) setAccess({ checking: false, message: null });
     })().catch(() => { if (active) setAccess({ checking: false, message: "Não foi possível conferir seu aproveitamento. Volte ao curso e tente novamente." }); });
     return () => { active = false; };
-  }, [adminReady, isAdmin, courseId, lesson, topicIndex]);
+  }, [adminReady, isAdmin, courseId, lesson, topicIndex, deckDone, slug]);
+
+  useEffect(() => {
+    if (!courseId) { setCourseTitle(""); return; }
+    supabase.from("courses").select("title").eq("id", courseId).maybeSingle()
+      .then(({ data }) => setCourseTitle(data?.title ?? ""));
+  }, [courseId]);
+
+  useEffect(() => {
+    if (reviewRequested && deckDone && !isAdmin) setReviewing(true);
+  }, [reviewRequested, deckDone, isAdmin]);
 
   useEffect(() => {
     if (!slug) return;
@@ -2116,6 +2138,7 @@ export default function TopicoDetalhe() {
           edit_complete: !!(data as any).edit_complete,
           reviewed: !!(data as any).reviewed,
           published: !!(data as any).published,
+          progress_reset_at: (data as any).progress_reset_at ?? null,
           updated_at: (data as any).updated_at ?? null,
         });
       }
@@ -2416,7 +2439,13 @@ export default function TopicoDetalhe() {
           <ArrowLeft size={18} /> 
         </Link>
 
-        {isAdmin && <PublishChecklist
+        {isAdmin && <div role="status" className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-950">
+          <div className="text-xs font-bold uppercase tracking-wide">{adminPreview ? "Visualizando como aluno" : "Modo de edição"}</div>
+          <div className="text-lg font-black">Disciplina: {courseTitle || "Não identificada"}</div>
+          <div className="text-sm">Módulo: {lesson || "Não informado"} · Tópico: {title}</div>
+        </div>}
+
+        {isAdmin && !adminPreview && <PublishChecklist
           slug={slug!} title={title} lesson={lesson}
           override={override}
           content={liveContent as any}
@@ -2431,11 +2460,13 @@ export default function TopicoDetalhe() {
         />}
 
 
-        {isAdmin && !editing && (
-          <div className="mb-4 flex flex-wrap gap-2"><Button variant="secondary" onClick={() => setAdminPreview((v) => !v)}>{adminPreview ? "✖ Fechar visão do aluno" : "👁️ Ver slides como aluno"}</Button>
-          <Button variant="secondary" onClick={() => { setAdminPreview(false); setDeckEditing(true); }}>✏️ Editar slides</Button>
-          <Button variant="secondary" onClick={() => { setAdminPreview(false); setDeckEditing(false); setShowFullPage(v => !v); }}>{showFullPage ? "Fechar tela final" : "Ver e editar tela final"}</Button>
-          <Button variant="secondary" onClick={resetStudents}>🔄 Alunos refazem do zero</Button>
+        {isAdmin && (
+          <div className="mb-4 flex flex-wrap gap-2"><Button variant="secondary" onClick={() => setAdminPreview((v) => !v)}>{adminPreview ? "✖ Fechar visualização e voltar à edição" : "👁️ Ver slides como aluno"}</Button>
+          {!editing && !adminPreview && <>
+            <Button variant="secondary" onClick={() => { setAdminPreview(false); setDeckEditing(true); }}>✏️ Editar slides</Button>
+            <Button variant="secondary" onClick={() => { setAdminPreview(false); setDeckEditing(false); setShowFullPage(v => !v); }}>{showFullPage ? "Fechar tela final" : "Ver e editar tela final"}</Button>
+            <Button variant="secondary" onClick={resetStudents}>🔄 Alunos refazem do zero</Button>
+          </>}
           {(override as any)?.progress_reset_at && <span className="self-center text-xs text-white/70">Último reinício: {new Date((override as any).progress_reset_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</span>}</div>
         )}
         {isAdmin && !deckEditing && !adminPreview && !showFullPage && (
@@ -2460,7 +2491,7 @@ export default function TopicoDetalhe() {
             }}
           />
         ) : isAdmin && !showFullPage && !editing ? null : (<>
-        {!isAdmin && deckDone && <div className="mb-4 flex flex-wrap items-center gap-3 text-primary-foreground font-semibold"><span>🏆 Slides concluídos!</span><Button variant="secondary" onClick={() => { setReviewing(true); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Revisar módulo</Button><span className="text-sm font-normal">Na revisão, as respostas ficam bloqueadas.</span></div>}
+        {!isAdmin && deckDone && <div className="mb-4 flex flex-wrap items-center gap-3 text-primary-foreground font-semibold"><span>🏆 Slides concluídos!</span><Button variant="secondary" onClick={() => { setReviewing(true); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Visualizar novamente</Button><Button asChild variant="secondary"><Link to={back}>Voltar ao curso</Link></Button><span className="text-sm font-normal">Na revisão, as respostas ficam bloqueadas.</span></div>}
         {isAdmin && <div className="mb-4 flex flex-wrap items-center gap-2">
           <Button onClick={startEdit}><Pencil size={16} /> Editar conteúdo final</Button>
           <Button variant={summaryEnabled(override?.section_images) ? "destructive" : "secondary"} onClick={toggleSummary}><Trash2 size={16} /> {summaryEnabled(override?.section_images) ? "Excluir tela final" : "Restaurar tela final"}</Button>

@@ -199,7 +199,7 @@ export default function AdminMaterial() {
   };
 
   const previewAsStudent = (c: Course) => {
-    window.open(`/cursos/${c.id}`, "_blank", "noopener");
+    navigate(`/cursos/${c.id}?back=${encodeURIComponent("/admin/material")}&preview=edit`);
   };
 
   const setCourseMedia = async (c: Course, patch: Partial<Course>) => {
@@ -299,7 +299,7 @@ export default function AdminMaterial() {
   };
 
   const [fieldsTopic, setFieldsTopic] = useState<{ slug: string; title: string; lesson: string; courseId: string } | null>(null);
-  const [subTopic, setSubTopic] = useState<{ slug: string; title: string; lesson: string; courseId: string } | null>(null);
+  const [subTopic, setSubTopic] = useState<{ slug: string; title: string; lesson: string; courseId: string; courseTitle: string } | null>(null);
 
   const saveLesson = async () => {
     if (!editing) return;
@@ -699,7 +699,7 @@ export default function AdminMaterial() {
                                           return (
                                             <div key={i} className="flex flex-wrap items-center gap-2 p-1.5 rounded bg-white border border-violet-200">
                                               <Link
-                                                to={`/topico/${s}?t=${encodeURIComponent(t)}&lesson=${encodeURIComponent(l.title)}&back=${encodeURIComponent("/admin/material")}&edit=1&idx=${i + 1}`}
+                                                to={`/topico/${s}?t=${encodeURIComponent(t)}&lesson=${encodeURIComponent(l.title)}&course=${encodeURIComponent(c.id)}&back=${encodeURIComponent("/admin/material")}&edit=1&idx=${i + 1}`}
                                                 className="flex items-center gap-2 text-xs px-2 py-1 rounded hover:bg-violet-100 text-[#4C1D95] font-medium flex-1 min-w-[180px]"
                                               >
                                                 <span className="w-4 h-4 flex items-center justify-center bg-violet-200 text-[#4C1D95] rounded-full text-[9px] font-bold shrink-0">{String(i + 1).padStart(2, '0')}</span>
@@ -711,7 +711,7 @@ export default function AdminMaterial() {
                                                   🧩 Campos
                                                 </Button>
                                                 <Button size="sm" variant="outline" className="h-6 px-2 text-[10px]" title="Subtópicos"
-                                                  onClick={() => setSubTopic({ slug: s, title: t, lesson: l.title, courseId: l.course_id })}>
+                                                  onClick={() => setSubTopic({ slug: s, title: t, lesson: l.title, courseId: l.course_id, courseTitle: c.title })}>
                                                   🌿 Subtópicos
                                                 </Button>
                                                 <Button size="sm" variant="outline" className="h-6 w-6 p-0" title="Renomear" onClick={() => renameTopic(l, i, t)}>
@@ -775,16 +775,17 @@ export default function AdminMaterial() {
       )}
       {subTopic && (
         <SubtopicsDialog open onClose={() => setSubTopic(null)}
-          slug={subTopic.slug} title={subTopic.title} lesson={subTopic.lesson}
+          slug={subTopic.slug} title={subTopic.title} lesson={subTopic.lesson} courseTitle={subTopic.courseTitle}
           upload={(f) => uploadCourseFile(f, subTopic.courseId)} />
       )}
 
       {/* ===== Lesson editor ===== */}
       <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
         <DialogContent className="max-w-3xl max-h-[90vh] overflow-auto">
-          <DialogHeader><DialogTitle>Editar aula</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Editar aula — {editing?.title}</DialogTitle></DialogHeader>
           {editing && (
             <div className="space-y-3">
+              <p className="rounded-md border border-violet-200 bg-violet-50 p-3 text-sm text-slate-700"><strong>Disciplina em edição:</strong> {courses.find(c => c.id === editing.course_id)?.title ?? "Não informada"}</p>
               <div className="grid grid-cols-4 gap-2">
                 <div className="col-span-3">
                   <label className="text-xs font-semibold">Título</label>

@@ -12,8 +12,8 @@ const mapAt = (list: Subtopic[], path: Path, fn: (siblings: Subtopic[], i: numbe
 
 export const updateNode = (l: Subtopic[], p: Path, patch: Partial<Subtopic>) => mapAt(l, p, (s, i) => s.map((n, j) => (j === i ? { ...n, ...patch } : n)));
 export const removeNode = (l: Subtopic[], p: Path) => mapAt(l, p, (s, i) => s.filter((_, j) => j !== i));
-export const addChild = (l: Subtopic[], p: Path) => mapAt(l, p, (s, i) => s.map((n, j) => (j === i ? { ...n, children: [...(n.children ?? []), blank()] } : n)));
-export const addSiblingAfter = (l: Subtopic[], p: Path) => mapAt(l, p, (s, i) => [...s.slice(0, i + 1), blank(), ...s.slice(i + 1)]);
+export const addChild = (l: Subtopic[], p: Path, node: Subtopic = blank()) => mapAt(l, p, (s, i) => s.map((n, j) => (j === i ? { ...n, children: [...(n.children ?? []), node] } : n)));
+export const addSiblingAfter = (l: Subtopic[], p: Path, node: Subtopic = blank()) => mapAt(l, p, (s, i) => [...s.slice(0, i + 1), node, ...s.slice(i + 1)]);
 export const moveNode = (l: Subtopic[], p: Path, d: number) => mapAt(l, p, (s, i) => {
   const j = i + d; if (j < 0 || j >= s.length) return s;
   const c = [...s]; [c[i], c[j]] = [c[j], c[i]]; return c;
