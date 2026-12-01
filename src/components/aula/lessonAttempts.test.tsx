@@ -24,6 +24,16 @@ describe("tentativa única nas aulas", () => {
     fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
     expect(done).toHaveBeenCalledExactlyOnceWith(0);
   });
+  it("mostra a resposta salva na revisão sem permitir alterá-la ou avançar a tentativa", () => {
+    localStorage.setItem("review-attempt", JSON.stringify({ q1: { ok: false, response: 1 } }));
+    const done = vi.fn();
+    render(<ActivityPlayer activity={activity} progressKey="review-attempt" onDone={done} reviewMode />);
+    expect(screen.getByRole("button", { name: /Vapor/ })).toBeDisabled();
+    expect(screen.getByRole("status")).toHaveTextContent("Resposta correta:");
+    expect(screen.queryByRole("button", { name: "Responder" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Continuar" })).not.toBeInTheDocument();
+    expect(done).not.toHaveBeenCalled();
+  });
   it("permite concluir o slide após erro sem oferecer nova tentativa", () => {
     const finish = vi.fn();
     render(<TopicSlideDeck slug="one" slides={[{ title: "Questão", emoji: "", lines: [], kind: "atividade", activity }]} onFinish={finish} />);

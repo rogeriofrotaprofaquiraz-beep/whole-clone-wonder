@@ -75,5 +75,10 @@ export function isAfterReset(at: string | null | undefined, resetAt: string | nu
 
 /** Apaga o progresso local do aluno num tópico (slides, nota e "concluído"). */
 export function clearLocalDeck(slug: string) {
-  try { ["deck-done:", "deck-progress:", "deck-score:"].forEach(p => { localStorage.removeItem(p + slug); }); localStorage.removeItem(`deck-score:${slug}:at`); } catch { /* ignore */ }
+  try {
+    ["deck-done:", "deck-score:"].forEach(prefix => localStorage.removeItem(prefix + slug));
+    localStorage.removeItem(`deck-score:${slug}:at`);
+    const progress = `deck-progress:${slug}`;
+    Object.keys(localStorage).filter(key => key === progress || key.startsWith(`${progress}:`)).forEach(key => localStorage.removeItem(key));
+  } catch { /* ignore */ }
 }

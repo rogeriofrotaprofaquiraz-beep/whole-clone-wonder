@@ -18,6 +18,16 @@ describe("importação de PowerPoint", () => {
     expect(result[0].lines).toEqual(["Texto da primeira", "Segundo tópico"]);
   });
 
+  it("preserva posição, dimensões e formatação das caixas de texto editáveis", async () => {
+    const zip = new JSZip();
+    zip.file("ppt/presentation.xml", presentation.replace('<p:sldId id="256" r:id="rId2"/>', "").replace("</p:presentation>", '<p:sldSz cx="12192000" cy="6858000"/></p:presentation>'));
+    zip.file("ppt/_rels/presentation.xml.rels", presentationRels);
+    zip.file("ppt/slides/slide1.xml", `<?xml version="1.0"?><p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="FFAA00"/></a:solidFill></p:bgPr></p:bg><p:spTree><p:sp><p:nvSpPr><p:nvPr><p:ph type="title"/></p:nvPr></p:nvSpPr><p:spPr><a:xfrm><a:off x="1219200" y="1371600"/><a:ext cx="6096000" cy="2057400"/></a:xfrm></p:spPr><p:txBody><a:p><a:pPr algn="ctr"/><a:r><a:rPr sz="2400" b="1"><a:solidFill><a:srgbClr val="112233"/></a:solidFill><a:latin typeface="Georgia"/></a:rPr><a:t>Título fiel</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>`);
+    const [result] = await parsePowerPoint(await zip.generateAsync({ type: "blob" }));
+    expect(result.background).toBe("#FFAA00");
+    expect(result.objects?.[0]).toMatchObject({ kind: "text", text: "Título fiel", x: 10, y: 20, w: 50, h: 30, fontSize: 24, font: "Georgia", color: "#112233", bold: true, align: "center" });
+  });
+
   it("recupera a imagem incorporada da lâmina", async () => {
     const zip = new JSZip();
     zip.file("ppt/presentation.xml", presentation.replace('<p:sldId id="256" r:id="rId2"/>', ""));

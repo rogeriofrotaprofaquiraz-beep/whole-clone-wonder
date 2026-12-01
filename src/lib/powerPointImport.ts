@@ -1,15 +1,45 @@
 import JSZip from "jszip";
 
+export type ImportedSlideObject = {
+  id: string;
+  kind: "text" | "image" | "shape";
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  text?: string;
+  role?: "title" | "body";
+  font?: string;
+  fontSize?: number;
+  color?: string;
+  bold?: boolean;
+  italic?: boolean;
+  align?: "left" | "center" | "right" | "justify";
+  fill?: string;
+  border?: string;
+  radius?: number;
+  rotation?: number;
+  src?: string;
+  blob?: Blob;
+  imageName?: string;
+};
+
 export type ImportedPowerPointSlide = {
   title: string;
   lines: string[];
   image?: Blob;
   imageName?: string;
+  background?: string;
+  width?: number;
+  height?: number;
+  objects?: ImportedSlideObject[];
 };
 
 const REL_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 const PKG_REL_NS = "http://schemas.openxmlformats.org/package/2006/relationships";
-const MIME: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml" };
+const MIME: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml", emf: "image/emf", wmf: "image/wmf" };
+const DEFAULT_WIDTH = 12192000;
+const DEFAULT_HEIGHT = 6858000;
 
 function xml(source: string) {
   const doc = new DOMParser().parseFromString(source, "application/xml");
@@ -19,6 +49,14 @@ function xml(source: string) {
 
 function elements(root: Document | Element, localName: string): Element[] {
   return Array.from(root.getElementsByTagNameNS("*", localName));
+}
+
+function children(root: Element | undefined, localName: string): Element[] {
+  return root ? Array.from(root.children).filter(el => el.localName === localName) : [];
+}
+
+function first(root: Element | undefined, localName: string): Element | undefined {
+  return root ? elements(root, localName)[0] : undefined;
 }
 
 function attr(el: Element, namespace: string, name: string) {
@@ -86,27 +124,126 @@ function slideText(doc: Document, index: number) {
   return { title, lines: lines.length ? lines : [""] };
 }
 
-/** Lê textos e a primeira imagem de cada lâmina, na ordem real da apresentação. */
+function colorFrom(root: Element | undefined, theme: Record<string, string>): string | undefined {
+  if (!root) return undefined;
+  const rgb = first(root, "srgbClr")?.getAttribute("val");
+  if (rgb && /^[0-9a-f]{6}$/i.test(rgb)) return `#${rgb}`;
+  const scheme = first(root, "schemeClr")?.getAttribute("val") || "";
+  const aliases: Record<string, string> = { tx1: "dk1", tx2: "dk2", bg1: "lt1", bg2: "lt2" };
+  return theme[scheme] || theme[aliases[scheme]] || undefined;
+}
+
+async function themeColors(zip: JSZip) {
+  const file = zip.file("ppt/theme/theme1.xml");
+  if (!file) return {} as Record<string, string>;
+  const doc = xml(await file.async("text"));
+  const scheme = elements(doc, "clrScheme")[0];
+  const colors: Record<string, string> = {};
+  if (!scheme) return colors;
+  Array.from(scheme.children).forEach(entry => {
+    const value = first(entry, "srgbClr")?.getAttribute("val") || first(entry, "sysClr")?.getAttribute("lastClr");
+    if (value) colors[entry.localName] = `#${value}`;
+  });
+  return colors;
+}
+
+function boxOf(el: Element, width: number, height: number, role: "title" | "body") {
+  const transform = elements(el, "xfrm")[0];
+  const off = transform ? children(transform, "off")[0] : undefined;
+  const ext = transform ? children(transform, "ext")[0] : undefined;
+  const fallback = role === "title" ? { x: 5, y: 5, w: 90, h: 15 } : { x: 5, y: 24, w: 90, h: 66 };
+  if (!off || !ext) return { ...fallback, rotation: 0 };
+  const x = Number(off.getAttribute("x") || 0), y = Number(off.getAttribute("y") || 0);
+  const w = Number(ext.getAttribute("cx") || 0), h = Number(ext.getAttribute("cy") || 0);
+  return {
+    x: x / width * 100,
+    y: y / height * 100,
+    w: Math.max(0.1, w / width * 100),
+    h: Math.max(0.1, h / height * 100),
+    rotation: Number(transform?.getAttribute("rot") || 0) / 60000,
+  };
+}
+
+function paragraphText(p: Element) {
+  return elements(p, "t").map(t => t.textContent || "").join("").trim();
+}
+
+function textObject(sp: Element, id: string, index: number, width: number, height: number, theme: Record<string, string>): ImportedSlideObject | null {
+  const paragraphs = elements(sp, "p").map(paragraphText).filter(Boolean);
+  const fillShape = children(first(sp, "spPr"), "prstGeom").length > 0;
+  if (!paragraphs.length && !fillShape) return null;
+  const placeholder = first(sp, "ph")?.getAttribute("type") || "";
+  const role = placeholder === "title" || placeholder === "ctrTitle" || (!placeholder && index === 0 && paragraphs.length) ? "title" : "body";
+  const box = boxOf(sp, width, height, role);
+  if (!paragraphs.length) {
+    const spPr = first(sp, "spPr");
+    return { id, kind: "shape", ...box, fill: colorFrom(first(spPr, "solidFill"), theme), border: colorFrom(first(first(spPr, "ln"), "solidFill"), theme), radius: first(spPr, "prstGeom")?.getAttribute("prst") === "roundRect" ? 8 : 0 };
+  }
+  const run = first(sp, "rPr") || first(sp, "defRPr") || first(sp, "endParaRPr");
+  const paragraph = elements(sp, "p")[0];
+  const pPr = paragraph ? children(paragraph, "pPr")[0] : undefined;
+  const alignment = pPr?.getAttribute("algn");
+  const fontSize = Number(run?.getAttribute("sz") || (role === "title" ? 3200 : 1800)) / 100;
+  const fill = colorFrom(first(run, "solidFill"), theme) || "#111111";
+  return {
+    id, kind: "text", ...box, text: paragraphs.join("\n"), role,
+    font: first(run, "latin")?.getAttribute("typeface") || "Calibri",
+    fontSize, color: fill, bold: run?.getAttribute("b") === "1", italic: run?.getAttribute("i") === "1",
+    align: alignment === "ctr" ? "center" : alignment === "r" ? "right" : alignment === "just" ? "justify" : "left",
+    fill: colorFrom(first(first(sp, "spPr"), "solidFill"), theme),
+  };
+}
+
+async function imageObject(zip: JSZip, pic: Element, path: string, rels: Map<string, string>, id: string, width: number, height: number): Promise<ImportedSlideObject | null> {
+  const blip = elements(pic, "blip").find(el => !!attr(el, REL_NS, "embed"));
+  const target = blip ? rels.get(attr(blip, REL_NS, "embed")) : undefined;
+  const imagePath = target ? resolveTarget(path, target) : "";
+  const imageFile = imagePath ? zip.file(imagePath) : null;
+  if (!imageFile) return null;
+  const extension = imagePath.split(".").pop()?.toLowerCase() || "png";
+  const bytes = await imageFile.async("uint8array");
+  const buffer = new ArrayBuffer(bytes.byteLength); new Uint8Array(buffer).set(bytes);
+  const blob = new Blob([buffer], { type: MIME[extension] || "application/octet-stream" });
+  return { id, kind: "image", ...boxOf(pic, width, height, "body"), blob, imageName: imagePath.split("/").pop() };
+}
+
+/** Lê a ordem, o tamanho, o fundo, as imagens e as caixas de texto editáveis de cada lâmina. */
 export async function parsePowerPoint(input: Blob): Promise<ImportedPowerPointSlide[]> {
   const zip = await JSZip.loadAsync(input);
   const paths = await orderedSlidePaths(zip);
   if (!paths.length) throw new Error("Nenhuma lâmina foi encontrada nesta apresentação.");
+  const presentation = xml(await zip.file("ppt/presentation.xml")!.async("text"));
+  const size = elements(presentation, "sldSz")[0];
+  const width = Number(size?.getAttribute("cx") || DEFAULT_WIDTH), height = Number(size?.getAttribute("cy") || DEFAULT_HEIGHT);
+  const theme = await themeColors(zip);
   const slides: ImportedPowerPointSlide[] = [];
   for (const [index, path] of paths.entries()) {
     const doc = xml(await zip.file(path)!.async("text"));
-    const imported: ImportedPowerPointSlide = slideText(doc, index);
+    const imported: ImportedPowerPointSlide = { ...slideText(doc, index), width, height };
     const rels = await relationships(zip, `ppt/slides/_rels/${path.split("/").pop()}.rels`);
-    const blip = elements(doc, "blip").find(el => !!attr(el, REL_NS, "embed"));
-    const target = blip ? rels.get(attr(blip, REL_NS, "embed")) : undefined;
-    const imagePath = target ? resolveTarget(path, target) : "";
-    const imageFile = imagePath ? zip.file(imagePath) : null;
-    if (imageFile) {
-      const extension = imagePath.split(".").pop()?.toLowerCase() || "png";
-      const bytes = await imageFile.async("uint8array");
-      const buffer = new ArrayBuffer(bytes.byteLength); new Uint8Array(buffer).set(bytes);
-      imported.image = new Blob([buffer], { type: MIME[extension] || "application/octet-stream" });
-      imported.imageName = imagePath.split("/").pop();
+    imported.background = colorFrom(first(first(doc, "bg"), "solidFill"), theme) || "#ffffff";
+    const tree = elements(doc, "spTree")[0];
+    const objects: ImportedSlideObject[] = [];
+    if (tree) {
+      let objectIndex = 0;
+      for (const el of Array.from(tree.children)) {
+        const id = `ppt-${index + 1}-${objectIndex++}`;
+        if (el.localName === "sp") {
+          const object = textObject(el, id, objectIndex, width, height, theme);
+          if (object) objects.push(object);
+        } else if (el.localName === "pic") {
+          const object = await imageObject(zip, el, path, rels, id, width, height);
+          if (object) objects.push(object);
+        } else if (el.localName === "graphicFrame") {
+          const object = textObject(el, id, objectIndex, width, height, theme);
+          if (object) objects.push(object);
+        }
+      }
     }
+    imported.objects = objects;
+    const firstImage = objects.find(object => object.kind === "image");
+    imported.image = firstImage?.blob;
+    imported.imageName = firstImage?.imageName;
     slides.push(imported);
   }
   return slides;

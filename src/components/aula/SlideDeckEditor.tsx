@@ -9,7 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Plus, FileText, Library, ListChecks, Save, Eye, Pencil, Trash2, ImagePlus, ArrowUp, ArrowDown, Copy, FileUp } from "lucide-react";
 import { applyGroupHeader, groupSlides } from "@/lib/slideGroups";
-import { parsePowerPoint } from "@/lib/powerPointImport";
+import { parsePowerPoint, type ImportedSlideObject } from "@/lib/powerPointImport";
 import { ActivityEditor, ActivityPlayer, ActivityTypePicker } from "./ActivityBuilder";
 import { newQuestion, type ActivityType } from "@/lib/activities";
 import { bankQuestionSlide, insertSequence, type BankQuestion } from "@/lib/lessonQuestionBank";
@@ -55,7 +55,12 @@ export default function SlideDeckEditor({ slug, title, lesson, courseId, initial
     else { setSlides(a => [...a, { id: crypto.randomUUID(), title: focusTitle, emoji: "📌", lines: [""], status: "nao_editado" }]); setActive(slides.length); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusTitle]);
-  const update = (patch: Partial<DeckSlide>) => setSlides(a => a.map((sl, i) => i === active ? { ...sl, ...patch } : sl));
+  const update = (patch: Partial<DeckSlide>) => setSlides(a => a.map((sl, i) => {
+    if (i !== active) return sl;
+    const next = { ...sl, ...patch };
+    if (patch.title !== undefined && next.source === "powerpoint") next.importedObjects = (next.importedObjects || []).map(object => object.role === "title" ? { ...object, text: patch.title } : object);
+    return next;
+  }));
   const insert = (items: DeckSlide[]) => { const at = s ? active + 1 : 0; setSlides(a => insertSequence(a, at, items)); setActive(at); setPreview(false); setMenuOpen(false); };
   const blank = (): DeckSlide => ({ id: crypto.randomUUID(), title: "Novo slide", emoji: "📌", lines: [""], kind: "conteudo", status: "nao_editado", header: s?.header?.image ? { image: s.header.image, show: true } : undefined });
   const insertQuestions = (rows: BankQuestion[]) => insert(rows.map(r => ({ ...bankQuestionSlide(r, title), header: s?.header?.image ? { image: s.header.image, show: true } : undefined })));
@@ -103,8 +108,15 @@ export default function SlideDeckEditor({ slug, title, lesson, courseId, initial
       const parsed = await parsePowerPoint(file);
       const imported: DeckSlide[] = [];
       for (const item of parsed) {
-        const image = item.image ? await storeImage(new File([item.image], item.imageName || "powerpoint.png", { type: item.image.type })) : undefined;
-        imported.push({ id: crypto.randomUUID(), title: item.title, emoji: "📽️", lines: item.lines, image, kind: "conteudo", status: "nao_editado", header: s?.header?.image ? { image: s.header.image, show: true } : undefined });
+        const importedObjects: ImportedSlideObject[] = [];
+        for (const object of item.objects || []) {
+          if (object.kind === "image" && object.blob) {
+            const src = await storeImage(new File([object.blob], object.imageName || "powerpoint.png", { type: object.blob.type }));
+            importedObjects.push({ ...object, src, blob: undefined });
+          } else importedObjects.push({ ...object, blob: undefined });
+        }
+        const image = importedObjects.find(object => object.kind === "image")?.src;
+        imported.push({ id: crypto.randomUUID(), title: item.title, emoji: "", lines: item.lines, image, kind: "conteudo", status: "nao_editado", source: "powerpoint", importedBackground: item.background, importedWidth: item.width, importedHeight: item.height, importedObjects });
       }
       insert(imported);
       toast.success(`${imported.length} ${imported.length === 1 ? "lâmina importada" : "lâminas importadas"}. Revise o conteúdo e salve.`);
@@ -141,9 +153,9 @@ export default function SlideDeckEditor({ slug, title, lesson, courseId, initial
           {s.kind === "atividade" && s.header?.image && s.header.show !== false && <img src={s.header.image} alt="Cabeçalho do módulo" className="w-full aspect-[16/3] object-cover"/>}
           {s.kind === "atividade" ? (preview ? <ActivityPlayer key={s.id} activity={s.activity || { questions: [] }} onDone={() => toast.success("Atividade concluída")}/> : <ActivityEditor activity={s.activity || { questions: [] }} about={title} onChange={activity => update({ activity })}/>) : <>
             <SlideCanvas key={s.id} slide={s} editable={!preview} selected={selectedObject} onSelect={setSelectedObject} onChange={update}/>
-            {!preview && <details><summary className="cursor-pointer text-sm font-medium">Texto e imagem do slide</summary><div className="space-y-2 mt-3"><textarea aria-label="Texto do slide" className="w-full border border-input bg-background rounded-md p-3 text-sm" rows={5} value={s.lines.join("\n")} onChange={e => update({ lines: e.target.value.split("\n"), text: { ...s.text, html: undefined } })}/><Input aria-label="Link da imagem" value={s.image || ""} placeholder="Link da imagem" onChange={e => update({ image: e.target.value })}/><Button asChild variant="outline" disabled={uploading}><label><ImagePlus className="h-4 w-4 mr-2"/>Enviar imagem<input type="file" accept="image/*" className="sr-only" disabled={uploading} onChange={e => { const file = e.target.files?.[0]; if (file) void upload(file); e.target.value = ""; }}/></label></Button></div></details>}
+            {!preview && s.source !== "powerpoint" && <details><summary className="cursor-pointer text-sm font-medium">Texto e imagem do slide</summary><div className="space-y-2 mt-3"><textarea aria-label="Texto do slide" className="w-full border border-input bg-background rounded-md p-3 text-sm" rows={5} value={s.lines.join("\n")} onChange={e => update({ lines: e.target.value.split("\n"), text: { ...s.text, html: undefined } })}/><Input aria-label="Link da imagem" value={s.image || ""} placeholder="Link da imagem" onChange={e => update({ image: e.target.value })}/><Button asChild variant="outline" disabled={uploading}><label><ImagePlus className="h-4 w-4 mr-2"/>Enviar imagem<input type="file" accept="image/*" className="sr-only" disabled={uploading} onChange={e => { const file = e.target.files?.[0]; if (file) void upload(file); e.target.value = ""; }}/></label></Button></div></details>}
           </>}
-          {!preview && <div className="border-t border-border pt-3 flex flex-wrap gap-2 items-center"><span className="text-sm mr-auto">Cabeçalho · {group?.label || title} · 16:3</span><Button variant="outline" size="sm" asChild disabled={uploading}><label><ImagePlus className="h-4 w-4 mr-2"/>{uploading ? "Enviando…" : "Enviar cabeçalho"}<input aria-label="Enviar cabeçalho do grupo" className="sr-only" type="file" accept="image/*" disabled={uploading} onChange={e => { const file = e.target.files?.[0]; if (file) void upload(file, true); e.target.value = ""; }}/></label></Button>{s.header?.image && <Button variant="ghost" size="icon" aria-label="Remover cabeçalho" title="Remover cabeçalho" onClick={() => setSlides(a => applyGroupHeader(a, group?.idx || [active], ""))}><Trash2 className="h-4 w-4"/></Button>}</div>}
+          {!preview && s.source !== "powerpoint" && <div className="border-t border-border pt-3 flex flex-wrap gap-2 items-center"><span className="text-sm mr-auto">Cabeçalho · {group?.label || title} · 16:3</span><Button variant="outline" size="sm" asChild disabled={uploading}><label><ImagePlus className="h-4 w-4 mr-2"/>{uploading ? "Enviando…" : "Enviar cabeçalho"}<input aria-label="Enviar cabeçalho do grupo" className="sr-only" type="file" accept="image/*" disabled={uploading} onChange={e => { const file = e.target.files?.[0]; if (file) void upload(file, true); e.target.value = ""; }}/></label></Button>{s.header?.image && <Button variant="ghost" size="icon" aria-label="Remover cabeçalho" title="Remover cabeçalho" onClick={() => setSlides(a => applyGroupHeader(a, group?.idx || [active], ""))}><Trash2 className="h-4 w-4"/></Button>}</div>}
         </>}
       </main>
     </div>

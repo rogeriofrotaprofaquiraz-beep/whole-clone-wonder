@@ -18,9 +18,19 @@ describe("liberação de aulas", () => {
   it("lê tópicos do conteúdo", () => expect(lessonTopics("# A\n- **01 X**\ntexto\n• Y")).toEqual(["01 X", "Y"]));
 });
 
-import { isAfterReset } from "./deckScore";
+import { clearLocalDeck, isAfterReset } from "./deckScore";
 describe("refazer do zero", () => {
   it("ignora nota feita antes do reinício", () => { expect(isAfterReset("2026-01-01T00:00:00Z", "2026-02-01T00:00:00Z")).toBe(false); });
   it("vale nota feita depois do reinício", () => { expect(isAfterReset("2026-03-01T00:00:00Z", "2026-02-01T00:00:00Z")).toBe(true); });
   it("sem reinício toda nota vale; nota sem data é ignorada após reinício", () => { expect(isAfterReset(null, null)).toBe(true); expect(isAfterReset(null, "2026-02-01T00:00:00Z")).toBe(false); });
+  it("apaga respostas e tentativas somente do módulo reiniciado", () => {
+    localStorage.setItem("deck-progress:modulo-a:answers", "resposta-a");
+    localStorage.setItem("deck-progress:modulo-a:attempts:rev:0", "tentativa-a");
+    localStorage.setItem("deck-progress:modulo-b:answers", "resposta-b");
+    clearLocalDeck("modulo-a");
+    expect(localStorage.getItem("deck-progress:modulo-a:answers")).toBeNull();
+    expect(localStorage.getItem("deck-progress:modulo-a:attempts:rev:0")).toBeNull();
+    expect(localStorage.getItem("deck-progress:modulo-b:answers")).toBe("resposta-b");
+    localStorage.clear();
+  });
 });

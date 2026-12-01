@@ -293,12 +293,12 @@ const shuffle = <T,>(a: T[]) => [...a].map(v => [Math.random(), v] as const).sor
 
 type Attempt = { ok: boolean; response: any };
 
-function QuestionPlayer({ q, onResult, attempt, onAnswered }: { q: Question; onResult: (ok: boolean) => void; attempt?: Attempt; onAnswered: (a: Attempt) => void }) {
+function QuestionPlayer({ q, onResult, attempt, onAnswered, readOnly = false }: { q: Question; onResult: (ok: boolean) => void; attempt?: Attempt; onAnswered: (a: Attempt) => void; readOnly?: boolean }) {
   const [r, setR] = useState<any>(attempt?.response ?? (["selecao", "destaque"].includes(q.type) ? [] : ["categorizar", "correspondencia"].includes(q.type) ? {} : undefined));
   const [pick, setPick] = useState<string | null>(null);
   const pool = useMemo(() => shuffle([...blanksOf(q.text), ...(q.distractors || []).filter(Boolean)]), [q]);
   const [res, setRes] = useState<boolean | null>(attempt?.ok ?? null);
-  const submitted = useRef(!!attempt);
+  const submitted = useRef(!!attempt || readOnly);
   const bOrder = useMemo(() => shuffle((q.pairs || []).map((_, i) => i)), [q]);
   const [order, setOrder] = useState<string[]>(() => q.type === "reordenar" && attempt ? attempt.response : shuffle(q.items || []));
   const allItems = useMemo(() => shuffle((q.categories || []).flatMap(c => c.items.filter(Boolean))), [q]);
@@ -311,7 +311,7 @@ function QuestionPlayer({ q, onResult, attempt, onAnswered }: { q: Question; onR
     const ok = grade(q, v); setRes(ok);
     onAnswered({ ok, response: v });
   };
-  const locked = res !== null;
+  const locked = readOnly || res !== null;
   const btn = "border rounded-lg px-3 py-2 text-left bg-white hover:bg-violet-50";
   return (
     <div className="space-y-3">
@@ -391,14 +391,15 @@ function QuestionPlayer({ q, onResult, attempt, onAnswered }: { q: Question; onR
       {(q.type === "audio" || q.type === "resposta_video") && <Recorder video={q.type === "resposta_video"} disabled={locked} onDone={setR} />}
       {GAME_TYPES.includes(q.type) && <GamePlayer q={q} locked={locked} submit={v => check(v)} />}
       {!locked && !GAME_TYPES.includes(q.type) && <Button className="bg-violet-700 hover:bg-violet-800" onClick={() => check()}>Responder</Button>}
+      {readOnly && !attempt && <p className="text-sm font-semibold text-muted-foreground">Sem resposta registrada.</p>}
       {res === true && isGraded(q) && <p className="text-emerald-700 font-bold">✅ Correto!</p>}
       {res !== null && !isGraded(q) && <p className="text-emerald-700 font-bold">✅ Resposta registrada!</p>}
-      {res !== null && isGraded(q) && <div role="status" className="rounded-md border border-quiz-correct bg-quiz-correct/10 p-3 text-foreground space-y-2">
+      {(res !== null || readOnly) && isGraded(q) && <div role="status" className="rounded-md border border-quiz-correct bg-quiz-correct/10 p-3 text-foreground space-y-2">
         {res === false && <p className="font-semibold text-destructive">Resposta incorreta.</p>}
         <p><strong>Resposta correta:</strong> {correctAnswer(q)}</p>
         <p><strong>Explicação:</strong> {q.explanation || `O gabarito desta questão é ${correctAnswer(q)}. Compare sua resposta com os conceitos apresentados na aula.`}</p>
       </div>}
-      {locked && <Button onClick={() => onResult(res === true)}>Continuar</Button>}
+      {locked && !readOnly && <Button onClick={() => onResult(res === true)}>Continuar</Button>}
     </div>
   );
 }
@@ -442,13 +443,17 @@ function Recorder({ video, disabled, onDone }: { video: boolean; disabled: boole
 }
 
 /** Aluno responde as perguntas do slide de atividade; ao terminar devolve estrelas (1 a 3). */
-export function ActivityPlayer({ activity, onDone, progressKey }: { activity: Activity; onDone: (stars: number) => void; progressKey?: string }) {
+export function ActivityPlayer({ activity, onDone, progressKey, reviewMode = false }: { activity: Activity; onDone: (stars: number) => void; progressKey?: string; reviewMode?: boolean }) {
   const [k, setK] = useState(0);
   const [attempts, setAttempts] = useState<Record<string, Attempt>>(() => {
     try { return progressKey ? JSON.parse(localStorage.getItem(progressKey) || "{}") : {}; } catch { return {}; }
   });
   const qs = activity.questions;
   if (!qs.length) return <p className="text-slate-500">Atividade sem perguntas.</p>;
+  if (reviewMode) return <div className="space-y-4">{qs.map((q, index) => <div key={q.id} className="p-4 rounded-xl bg-pink-50 border border-pink-200">
+    <p className="text-xs text-pink-700 font-semibold mb-2">🎯 Pergunta {index + 1} de {qs.length} · revisão bloqueada</p>
+    <QuestionPlayer q={q} attempt={attempts[q.id]} readOnly onAnswered={() => {}} onResult={() => {}} />
+  </div>)}</div>;
   if (k >= qs.length) return <p className="text-emerald-700 font-bold">🎉 Atividade concluída!</p>;
   return (
     <div className="p-4 rounded-xl bg-pink-50 border border-pink-200">

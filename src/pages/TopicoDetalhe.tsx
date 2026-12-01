@@ -1,4 +1,5 @@
 import { lessonSection, summaryEnabled, SUMMARY_HIDDEN_KEY } from "@/lib/lessonSummary";
+import { addChecklistItem, checklistItems, removeChecklistItem, renameChecklistItem, saveChecklistItems, type PublishChecklistItem } from "@/lib/publishChecklist";
 import TopicSlideDeck, { buildSlides } from "@/components/aula/TopicSlideDeck";
 import { clearLocalDeck, getDeckScore, isLessonUnlocked, lessonPercent, lessonTopics, PASS_PERCENT, slugifyTopic } from "@/lib/deckScore";
 import { deckRevision } from "@/lib/lessonQuestionBank";
@@ -16,7 +17,7 @@ import { toast } from "sonner";
 import {
   ArrowLeft, BookOpen, Lightbulb, FlaskConical, Sparkles, GraduationCap,
   Atom, Library, Target, Sigma, AlertTriangle, Pencil, Save, RotateCcw, Trash2,
-  Video, Paperclip, Upload, ExternalLink, Home, Smile, FileText, Wand2, Tag, Loader2, Lock,
+  Video, Paperclip, Upload, ExternalLink, Home, Smile, FileText, Wand2, Tag, Loader2, Lock, Plus,
 } from "lucide-react";
 import LockedQuiz from "@/components/LockedQuiz";
 import EditableImage from "@/components/EditableImage";
@@ -1819,16 +1820,19 @@ function applyAspect(base: Section, title: string, lesson: string): Section {
 type Material = { name: string; url: string };
 
 function PublishChecklist({
-  slug, title, lesson, override, content, hasHeroImage, onFlagChange, onGoTo, editing, onOpenItem, slideStatus, slides = [],
+  slug, title, lesson, override, content, hasHeroImage, onFlagChange, onSettingsChange, onGoTo, editing, onOpenItem, slideStatus, slides = [],
 }: {
   slug: string; title: string; lesson?: string;
   override: any; content: Section; hasHeroImage: boolean;
   onFlagChange: (patch: { edit_complete?: boolean; reviewed?: boolean; published?: boolean }) => void;
+  onSettingsChange: (settings: Record<string, string>) => void;
   onGoTo?: (key: string) => void; editing?: boolean;
   onOpenItem?: (key: string, label: string) => void; slideStatus?: (label: string) => React.ReactNode;
   slides?: any[];
 }) {
   const [busy, setBusy] = useState<string | null>(null);
+  const [newItem, setNewItem] = useState("");
+  const customItems = checklistItems(override?.section_images);
   const L = content as any;
   const n = (v: any) => (Array.isArray(v) ? v.length : 0);
   const items: { key: string; label: string; ok: boolean; info: string; optional?: boolean }[] = [
@@ -1854,13 +1858,24 @@ function PublishChecklist({
   ];
   void items; void onGoTo; void slideStatus;
   // O checklist acompanha a lista de slides: cada slide é um item; fica pronto quando está "Postado".
-  const prog = { done: slides.filter((x: any) => statusOf(x) === "postado").length, total: Math.max(1, slides.length) };
+  const prog = { done: slides.filter((x: any) => statusOf(x) === "postado").length + customItems.filter(item => item.done).length, total: Math.max(1, slides.length + customItems.length) };
   const done = prog.done; const required = { length: prog.total };
   const pct = Math.round((done / Math.max(1, prog.total)) * 100);
 
   const editComplete = !!override?.edit_complete;
   const reviewed = !!override?.reviewed;
   const published = !!override?.published;
+
+  const saveItems = async (items: PublishChecklistItem[]) => {
+    const previous = override?.section_images || {};
+    const settings = saveChecklistItems(previous, items);
+    setBusy("checklist");
+    onSettingsChange(settings);
+    const { error } = await supabase.from("topic_overrides").upsert({ slug, title, lesson, section_images: settings as never }, { onConflict: "slug" });
+    setBusy(null);
+    if (error) { onSettingsChange(previous); toast.error(error.message); return; }
+    toast.success("Checklist atualizado");
+  };
 
   const toggle = async (flag: "edit_complete" | "reviewed" | "published") => {
     const cur = { edit_complete: editComplete, reviewed, published };
@@ -1918,6 +1933,27 @@ function PublishChecklist({
             );
           })}
         </div>)}
+      <div className="mb-3 rounded-lg border border-slate-200 p-3 space-y-2">
+        <p className="text-sm font-bold text-slate-700">Itens personalizados do checklist</p>
+        {customItems.map(item => <div key={item.id} className="flex items-center gap-2">
+          <input aria-label={`Concluir ${item.label}`} type="checkbox" checked={item.done} disabled={busy !== null} onChange={() => void saveItems(customItems.map(current => current.id === item.id ? { ...current, done: !current.done } : current))} className="accent-emerald-600" />
+          <Input aria-label={`Editar item ${item.label}`} defaultValue={item.label} disabled={busy !== null} onBlur={event => {
+            const label = event.target.value.trim();
+            if (!label) { event.target.value = item.label; toast.error("O item precisa de um nome."); return; }
+            if (label !== item.label) void saveItems(renameChecklistItem(customItems, item.id, label));
+          }} className="h-9 bg-white" />
+          <Button type="button" size="icon" variant="ghost" aria-label={`Excluir item ${item.label}`} title="Excluir item" disabled={busy !== null} onClick={() => { if (confirm(`Excluir “${item.label}” do checklist?`)) void saveItems(removeChecklistItem(customItems, item.id)); }}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+        </div>)}
+        <form className="flex gap-2" onSubmit={event => {
+          event.preventDefault();
+          if (!newItem.trim()) { toast.error("Digite o nome do item."); return; }
+          const items = addChecklistItem(customItems, newItem, crypto.randomUUID());
+          setNewItem(""); void saveItems(items);
+        }}>
+          <Input aria-label="Novo item do checklist" value={newItem} onChange={event => setNewItem(event.target.value)} placeholder="Digite um novo item" className="h-9 bg-white" disabled={busy !== null} />
+          <Button type="submit" size="sm" variant="outline" disabled={busy !== null}><Plus className="h-4 w-4 mr-1" />Inserir item</Button>
+        </form>
+      </div>
       <div className="grid sm:grid-cols-3 gap-2 pt-3 border-t border-slate-200">
         <label className={`flex items-center gap-2 cursor-pointer px-3 py-2 rounded border text-sm font-semibold ${editComplete ? "bg-amber-50 border-amber-300 text-amber-800" : "bg-white border-slate-300 text-slate-600"} ${busy === "edit_complete" ? "opacity-50" : ""}`}>
           <input type="checkbox" checked={editComplete} disabled={busy !== null} onChange={() => toggle("edit_complete")} className="accent-amber-600" />
@@ -1965,13 +2001,14 @@ export default function TopicoDetalhe() {
   const [generatingPlan, setGeneratingPlan] = useState(false);
   const [form, setForm] = useState<any>(null);
   const [deckDone, setDeckDone] = useState(() => typeof window !== "undefined" && !!slug && localStorage.getItem(`deck-done:${slug}`) === "1");
+  const [reviewing, setReviewing] = useState(false);
   // Professor mandou refazer do zero: apaga o progresso deste aparelho uma única vez por reinício.
   useEffect(() => {
     const r = (override as any)?.progress_reset_at as string | undefined;
     if (!r || !slug) return;
     const seen = `deck-reset-seen:${slug}`;
     if (localStorage.getItem(seen) === r) return;
-    clearLocalDeck(slug); localStorage.setItem(seen, r); setDeckDone(false);
+    clearLocalDeck(slug); localStorage.setItem(seen, r); setDeckDone(false); setReviewing(false);
   }, [(override as any)?.progress_reset_at, slug]);
   const resetStudents = async () => {
     if (!confirm("Todos os alunos vão refazer este tópico do zero (slides e atividades). As notas anteriores deixam de contar. Continuar?")) return;
@@ -2367,12 +2404,14 @@ export default function TopicoDetalhe() {
 
 
 
+  const wideDeck = (!isAdmin && (!deckDone || reviewing)) || (isAdmin && (adminPreview || !showFullPage));
+
   if (access.checking) return <div className="min-h-screen grid place-items-center bg-background text-foreground"><Loader2 className="animate-spin" aria-label="Conferindo aproveitamento" /></div>;
   if (access.message) return <div className="min-h-screen grid place-items-center bg-background p-4"><Card className="max-w-lg p-8 text-center space-y-4"><Lock className="mx-auto h-10 w-10 text-muted-foreground"/><h1 className="text-2xl font-black">Módulo ainda bloqueado</h1><p className="text-muted-foreground">{access.message}</p><Button asChild><Link to={back}><ArrowLeft className="h-4 w-4 mr-2"/>Voltar ao curso</Link></Button></Card></div>;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-[#4C1D95] to-slate-900">
-      <div className="max-w-4xl mx-auto p-4 py-6">
+      <div className={`${wideDeck ? "max-w-none" : "max-w-4xl"} mx-auto w-full p-2 sm:p-4 py-6`}>
         <Link to={back} className="inline-flex items-center gap-2 text-white/80 hover:text-white mb-4">
           <ArrowLeft size={18} /> 
         </Link>
@@ -2387,6 +2426,7 @@ export default function TopicoDetalhe() {
           slideStatus={(label) => { const f = normSlide(label); const sl = liveDeckSlides.find((x: any) => normSlide(x.title) === f); const st = SLIDE_STATUS.find(o => o.key === (sl ? statusOf(sl) : "nao_editado")); return st ? <span className={`text-[10px] px-1.5 rounded-full border ${st.cls}`}>{st.label}</span> : null; }}
           hasHeroImage={!!(sectionImg("hero") || (editing && form ? (form.image_url || "").trim() : override?.image_url))}
           onFlagChange={(patch) => setOverride((o) => ({ ...(o || {}), ...patch }))}
+          onSettingsChange={(settings) => setOverride((o) => ({ ...(o || {}), section_images: settings }))}
           slides={liveDeckSlides}
         />}
 
@@ -2408,14 +2448,19 @@ export default function TopicoDetalhe() {
             onClose={() => { setDraftSlides(null); setDeckEditing(false); }}
             onSaved={(sl) => { setDraftSlides(null); setOverride((o) => ({ ...(o || {}), slide_deck: sl })); setDeckEditing(false); }} />
         )}
-        {((!isAdmin && !deckDone) || (isAdmin && adminPreview)) ? (
+        {((!isAdmin && (!deckDone || reviewing)) || (isAdmin && adminPreview)) ? (
           <TopicSlideDeck
             slug={slug!}
+            reviewMode={!isAdmin && reviewing}
             slides={isAdmin ? liveDeckSlides : deckSlides.filter(visibleToStudent)}
-            onFinish={() => { if (isAdmin) { setAdminPreview(false); return; } localStorage.setItem(`deck-done:${slug}`, "1"); setDeckDone(true); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+            onFinish={() => {
+              if (isAdmin) { setAdminPreview(false); return; }
+              if (reviewing) { setReviewing(false); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+              localStorage.setItem(`deck-done:${slug}`, "1"); setDeckDone(true); window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
           />
         ) : isAdmin && !showFullPage && !editing ? null : (<>
-        {!isAdmin && deckDone && <div className="mb-4 text-primary-foreground font-semibold">🏆 Slides concluídos!</div>}
+        {!isAdmin && deckDone && <div className="mb-4 flex flex-wrap items-center gap-3 text-primary-foreground font-semibold"><span>🏆 Slides concluídos!</span><Button variant="secondary" onClick={() => { setReviewing(true); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Revisar módulo</Button><span className="text-sm font-normal">Na revisão, as respostas ficam bloqueadas.</span></div>}
         {isAdmin && <div className="mb-4 flex flex-wrap items-center gap-2">
           <Button onClick={startEdit}><Pencil size={16} /> Editar conteúdo final</Button>
           <Button variant={summaryEnabled(override?.section_images) ? "destructive" : "secondary"} onClick={toggleSummary}><Trash2 size={16} /> {summaryEnabled(override?.section_images) ? "Excluir tela final" : "Restaurar tela final"}</Button>

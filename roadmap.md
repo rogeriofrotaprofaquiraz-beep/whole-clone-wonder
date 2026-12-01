@@ -51,3 +51,9 @@
 - [x] Sincronizar índice superior e coluna do editor; permitir excluir qualquer slide pela lista.
 - [x] Garantir 70% no módulo anterior inclusive ao abrir um link direto.
 - [x] Testar importação, exclusão, sincronização e liberação por aproveitamento; 137 testes passaram e os registros temporários foram removidos.
+
+# Roadmap (prompt-85)
+- [x] Exibir slides importados em largura total e preservar fundo, posições, imagens e textos editáveis.
+- [x] Permitir inserir, editar e excluir itens do checklist de publicação do administrador.
+- [x] Permitir revisar o módulo concluído com todas as respostas bloqueadas e sem recalcular a nota.
+- [x] Testar importação, checklist e revisão no navegador; registros temporários removidos e suíte completa aprovada.

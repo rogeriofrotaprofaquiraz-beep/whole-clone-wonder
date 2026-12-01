@@ -1,5 +1,7 @@
 import DOMPurify from "dompurify";
 import { useRef, useState } from "react";
+import type { ImportedSlideObject } from "@/lib/powerPointImport";
+import ImportedSlideCanvas from "./ImportedSlideCanvas";
 
 export type SlideHeader = { image?: string; show?: boolean; bg?: string; color?: string; align?: "left" | "center" | "right"; subtitle?: string; size?: number; font?: string; bold?: boolean; italic?: boolean; icons?: string[] };
 export type SlideObject = { id: string; src: string; x: number; y: number; w: number };
@@ -9,6 +11,7 @@ export type CanvasSlide = {
   title: string; emoji: string; lines: string[]; image?: string; header?: SlideHeader; objects?: SlideObject[];
   textColor?: string; bg?: string; text?: SlideTextStyle; imagePos?: ImagePos | null; imageCaption?: string; textWidth?: number;
   kind?: "conteudo" | "atividade"; activity?: import("@/lib/activities").Activity;
+  source?: "powerpoint"; importedBackground?: string; importedWidth?: number; importedHeight?: number; importedObjects?: ImportedSlideObject[];
 };
 
 export const FONTS = ["Amasis MT Pro Black", "Amasis MT", "Georgia", "Arial", "Calibri", "Verdana", "Times New Roman", "Trebuchet MS", "Comic Sans MS", "Courier New"];
@@ -66,6 +69,8 @@ export default function SlideCanvas({ slide, editable, onChange, selected, onSel
   const pos = slide.imagePos;
   const tall = ratio !== null && ratio < 1.2; // imagem vertical/quadrada
   const imgW = tall ? "34%" : "42%";
+
+  if (slide.source === "powerpoint") return <ImportedSlideCanvas slide={slide} editable={editable} onChange={onChange} />;
 
   return (
     <div className="space-y-1">
