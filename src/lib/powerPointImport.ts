@@ -55,7 +55,7 @@ function children(root: Element | undefined, localName: string): Element[] {
   return root ? Array.from(root.children).filter(el => el.localName === localName) : [];
 }
 
-function first(root: Element | undefined, localName: string): Element | undefined {
+function first(root: Document | Element | undefined, localName: string): Element | undefined {
   return root ? elements(root, localName)[0] : undefined;
 }
 

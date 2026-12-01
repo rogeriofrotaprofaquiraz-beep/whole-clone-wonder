@@ -9,8 +9,10 @@ export function checklistItems(settings: Record<string, string> | null | undefin
   } catch { return []; }
 }
 
-export function saveChecklistItems(settings: Record<string, string> | null | undefined, items: PublishChecklistItem[]) {
-  return { ...(settings || {}), [CHECKLIST_ITEMS_KEY]: JSON.stringify(items) };
+export function saveChecklistItems(settings: Record<string, string> | null | undefined, items: PublishChecklistItem[]): Record<string, string> {
+  const next: Record<string, string> = { ...(settings || {}) };
+  next[CHECKLIST_ITEMS_KEY] = JSON.stringify(items);
+  return next;
 }
 
 export function addChecklistItem(items: PublishChecklistItem[], label: string, id: string) {
