@@ -11,20 +11,8 @@ import type { Discipline } from "@/lib/questionImport";
 import { ActivityEditor } from "@/components/aula/ActivityBuilder";
 import { newQuestion, blanksOf, OPTION_TYPES, type Question } from "@/lib/activities";
 
-const toActivity = (b: BankQuestion, opts: string[]): Question => {
-  const saved = (b.extra as { question?: Question } | null)?.question;
-  if (saved) return saved;
-  const base = newQuestion("multipla");
-  const o = opts.filter(Boolean);
-  return { ...base, prompt: b.question, options: o.length ? o : base.options, correct: [Math.max(0, b.correct_index)] };
-};
-
-export type BankQuestion = {
-  id?: string; area: string; discipline: string | null; topic: string | null; subcategory: string | null;
-  difficulty: number; question: string; options: unknown; correct_index: number; answer_text: string | null;
-  school_level: string; games: string[]; hint: string | null; explanation: string | null; time_limit: number;
-  qtype?: string; extra?: unknown;
-};
+import { bankToActivity, type BankQuestion } from "@/lib/lessonQuestionBank";
+export type { BankQuestion } from "@/lib/lessonQuestionBank";
 
 const empty = (d?: Discipline): BankQuestion => ({
   area: d?.area ?? "geral", discipline: d?.key ?? null, topic: null, subcategory: null, difficulty: 2,
@@ -36,7 +24,7 @@ const sel = "border border-input rounded-md px-2 h-9 text-sm bg-background w-ful
 
 export function QuestionEditorDialog({ open, onOpenChange, value, disciplines, userId, onSaved }: {
   open: boolean; onOpenChange: (v: boolean) => void; value: BankQuestion | null;
-  disciplines: Discipline[]; userId: string; onSaved: () => void;
+  disciplines: Discipline[]; userId: string; onSaved: (question: BankQuestion) => void;
 }) {
   const [q, setQ] = useState<BankQuestion>(empty());
   const [aq, setAq] = useState<Question>(newQuestion("multipla"));
@@ -46,7 +34,7 @@ export function QuestionEditorDialog({ open, onOpenChange, value, disciplines, u
     const opts = Array.isArray(base.options) ? (base.options as string[]).map(String) : [];
     while (opts.length < 4) opts.push("");
     setQ({ ...base, options: opts, answer_text: base.answer_text || opts[base.correct_index] || "" });
-    setAq(toActivity(base, opts));
+    setAq(bankToActivity(base));
   }, [open, value, disciplines]);
 
   const opts = q.options as string[];
@@ -57,10 +45,10 @@ export function QuestionEditorDialog({ open, onOpenChange, value, disciplines, u
     const text = (aq.prompt || "").trim();
     if (!text) return toast.error("Escreva a pergunta");
     const isOpt = OPTION_TYPES.includes(aq.type) && aq.options;
-    const derived = isOpt ? aq.options![(aq.correct || [0])[0] ?? 0]
+    const derived = isOpt ? aq.options?.[(aq.correct || [0])[0] ?? 0]
       : aq.answer ?? blanksOf(aq.text)[0] ?? aq.pairs?.[0]?.b ?? aq.items?.join(" → ");
     const answer = (derived || q.answer_text || "").trim() || "—";
-    let options = (isOpt ? aq.options! : opts).map((o) => o.trim()).filter(Boolean);
+    let options = (isOpt ? (aq.options || []) : opts).map((o) => o.trim()).filter(Boolean);
     let idx = options.findIndex((o) => o.toLowerCase() === answer.toLowerCase());
     if (idx < 0) { options = [answer, ...options].slice(0, 4); idx = 0; }
     const d = disciplines.find((x) => x.key === q.discipline);
@@ -70,11 +58,11 @@ export function QuestionEditorDialog({ open, onOpenChange, value, disciplines, u
       correct_index: idx, answer_text: answer, school_level: q.school_level, school_levels: [q.school_level],
       games: q.games, hint: q.hint || null, explanation: q.explanation || null, time_limit: q.time_limit || 30,
     };
-    const { error } = q.id
-      ? await supabase.from("chem_questions").update(row).eq("id", q.id)
-      : await supabase.from("chem_questions").insert({ ...row, created_by: userId });
-    if (error) return toast.error(error.message);
-    toast.success("Questão salva"); onOpenChange(false); onSaved();
+    const { data, error } = q.id
+      ? await supabase.from("chem_questions").update(row).eq("id", q.id).select().single()
+      : await supabase.from("chem_questions").insert({ ...row, created_by: userId }).select().single();
+    if (error || !data) return toast.error(error?.message || "Não foi possível salvar a questão");
+    toast.success("Questão salva"); onOpenChange(false); onSaved(data as unknown as BankQuestion);
   };
 
   const auto = autoGames({ ...q, options: opts.filter(Boolean).length ? opts : [q.answer_text ?? ""] });

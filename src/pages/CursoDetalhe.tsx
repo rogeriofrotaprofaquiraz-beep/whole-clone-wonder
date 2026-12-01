@@ -50,7 +50,7 @@ function slugify(s: string) {
 }
 
 /** Renderiza conteúdo em markdown-lite agrupando seções e transformando bullets em links. */
-function LessonContent({ text, backTo, lessonTitle }: { text: string; backTo: string; lessonTitle?: string }) {
+function LessonContent({ text, backTo, lessonTitle, courseId }: { text: string; backTo: string; lessonTitle?: string; courseId?: string }) {
   // Agrupa por seções ## ; ignora H1 (duplica o título da aula) e junta bullets.
   type Section = { heading?: string; bullets: string[]; paragraphs: string[] };
   const sections: Section[] = [];
@@ -126,7 +126,7 @@ function LessonContent({ text, backTo, lessonTitle }: { text: string; backTo: st
             <ul className="grid sm:grid-cols-2 gap-1.5">
               {s.bullets.map((topic, k) => {
                 const lessonParam = lessonTitle ? `&lesson=${encodeURIComponent(lessonTitle)}` : "";
-                const url = `/topico/${slugify(topic)}?t=${encodeURIComponent(topic)}${lessonParam}&back=${encodeURIComponent(backTo)}`;
+                const url = `/topico/${slugify(topic)}?t=${encodeURIComponent(topic)}${lessonParam}${courseId ? `&course=${encodeURIComponent(courseId)}` : ""}&back=${encodeURIComponent(backTo)}`;
                 const prevSlug = k > 0 ? slugify(s.bullets[k - 1]) : "";
                 const prevScore = k > 0 ? getDeckScore(prevSlug) : null;
                 const unlocked = adminFree || isTopicUnlocked(k, prevScore);
@@ -395,7 +395,7 @@ export default function CursoDetalhe() {
                         <div className="text-[11px] font-semibold text-[#4C1D95] uppercase tracking-wide mb-2">
                           Ementa desta aula
                         </div>
-                        <LessonContent text={l.content} backTo={`/cursos/${id}`} lessonTitle={l.title} />
+                        <LessonContent courseId={course.id} text={l.content} backTo={`/cursos/${id}`} lessonTitle={l.title} />
                       </div>
                     )}
                   </li>
@@ -440,7 +440,7 @@ export default function CursoDetalhe() {
                   </div>
                 )}
                 <div className="prose prose-sm max-w-none text-slate-700">
-                  {active.content && <LessonContent text={active.content} backTo={`/cursos/${id}`} lessonTitle={active.title} />}
+                  {active.content && <LessonContent courseId={course.id} text={active.content} backTo={`/cursos/${id}`} lessonTitle={active.title} />}
                 </div>
                 <div className="mt-6 flex items-center gap-3">
                   <Button
@@ -499,7 +499,7 @@ export default function CursoDetalhe() {
                 <h3 className="font-bold text-base mb-2">{l.title}</h3>
                 {l.content && (
                   <div className="prose prose-sm max-w-none text-slate-700">
-                    <LessonContent text={l.content} backTo={`/cursos/${id}`} lessonTitle={l.title} />
+                    <LessonContent courseId={course.id} text={l.content} backTo={`/cursos/${id}`} lessonTitle={l.title} />
                   </div>
                 )}
                 <div className="mt-2">

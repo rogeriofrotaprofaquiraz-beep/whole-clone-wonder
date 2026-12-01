@@ -2324,12 +2324,12 @@ export default function TopicoDetalhe() {
           {(override as any)?.progress_reset_at && <span className="self-center text-xs text-white/70">Último reinício: {new Date((override as any).progress_reset_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</span>}</div>
         )}
         {isAdmin && !deckEditing && !adminPreview && !showFullPage && (
-          <SlideDeckEditor key={override?.slide_deck ? "saved" : "auto"} slug={slug!} title={title} lesson={lesson} initial={deckSlides} focusTitle={focusTitle}
+          <SlideDeckEditor key={override?.slide_deck ? "saved" : "auto"} slug={slug!} title={title} lesson={lesson} courseId={params.get("course") || undefined} initial={deckSlides} focusTitle={focusTitle}
             onClose={() => setShowFullPage(false)}
             onSaved={(sl) => { setOverride((o) => ({ ...(o || {}), slide_deck: sl })); }} />
         )}
         {isAdmin && deckEditing && (
-          <SlideDeckEditor slug={slug!} title={title} lesson={lesson} initial={deckSlides}
+          <SlideDeckEditor slug={slug!} title={title} lesson={lesson} courseId={params.get("course") || undefined} initial={deckSlides}
             onClose={() => setDeckEditing(false)}
             onSaved={(sl) => { setOverride((o) => ({ ...(o || {}), slide_deck: sl })); setDeckEditing(false); }} />
         )}

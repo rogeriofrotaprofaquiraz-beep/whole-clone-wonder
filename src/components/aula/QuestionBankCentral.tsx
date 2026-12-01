@@ -50,7 +50,7 @@ export function QuestionBankCentral({ userId, revision = 0, onChanged }: { userI
       const all: Row[] = [];
       for (let from = 0; ; from += 1000) {
         const { data, error } = await supabase.from("chem_questions")
-          .select("id,area,discipline,topic,subcategory,difficulty,question,options,correct_index,answer_text,school_level,games,hint,explanation,time_limit")
+          .select("id,area,discipline,topic,subcategory,difficulty,question,options,correct_index,answer_text,school_level,games,hint,explanation,time_limit,qtype,extra,lesson,image_url")
           .order("created_at", { ascending: false }).range(from, from + 999);
         if (error) break;
         all.push(...((data as unknown as Row[]) ?? []));

@@ -1,8 +1,9 @@
+import { deckRevision } from "@/lib/lessonQuestionBank";
 import { flattenTree } from "./subtopicTree";
 import SlideCanvas, { type CanvasSlide } from "./SlideCanvas";
 import { groupSlides } from "@/lib/slideGroups";
 import { deckPercent, saveDeckScore, logDeckScore, PASS_PERCENT } from "@/lib/deckScore";
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect, useRef } from "react";
 import { ActivityPlayer } from "./ActivityBuilder";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight, Lock, Star, Trophy } from "lucide-react";
@@ -40,15 +41,23 @@ export function buildSlides(c: any, subtopics: any[] = [], heroImg?: string): Sl
 
 export default function TopicSlideDeck({ slug, slides, onFinish }: { slug: string; slides: Slide[]; onFinish: () => void }) {
   const storeKey = `deck-progress:${slug}`;
+  const revision = deckRevision(slides);
   const [i, setI] = useState(0);
   const [done, setDone] = useState<Record<number, number>>(() => {
-    try { return JSON.parse(localStorage.getItem(storeKey) || "{}"); } catch { return {}; }
+    try { return localStorage.getItem(`${storeKey}:revision`) === revision ? JSON.parse(localStorage.getItem(storeKey) || "{}") : {}; } catch { return {}; }
   });
   const [seconds, setSeconds] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
 
-  useEffect(() => { localStorage.setItem(storeKey, JSON.stringify(done)); }, [done, storeKey]);
+  const previousDeck = useRef(`${storeKey}:${revision}`);
+  useEffect(() => {
+    const current = `${storeKey}:${revision}`;
+    if (previousDeck.current === current) return;
+    previousDeck.current = current;
+    setDone({}); setI(0);
+  }, [revision, storeKey]);
+  useEffect(() => { localStorage.setItem(storeKey, JSON.stringify(done)); localStorage.setItem(`${storeKey}:revision`, revision); }, [done, storeKey, revision]);
   useEffect(() => { setSeconds(0); setPicked(null); setTries(0); }, [i]);
   useEffect(() => {
     const t = setInterval(() => setSeconds((x) => x + 1), 1000);
@@ -64,7 +73,8 @@ export default function TopicSlideDeck({ slug, slides, onFinish }: { slug: strin
     const sentences = sl.lines.join(" ").split(/(?<=[.!?;])\s+/).map((x) => x.trim()).filter((x) => x.length > 25 && pickWord(x));
     if (!sentences.length) return null;
     const correct = sentences[Math.floor(Math.random() * sentences.length)];
-    const key = pickWord(correct)!;
+    const key = pickWord(correct);
+    if (!key) return null;
     const pool = Array.from(new Set(allWords.filter((w) => w.toLowerCase() !== key.toLowerCase() && !correct.toLowerCase().includes(w.toLowerCase()))));
     const wrong: string[] = [];
     while (wrong.length < 2 && pool.length) {
@@ -122,7 +132,7 @@ export default function TopicSlideDeck({ slug, slides, onFinish }: { slug: strin
       </div>
 
       <div className="p-6 md:p-10 min-h-[360px] text-slate-900">
-        {isAct ? <><div className="text-3xl mb-1">{sl.emoji}</div><h2 className="text-2xl font-black mb-4">{sl.title}</h2>
+        {isAct ? <>{sl.header?.image && sl.header.show !== false && <img src={sl.header.image} alt="Cabeçalho do módulo" className="w-full aspect-[16/3] object-cover mb-4"/>}<div className="text-3xl mb-1">{sl.emoji}</div><h2 className="text-2xl font-black mb-4">{sl.title}</h2>
           {solved ? <p className="text-emerald-700 font-bold">✅ Atividade feita — +{done[i]} ⭐</p> : <ActivityPlayer key={i} activity={sl.activity || { questions: [] }} onDone={st => setDone(d => ({ ...d, [i]: st }))} />}</> :
         (sl.header || sl.objects?.length || sl.bg || sl.text || sl.imagePos) ? <div className="mb-4"><SlideCanvas slide={sl} /></div> : <>
         <div className="text-4xl mb-2">{sl.emoji}</div>

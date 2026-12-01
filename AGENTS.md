@@ -12,3 +12,5 @@
 - Render profile and gallery portraits through HeroPortrait so uploaded videos play as videos instead of broken images, while selected generated images retain priority.
 - Share elemental hero art direction between player-avatar and administrator generation through a function-local shared prompt helper so both preserve chemical identity and user appearance consistently.
 - Use the shared subtopicTree utility for nested course subtopics (children at any depth); editor, student view and slides all read the same tree so numbering stays consistent.
+
+- Keep lesson slides and bank question snapshots in one ordered slide_deck; carry course discipline context into the picker and retain source IDs so bank edits do not silently change published lessons.
