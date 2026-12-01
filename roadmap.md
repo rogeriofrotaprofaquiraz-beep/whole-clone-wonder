@@ -47,7 +47,7 @@
 - [x] Testar respostas, persistência e edição autenticada da tela final; 134 testes passaram e os registros temporários foram removidos.
 
 # Roadmap (prompt-84)
-- [ ] Importar apresentações PPTX com textos editáveis e imagens na sequência da aula.
-- [ ] Sincronizar índice superior e coluna do editor; permitir excluir qualquer slide pela lista.
-- [ ] Garantir 70% no módulo anterior inclusive ao abrir um link direto.
-- [ ] Testar importação, exclusão, sincronização e liberação por aproveitamento.
+- [x] Importar apresentações PPTX com textos editáveis e imagens na sequência da aula.
+- [x] Sincronizar índice superior e coluna do editor; permitir excluir qualquer slide pela lista.
+- [x] Garantir 70% no módulo anterior inclusive ao abrir um link direto.
+- [x] Testar importação, exclusão, sincronização e liberação por aproveitamento; 137 testes passaram e os registros temporários foram removidos.
