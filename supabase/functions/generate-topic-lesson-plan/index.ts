@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { readGatewayResponse } from "../_shared/gatewayResponse.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -130,7 +131,7 @@ Retorne JSON EXATO com TODOS os campos (strings em português):
 
     let parsed: any = {};
     try {
-      const aiData = await aiResp.json();
+      const aiData = await readGatewayResponse(aiResp);
       parsed = JSON.parse(aiData.choices?.[0]?.message?.content ?? "{}");
     } catch {
       const fb = buildFallback({ title, lesson, course, stage, duration, context, bimestre, ui });

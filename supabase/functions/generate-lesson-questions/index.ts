@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { readGatewayResponse } from "../_shared/gatewayResponse.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -58,7 +59,7 @@ Retorne JSON:
       if (aiResp.status === 402) return json({ error: "Créditos de IA esgotados" }, 402);
       return json({ error: "AI error: " + text }, 500);
     }
-    const aiData = await aiResp.json();
+    const aiData = await readGatewayResponse(aiResp);
     const content = aiData.choices?.[0]?.message?.content ?? "{}";
     let parsed: any;
     try { parsed = JSON.parse(content); } catch { return json({ error: "Resposta da IA não é JSON" }, 500); }

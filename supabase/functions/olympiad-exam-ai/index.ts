@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { readGatewayResponse } from "../_shared/gatewayResponse.ts";
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -47,7 +48,7 @@ Deno.serve(async (req) => {
       if (ai.status === 402) return json({ error: "Créditos de IA esgotados" }, 402);
       return json({ error: "Erro da IA: " + (await ai.text()).slice(0, 300) }, 500);
     }
-    const data = await ai.json();
+    const data = await readGatewayResponse(ai);
     let parsed: any = {};
     try { parsed = JSON.parse(data.choices?.[0]?.message?.content ?? "{}"); } catch { return json({ error: "Resposta inválida da IA" }, 500); }
     const questions = (parsed.questions ?? []).map((q: any) => ({

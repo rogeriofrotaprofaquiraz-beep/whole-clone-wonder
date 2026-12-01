@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { elementHeroStyle } from "../_shared/elementHeroStyle.ts";
+import { readGatewayResponse } from "../_shared/gatewayResponse.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -159,7 +160,7 @@ Deno.serve(async (req) => {
           if (aiResp.status === 429) return { fallback: true, reason: "Limite de IA atingido" };
           return { fallback: true, reason: "Falha IA: " + text.slice(0, 100) };
         }
-        const aiData = await aiResp.json();
+        const aiData = await readGatewayResponse(aiResp);
         const imageUrl: string | undefined = aiData.choices?.[0]?.message?.images?.[0]?.image_url?.url;
         if (!imageUrl) return { fallback: true, reason: "IA não retornou imagem" };
         const match = imageUrl.match(/^data:(image\/\w+);base64,(.+)$/);

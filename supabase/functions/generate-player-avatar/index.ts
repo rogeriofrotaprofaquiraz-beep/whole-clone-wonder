@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { elementHeroStyle } from "../_shared/elementHeroStyle.ts";
+import { parseGatewayPayload } from "../_shared/gatewayResponse.ts";
 
 /**
  * Avatar ULTRARREALISTA.
@@ -306,7 +307,7 @@ Deno.serve(async (req) => {
 
     const readImage = (raw: string) => {
       let data: any = null;
-      try { data = raw ? JSON.parse(raw) : null; } catch { /* */ }
+      try { data = raw ? parseGatewayPayload(raw) : null; } catch { /* */ }
       const b64 = data?.data?.[0]?.b64_json;
       return { data, b64: typeof b64 === "string" && b64.length > 0 ? b64 : null };
     };

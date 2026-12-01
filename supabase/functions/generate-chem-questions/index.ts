@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { readGatewayResponse } from "../_shared/gatewayResponse.ts";
 
 const AREA_LABELS: Record<string, string> = {
   organica: "Química Orgânica (hidrocarbonetos, funções orgânicas, isomeria, nomenclatura IUPAC, reações orgânicas)",
@@ -67,7 +68,7 @@ Retorne JSON:
       if (aiResp.status === 402) return json({ error: "Os créditos de IA do espaço de trabalho acabaram. Adicione créditos em Configurações → Planos e créditos." }, 402);
       return json({ error: "AI error: " + text }, 500);
     }
-    const aiData = await aiResp.json();
+    const aiData = await readGatewayResponse(aiResp);
     const aiText = aiData.choices?.[0]?.message?.content ?? "{}";
     let parsed: any;
     try { parsed = JSON.parse(aiText); } catch { return json({ error: "Resposta da IA não é JSON" }, 500); }
