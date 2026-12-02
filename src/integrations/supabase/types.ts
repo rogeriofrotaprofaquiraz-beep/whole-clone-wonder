@@ -964,6 +964,31 @@ export type Database = {
           },
         ]
       }
+      detective_cases: {
+        Row: {
+          content: NonNullable<Json>
+          created_at: string
+          created_by: string
+          id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          content: NonNullable<Json>
+          created_at?: string
+          created_by?: string
+          id?: string
+          updated_at?: string
+        }
+        Update: {
+          content?: NonNullable<Json>
+          created_at?: string
+          created_by?: string
+          id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       economy_settings: {
         Row: {
           action_key: string

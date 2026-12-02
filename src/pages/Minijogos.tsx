@@ -11,10 +11,11 @@ import {
   QUESTION_COUNTS, coinsFor, MOLECULES, HUNT_ELEMENTS, PLANET, ESCAPE, CELLS, cellVoltage, rounds, norm, shuffle,
 } from "@/lib/miniGames";
 import {
-  stopLetters, HANG_WORDS, WHO_ITEMS, TIMELINES, pickTimeline, DETECTIVE_CASES, KID_PICTURES, KID_MOLECULES,
+  stopLetters, HANG_WORDS, WHO_ITEMS, TIMELINES, pickTimeline, DETECTIVE_CASES, KID_PICTURES, KID_MOLECULES, type DetectiveCase,
 } from "@/lib/classroomGames";
 import { StopRound, BalloonHangman, WhoAmI, TimelineOrder } from "@/components/minijogos/ClassGames";
 import Detective from "@/components/minijogos/Detective";
+import DetectiveCases from "@/components/minijogos/DetectiveCases";
 import { KidMemory, KidInitial, KidCount, KidRead } from "@/components/minijogos/KidsKit";
 import ClassroomTools from "@/components/minijogos/ClassroomTools";
 
@@ -66,6 +67,7 @@ export default function Minijogos() {
   const info = ALL_GAMES.find((g) => g.key === params.get("jogo"));
   const game = info?.key ?? null;
   const [count, setCount] = useState<number | null>(null);
+  const [detectiveCases, setDetectiveCases] = useState<DetectiveCase[]>(DETECTIVE_CASES);
   const setGame = (key: GameKey | null) => setParams((p) => { const n = new URLSearchParams(p); key ? n.set("jogo", key) : n.delete("jogo"); return n; });
 
   return (
@@ -90,16 +92,17 @@ export default function Minijogos() {
           </>
         )}
         {info?.tool && <ClassroomTools />}
+        {game === "detetive" && !count && <DetectiveCases onChange={setDetectiveCases} />}
         {game && !info?.tool && !count && (
           <Card className="p-6 space-y-4 text-center">
             <h2 className="text-xl font-bold text-foreground">{info?.emoji} {info?.title}</h2>
             <p className="text-muted-foreground">Quantas perguntas?</p>
             <div className="flex justify-center gap-3">
-              {QUESTION_COUNTS.map((n) => <Button key={n} size="lg" onClick={() => setCount(n)}>{n}</Button>)}
+              {QUESTION_COUNTS.map((n) => <Button key={n} size="lg" disabled={game === "detetive" && detectiveCases.length === 0} onClick={() => setCount(n)}>{n}</Button>)}
             </div>
           </Card>
         )}
-        {game && count && <Runner key={game + count} game={game} count={count} onExit={() => setCount(null)} />}
+        {game && count && <Runner key={game + count} game={game} count={count} detectiveCases={detectiveCases} onExit={() => setCount(null)} />}
       </div>
     </div>
   );
@@ -109,7 +112,7 @@ type Q = { prompt: string; render: (answer: (ok: boolean, why?: string) => void)
 
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 
-function buildQuestions(game: GameKey, n: number): Q[] {
+function buildQuestions(game: GameKey, n: number, detectiveCases: DetectiveCase[]): Q[] {
   if (game === "stop") {
     return rounds(stopLetters(), n).map((l) => ({ prompt: `Letra ${l}: complete as categorias`, render: (ans) => <StopRound letter={l} onDone={ans} /> }));
   }
@@ -126,7 +129,7 @@ function buildQuestions(game: GameKey, n: number): Q[] {
     });
   }
   if (game === "detetive") {
-    return rounds(DETECTIVE_CASES, n).map((c) => ({ prompt: `🕵️ Caso: ${c.title}`, render: (ans) => <Detective data={c} onDone={ans} /> }));
+    return rounds(detectiveCases, n).map((c) => ({ prompt: `🕵️ Caso: ${c.title}`, render: (ans) => <Detective data={c} onDone={ans} /> }));
   }
   if (game === "kids") {
     return Array.from({ length: n }, (_, i) => {
@@ -199,8 +202,8 @@ function buildQuestions(game: GameKey, n: number): Q[] {
   });
 }
 
-function Runner({ game, count, onExit }: { game: GameKey; count: number; onExit: () => void }) {
-  const qs = useMemo(() => buildQuestions(game, count), [game, count]);
+function Runner({ game, count, detectiveCases, onExit }: { game: GameKey; count: number; detectiveCases: DetectiveCase[]; onExit: () => void }) {
+  const qs = useMemo(() => buildQuestions(game, count, detectiveCases), [game, count, detectiveCases]);
   const [i, setI] = useState(0);
   const [right, setRight] = useState(0);
   const [wrong, setWrong] = useState(0);

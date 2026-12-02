@@ -91,4 +91,4 @@
 # Roadmap (prompt-92)
 - [x] Adaptar à Química e incluir em Jogos e Competições: Stop/Adedonha, Força dos Balões, Quem Sou Eu?, Linha do Tempo, Detetive da Turma, Placar da Turma (cronômetro, dado, moeda, semáforo de barulho) e Kit Química Kids (memória, letra inicial, contagem, leitura com voz).
 - [x] Testar as regras de cada jogo (17 testes) e conferir no navegador.
-- [ ] Detetive: professor criar os próprios casos — aguarda confirmação do professor.
+- [x] Detetive: professor cria, edita e exclui casos próprios com suspeitos, pistas e desafios, salvos junto aos quatro prontos; 27 testes passaram e criação, reabertura, edição, jogo e exclusão conferidos com conta autenticada.
