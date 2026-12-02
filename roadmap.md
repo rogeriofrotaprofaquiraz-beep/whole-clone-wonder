@@ -83,3 +83,7 @@
 - [x] Incluir, editar e excluir disciplinas (cursos) e módulos em Material dos Cursos.
 - [x] Unificar as disciplinas de Material dos Cursos e do Painel do Professor numa única lista sincronizada.
 - [x] Confirmado: cada disciplina do banco sem curso ganhou um curso oculto.
+
+# Roadmap (prompt-91)
+- [x] Exibir a imagem completa do cabeçalho dos slides, sem corte, no editor, na prévia e na aula do aluno.
+- [x] Conferido no navegador: imagem de 1302×303 exibida a 984×228,98, mantendo a proporção 4,297 no editor e na prévia; dados temporários removidos.

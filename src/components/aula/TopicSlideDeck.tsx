@@ -136,7 +136,7 @@ export default function TopicSlideDeck({ slug, slides, onFinish, reviewMode = fa
       </div>
 
       <div className="p-6 md:p-10 min-h-[360px] text-slate-900">
-        {isAct ? <>{sl.header?.image && sl.header.show !== false && <img src={sl.header.image} alt="Cabeçalho do módulo" className="w-full aspect-[16/3] object-cover mb-4"/>}<div className="text-3xl mb-1">{sl.emoji}</div><h2 className="text-2xl font-black mb-4">{sl.title}</h2>
+        {isAct ? <>{sl.header?.image && sl.header.show !== false && <img src={sl.header.image} alt="Cabeçalho do módulo" className="block w-full h-auto object-contain mb-4"/>}<div className="text-3xl mb-1">{sl.emoji}</div><h2 className="text-2xl font-black mb-4">{sl.title}</h2>
           {solved && !reviewMode ? <p className="text-emerald-700 font-bold">✅ Atividade feita — +{done[i]} ⭐</p> : <ActivityPlayer key={i} reviewMode={reviewMode} progressKey={`${storeKey}:attempts:${revision}:${i}`} activity={sl.activity || { questions: [] }} onDone={st => { if (!reviewMode) setDone(d => ({ ...d, [i]: st })); }} />}</> :
         (sl.source === "powerpoint" || sl.importedObjects?.length || sl.header || sl.objects?.length || sl.bg || sl.text || sl.imagePos) ? <div className="mb-4"><SlideCanvas slide={sl} /></div> : <>
         <div className="text-4xl mb-2">{sl.emoji}</div>
