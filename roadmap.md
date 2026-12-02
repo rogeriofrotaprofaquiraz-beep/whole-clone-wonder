@@ -82,4 +82,4 @@
 # Roadmap (prompt-90)
 - [x] Incluir, editar e excluir disciplinas (cursos) e módulos em Material dos Cursos.
 - [x] Unificar as disciplinas de Material dos Cursos e do Painel do Professor numa única lista sincronizada.
-- [ ] Aguardando resposta: manter ou não os cursos ocultos criados para disciplinas do banco que não tinham curso.
+- [x] Confirmado: cada disciplina do banco sem curso ganhou um curso oculto.
