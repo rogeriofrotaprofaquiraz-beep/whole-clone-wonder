@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LogIn, UserPlus, LogOut, Chrome } from 'lucide-react';
 import { toast } from "sonner";
 import { ensureUserAccess } from "@/lib/ensureUserAccess";
+import { rememberSchoolInvite, schoolInviteUrl } from "@/lib/schoolInvite";
 
 export const AuthSystem = ({ onAuthSuccess }: { onAuthSuccess: () => void }) => {
   const [isLogin, setIsLogin] = useState(true);
@@ -30,12 +31,13 @@ export const AuthSystem = ({ onAuthSuccess }: { onAuthSuccess: () => void }) => 
           email, 
           password,
           options: {
+            emailRedirectTo: rememberSchoolInvite() ? schoolInviteUrl(window.location.origin, rememberSchoolInvite()) : window.location.origin,
             data: { username }
           }
         });
         if (error) throw error;
 
-        if (data.user) {
+        if (data.user && data.session) {
           await ensureUserAccess(data.user);
           await supabase.from('activity_logs').insert({
             user_id: data.user.id,

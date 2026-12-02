@@ -2510,6 +2510,10 @@ export type Database = {
       }
     }
     Functions: {
+      add_school_students: {
+        Args: { _class: string; _emails: string[] }
+        Returns: number
+      }
       answer_game_question: {
         Args: { _answer: string; _question: string }
         Returns: Json
@@ -2737,6 +2741,7 @@ export type Database = {
         Args: { _question: string; _team: string }
         Returns: boolean
       }
+      school_class_visible: { Args: { _class: string }; Returns: boolean }
       set_course_question_disciplines: {
         Args: { _course: string; _disciplines: string[] }
         Returns: undefined
@@ -2759,6 +2764,16 @@ export type Database = {
             Args: { _answers: Json; _course_id: string; _indices?: Json }
             Returns: Json
           }
+      submit_school_registration: {
+        Args: {
+          _birth: string
+          _class?: string
+          _code?: string
+          _guardian: string
+          _name: string
+        }
+        Returns: undefined
+      }
       validate_certificate: {
         Args: { _code: string }
         Returns: {

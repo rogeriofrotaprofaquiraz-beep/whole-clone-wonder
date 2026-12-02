@@ -19,7 +19,7 @@ export async function ensureUserAccess(user: AccessUser): Promise<AppRole> {
   const { data: accessRoles, error: accessError } = await supabase.rpc("ensure_current_user_access");
   if (!accessError && accessRoles?.length) {
     if (accessRoles.some((r) => r.role === "admin")) return "admin";
-    if (accessRoles.some((r) => r.role === "moderator")) return "teacher";
+    if (accessRoles.some((r) => ["teacher", "moderator", "coordinator", "director"].includes(r.role))) return "teacher";
     return "user";
   }
 
@@ -40,6 +40,6 @@ export async function ensureUserAccess(user: AccessUser): Promise<AppRole> {
     .eq("user_id", user.id);
 
   if (roles?.some((r) => r.role === "admin")) return "admin";
-  if (roles?.some((r) => r.role === "moderator")) return "teacher";
+  if (roles?.some((r) => ["teacher", "moderator", "coordinator", "director"].includes(r.role))) return "teacher";
   return "user";
 }

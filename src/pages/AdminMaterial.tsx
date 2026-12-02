@@ -23,6 +23,7 @@ import { areaMeta } from "@/lib/aula";
 import { parseBulkQuestions } from "@/lib/parseBulkQuestions";
 import TopicFieldsDialog from "@/components/aula/TopicFieldsDialog";
 import SubtopicsDialog from "@/components/aula/SubtopicsDialog";
+import { CourseQuestionBank } from "@/components/game/CourseQuestionBank";
 
 type Course = {
   id: string; title: string; description: string | null;
@@ -583,6 +584,7 @@ export default function AdminMaterial() {
                   </div>
                   <AccordionContent className="p-4">
                     {c.description && <p className="text-sm text-slate-600 mb-3">{c.description}</p>}
+                    <div className="mb-4"><CourseQuestionBank courseId={c.id} /></div>
 
                     <div className="flex flex-wrap gap-2 mb-3">
                       <Button size="sm" onClick={() => addLesson(c.id)} className="bg-[#059669] hover:bg-[#047857]">

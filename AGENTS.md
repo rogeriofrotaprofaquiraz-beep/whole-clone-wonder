@@ -18,3 +18,6 @@
 
 - Keep module completion and read-only review in the slide player, independent of legacy final-screen settings, so removing the legacy view never deletes slides or answers.
 - Derive subtopic checklist rows from the shared tree and persist completion by node ID in presentation settings, so reordering and renaming preserve checks without copying the structure.
+- Submit school registration and class membership atomically through submit_school_registration; retain invitation codes across sign-in so QR invitations survive account creation.
+- Use school_class_visible for class reads to avoid recursive class/member policies while retaining the existing visibility rules.
+- Reuse CourseQuestionBank in course material and performance management so both edit the same course_question_disciplines links.

@@ -3,6 +3,7 @@ import { usePermission } from "@/lib/permissions";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { ensureUserAccess } from "@/lib/ensureUserAccess";
+import { rememberSchoolInvite, clearSchoolInvite, schoolInviteUrl } from "@/lib/schoolInvite";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -46,19 +47,20 @@ export default function Escola() {
   }>(null);
 
 
-  const buildJoinUrl = (code: string) => `${window.location.origin}/escola?join=${code}`;
+  const buildJoinUrl = (code: string) => schoolInviteUrl(window.location.origin, code);
 
   useEffect(() => {
+    const pendingInvite = rememberSchoolInvite();
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (!session?.user) { navigate("/"); return; }
       const r = await ensureUserAccess(session.user);
       setRole(r);
       await refresh();
-      const j = params.get("join");
+      const j = params.get("join") || pendingInvite;
       if (j) {
         const { error } = await supabase.rpc("join_class_by_code", { _code: j });
         if (error) toast.error(error.message);
-        else toast.success("Solicitação enviada! Aguarde aprovação do professor.");
+        else { clearSchoolInvite(); toast.success("Solicitação enviada! Aguarde aprovação do professor."); await refresh(); }
         navigate("/escola", { replace: true });
       }
     });
@@ -70,6 +72,7 @@ export default function Escola() {
       supabase.from("schools").select("*").order("created_at", { ascending: false }),
       supabase.from("classes").select("*").order("grade_year"),
     ]);
+    if (s.error || c.error) toast.error(s.error?.message || c.error?.message || "Não foi possível carregar a escola");
     setSchools(s.data ?? []);
     setClasses(c.data ?? []);
   };
@@ -89,7 +92,7 @@ export default function Escola() {
     setMembers((m.data ?? []).map((x: any) => ({ ...x, username: profileMap[x.user_id] ?? x.user_id.slice(0, 8) })));
     setTeams(t.data ?? []);
     if ((t.data ?? []).length) {
-      const teamIds = t.data!.map((x: any) => x.id);
+      const teamIds = (t.data ?? []).map((x: any) => x.id);
       const { data: tm } = await supabase.from("class_team_members").select("*").in("team_id", teamIds);
       const map: Record<string, string[]> = {};
       tm?.forEach((row: any) => { (map[row.team_id] ||= []).push(row.user_id); });
@@ -101,10 +104,12 @@ export default function Escola() {
     if (!perm.create) return toast.error("Seu perfil não tem permissão para adicionar");
     if (!newSchool.name.trim()) return toast.error("Informe o nome da escola");
     const { data: { session } } = await supabase.auth.getSession();
-    const { error } = await supabase.from("schools").insert({ name: newSchool.name.trim(), city: newSchool.city.trim() || null, owner_id: session!.user.id });
+    if (!session?.user) return toast.error("Entre na sua conta para criar uma escola");
+    const { data, error } = await supabase.from("schools").insert({ name: newSchool.name.trim(), city: newSchool.city.trim() || null, owner_id: session.user.id }).select().single();
     if (error) return toast.error(error.message);
     toast.success("Escola criada");
     setNewSchool({ name: "", city: "" });
+    if (data) setNewClass(prev => ({ ...prev, school_id: data.id }));
     refresh();
   };
 
@@ -122,14 +127,10 @@ export default function Escola() {
     if (!activeClass) return;
     const emails = emailsRaw.split(/[\s,;]+/).map(e => e.trim()).filter(Boolean);
     if (!emails.length) return;
-    const { data, error } = await supabase.rpc("lookup_user_ids_by_emails", { _emails: emails });
+    const { data, error } = await supabase.rpc("add_school_students", { _class: activeClass.id, _emails: emails });
     if (error) return toast.error(error.message);
-    const found = (data ?? []) as { email: string; user_id: string }[];
-    if (!found.length) return toast.error("Nenhum e-mail encontrado");
-    const rows = found.map(f => ({ class_id: activeClass.id, user_id: f.user_id, role: "student" }));
-    const { error: insErr } = await supabase.from("class_members").upsert(rows, { onConflict: "class_id,user_id" });
-    if (insErr) return toast.error(insErr.message);
-    toast.success(`${found.length} aluno(s) adicionados`);
+    if (!data) return toast.error("Nenhum aluno novo encontrado. Use o convite por QR code para quem ainda não tem conta.");
+    toast.success(`${data} aluno(s) adicionados`);
     setEmailsRaw("");
     loadClassDetails(activeClass);
   };
@@ -194,7 +195,7 @@ export default function Escola() {
     }
     const { data: { session } } = await supabase.auth.getSession();
     await supabase.from("access_code_sends").insert({
-      user_id: editStudent.user_id, sent_by: session!.user.id,
+      user_id: editStudent.user_id, sent_by: session?.user.id ?? "",
       channel, recipient, access_code: code,
     });
     await loadSendLog(editStudent.user_id);
@@ -315,7 +316,7 @@ export default function Escola() {
               <CardContent className="space-y-2">
                 <Input placeholder="Nome da escola" value={newSchool.name} onChange={e => setNewSchool({ ...newSchool, name: e.target.value })} className="bg-white border-slate-300 text-slate-900 font-bold placeholder:text-slate-500"/>
                 <Input placeholder="Cidade" value={newSchool.city} onChange={e => setNewSchool({ ...newSchool, city: e.target.value })} className="bg-white border-slate-300 text-slate-900 font-bold placeholder:text-slate-500"/>
-                <Button onClick={createSchool} className="w-full"><Plus className="w-4 h-4 mr-1"/>Criar Escola</Button>
+                <Button onClick={createSchool} disabled={perm.loading || !perm.create} className="w-full"><Plus className="w-4 h-4 mr-1"/>Criar Escola</Button>
               </CardContent>
             </Card>
 
@@ -331,7 +332,7 @@ export default function Escola() {
                   <SelectTrigger className="bg-white border-slate-300 text-slate-900 font-bold"><SelectValue placeholder="Ano"/></SelectTrigger>
                   <SelectContent>{[6,7,8,9].map(g => <SelectItem key={g} value={String(g)}>{g}º ano</SelectItem>)}</SelectContent>
                 </Select>
-                <Button onClick={createClass} className="w-full"><Plus className="w-4 h-4 mr-1"/>Criar Turma</Button>
+                <Button onClick={createClass} disabled={perm.loading || !perm.create} className="w-full"><Plus className="w-4 h-4 mr-1"/>Criar Turma</Button>
               </CardContent>
             </Card>
           </div>
@@ -366,6 +367,9 @@ export default function Escola() {
                 <Card className="bg-slate-200 border-slate-300">
                   <CardHeader><CardTitle className="text-sm font-black uppercase tracking-widest">Alunos — {activeClass.name}</CardTitle></CardHeader>
                   <CardContent>
+                    {canTeach && (
+                      <Button variant="outline" className="mb-3" onClick={() => setQrClass(activeClass)}><QrCode className="w-4 h-4 mr-2"/>Convidar aluno por QR code</Button>
+                    )}
                     {canTeach && (
                       <div className="flex gap-2 mb-3">
                         <Input placeholder="e-mails separados por vírgula" value={emailsRaw} onChange={e => setEmailsRaw(e.target.value)} className="bg-white border-slate-300"/>
