@@ -829,6 +829,7 @@ export type Database = {
           cover_url: string | null
           created_at: string
           description: string | null
+          discipline_key: string | null
           edit_complete: boolean
           hours: number
           id: string
@@ -847,6 +848,7 @@ export type Database = {
           cover_url?: string | null
           created_at?: string
           description?: string | null
+          discipline_key?: string | null
           edit_complete?: boolean
           hours?: number
           id?: string
@@ -864,6 +866,7 @@ export type Database = {
           cover_url?: string | null
           created_at?: string
           description?: string | null
+          discipline_key?: string | null
           edit_complete?: boolean
           hours?: number
           id?: string
@@ -875,7 +878,15 @@ export type Database = {
           title?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "courses_discipline_key_fkey"
+            columns: ["discipline_key"]
+            isOneToOne: false
+            referencedRelation: "question_disciplines"
+            referencedColumns: ["key"]
+          },
+        ]
       }
       credit_grants: {
         Row: {
@@ -2571,7 +2582,13 @@ export type Database = {
         }
       }
       complete_course_lesson: { Args: { _lesson: string }; Returns: number }
+      course_area_to_chem: {
+        Args: { _a: string }
+        Returns: Database["public"]["Enums"]["chem_area"]
+      }
+      course_plain_title: { Args: { _t: string }; Returns: string }
       current_credit_bonus: { Args: { _user_id: string }; Returns: number }
+      discipline_name_key: { Args: { _t: string }; Returns: string }
       ensure_current_user_access: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2720,6 +2737,7 @@ export type Database = {
           user_id: string
         }[]
       }
+      new_discipline_key: { Args: { _label: string }; Returns: string }
       parent_child_overview: { Args: { _student_id: string }; Returns: Json }
       parent_children: {
         Args: Record<PropertyKey, never>

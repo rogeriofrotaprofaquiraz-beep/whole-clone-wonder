@@ -4,7 +4,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
-export function CourseQuestionBank({ courseId }: { courseId: string }) {
+export function CourseQuestionBank({ courseId, ownKey }: { courseId: string; ownKey?: string }) {
   const [disciplines, setDisciplines] = useState<{ key: string; label: string }[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(true);
@@ -19,7 +19,7 @@ export function CourseQuestionBank({ courseId }: { courseId: string }) {
   }, [courseId]);
   const save = async () => {
     setBusy(true);
-    const { error } = await supabase.rpc("set_course_question_disciplines", { _course: courseId, _disciplines: selected });
+    const { error } = await supabase.rpc("set_course_question_disciplines", { _course: courseId, _disciplines: ownKey && !selected.includes(ownKey) ? [ownKey, ...selected] : selected });
     error ? toast.error(error.message) : toast.success("Banco de questões do curso salvo");
     setBusy(false);
   };
@@ -27,7 +27,7 @@ export function CourseQuestionBank({ courseId }: { courseId: string }) {
     <h2 className="font-semibold">Disciplinas do banco de questões deste curso</h2>
     {loadError && <p role="alert" className="text-sm text-destructive">Não foi possível carregar as disciplinas. Reabra o curso para tentar novamente.</p>}
     <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-      {disciplines.map(d => <label key={d.key} className="flex gap-2 items-start text-sm"><Checkbox disabled={busy} checked={selected.includes(d.key)} onCheckedChange={v => setSelected(s => v ? [...s, d.key] : s.filter(k => k !== d.key))} />{d.label}</label>)}
+      {disciplines.map(d => <label key={d.key} className="flex gap-2 items-start text-sm"><Checkbox disabled={busy || d.key === ownKey} checked={d.key === ownKey || selected.includes(d.key)} onCheckedChange={v => setSelected(s => v ? [...s, d.key] : s.filter(k => k !== d.key))} />{d.label}{d.key === ownKey && <span className="text-xs text-muted-foreground">(disciplina deste curso)</span>}</label>)}
     </div>
     <Button onClick={save} disabled={busy || loadError} size="sm">Salvar disciplinas do curso</Button>
   </section>;

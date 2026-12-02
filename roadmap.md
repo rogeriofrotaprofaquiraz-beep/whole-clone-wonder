@@ -78,3 +78,8 @@
 - [x] Vincular disciplinas do Material dos Cursos ao banco do professor.
 - [x] Testar cadastro, convite e salvamento das disciplinas: navegador autenticado, 162 testes aprovados e dados temporários removidos.
 - [x] Regra conferida: cadastro e convite devem manter o aluno na turma escolhida; cursos devem usar as mesmas disciplinas do banco. Escola, primeiro acesso, entrada por e-mail/Google, aprovação e Material dos Cursos corrigidos; Desempenho e seletor de questões já usam o vínculo compartilhado. Consultas de turmas em Equipes, Ranking, Plano de Aula, Permissões, Controle de Acesso, Banco e Gestão de Usuários lidas: todas usam a política compartilhada corrigida. Funções de cadastro, convite, aprovação, mapeamento de e-mails, disciplinas e elegibilidade individual/equipes lidas; não há rotina de fundo de cadastro.
+
+# Roadmap (prompt-90)
+- [x] Incluir, editar e excluir disciplinas (cursos) e módulos em Material dos Cursos.
+- [x] Unificar as disciplinas de Material dos Cursos e do Painel do Professor numa única lista sincronizada.
+- [ ] Aguardando resposta: manter ou não os cursos ocultos criados para disciplinas do banco que não tinham curso.

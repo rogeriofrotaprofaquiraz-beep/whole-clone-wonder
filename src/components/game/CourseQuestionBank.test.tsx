@@ -16,3 +16,12 @@ it("salva as disciplinas no vínculo compartilhado do curso", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Salvar disciplinas do curso" }));
   await waitFor(() => expect(db.rpc).toHaveBeenCalledWith("set_course_question_disciplines", { _course: "curso-1", _disciplines: ["quimica", "fisica"] }));
 });
+it("mantém a disciplina própria do curso sempre marcada ao salvar", async () => {
+  db.rpc.mockClear();
+  render(<CourseQuestionBank courseId="curso-2" ownKey="fisica" />);
+  const own = await screen.findByRole("checkbox", { name: /Física/ });
+  expect(own).toBeChecked();
+  expect(own).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Salvar disciplinas do curso" }));
+  await waitFor(() => expect(db.rpc).toHaveBeenCalledWith("set_course_question_disciplines", { _course: "curso-2", _disciplines: ["fisica", "quimica"] }));
+});

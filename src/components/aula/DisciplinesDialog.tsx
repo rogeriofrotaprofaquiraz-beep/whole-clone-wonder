@@ -29,6 +29,9 @@ export function DisciplinesDialog({ open, onOpenChange, list, onChanged }: {
   };
 
   const remove = async (d: Discipline) => {
+    const { data: linked, error: linkErr } = await supabase.from("courses").select("title").eq("discipline_key", d.key).limit(1);
+    if (linkErr) return toast.error(linkErr.message);
+    if (linked?.length) return toast.error(`"${d.label}" é a disciplina do curso "${linked[0].title}". Para excluir, use "Excluir disciplina" em Material dos Cursos.`);
     if (!confirm(`Excluir a disciplina "${d.label}"? As questões dela ficam sem disciplina, mas não são apagadas.`)) return;
     await supabase.from("chem_questions").update({ discipline: null }).eq("discipline", d.key);
     const { error } = await supabase.from("question_disciplines").delete().eq("key", d.key);
@@ -40,6 +43,7 @@ export function DisciplinesDialog({ open, onOpenChange, list, onChanged }: {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg max-h-[85vh] overflow-auto">
         <DialogHeader><DialogTitle>📚 Disciplinas</DialogTitle></DialogHeader>
+        <p className="text-xs text-muted-foreground">São as mesmas disciplinas de Material dos Cursos: criar ou renomear aqui também muda lá. Uma disciplina nova cria um curso oculto para os alunos.</p>
         <div className="space-y-1">
           {list.map((d) => (
             <div key={d.key} className="flex items-center gap-2 border rounded-md px-2 py-1.5 text-sm">

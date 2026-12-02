@@ -19,7 +19,7 @@ import {
   Image as ImageIcon, FileText, ClipboardCheck, X,
 } from "lucide-react";
 import { toast } from "sonner";
-import { areaMeta } from "@/lib/aula";
+import { AREAS, areaMeta } from "@/lib/aula";
 import { parseBulkQuestions } from "@/lib/parseBulkQuestions";
 import TopicFieldsDialog from "@/components/aula/TopicFieldsDialog";
 import SubtopicsDialog from "@/components/aula/SubtopicsDialog";
@@ -30,7 +30,9 @@ type Course = {
   area: string; level: string; published: boolean; edit_complete?: boolean; reviewed?: boolean; created_at: string;
   updated_at?: string | null;
   image_url?: string | null; slide_url?: string | null;
+  hours?: number; discipline_key?: string | null;
 };
+type CourseForm = { id?: string; title: string; description: string; area: string; level: string; hours: number };
 
 const fmtDT = (s?: string | null) => {
   if (!s) return "—";
@@ -102,7 +104,7 @@ export default function AdminMaterial() {
     setLoading(true);
     const { data: cs } = await supabase
       .from("courses")
-      .select("id,title,description,area,level,published,edit_complete,reviewed,created_at,updated_at,image_url,slide_url")
+      .select("id,title,description,area,level,published,edit_complete,reviewed,created_at,updated_at,image_url,slide_url,hours,discipline_key")
       .order("title", { ascending: true });
     const list = (cs ?? []) as Course[];
     setCourses(list);
@@ -199,6 +201,45 @@ export default function AdminMaterial() {
     toast.success(next ? "Etapa confirmada" : "Etapa desmarcada");
   };
 
+  const [courseForm, setCourseForm] = useState<CourseForm | null>(null);
+  const [savingCourse, setSavingCourse] = useState(false);
+  const [deletingCourse, setDeletingCourse] = useState<Course | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState("");
+
+  const saveCourse = async () => {
+    if (!courseForm) return;
+    const title = courseForm.title.trim();
+    if (!title) { toast.error("Digite o nome da disciplina"); return; }
+    setSavingCourse(true);
+    const payload = {
+      title, description: courseForm.description.trim() || null, area: courseForm.area,
+      level: courseForm.level, hours: courseForm.hours || 40,
+    };
+    let error: { message: string } | null = null;
+    if (courseForm.id) {
+      ({ error } = await supabase.from("courses").update(payload).eq("id", courseForm.id));
+    } else {
+      const { data: { user } } = await supabase.auth.getUser();
+      ({ error } = await supabase.from("courses").insert({ ...payload, author_id: user?.id, published: false }));
+    }
+    setSavingCourse(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success(courseForm.id ? "Disciplina atualizada nos dois painéis" : "Disciplina criada nos dois painéis (oculta para alunos)");
+    setCourseForm(null);
+    loadAll();
+  };
+
+  const removeCourse = async () => {
+    if (!deletingCourse) return;
+    setSavingCourse(true);
+    const { error } = await supabase.from("courses").delete().eq("id", deletingCourse.id);
+    setSavingCourse(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success("Disciplina excluída dos dois painéis");
+    setDeletingCourse(null); setDeleteConfirm("");
+    loadAll();
+  };
+
   const previewAsStudent = (c: Course) => {
     navigate(`/cursos/${c.id}?back=${encodeURIComponent("/admin/material")}&preview=edit`);
   };
@@ -227,7 +268,7 @@ export default function AdminMaterial() {
     const existing = lessonsByCourse[courseId] || [];
     const nextOrder = existing.length ? Math.max(...existing.map(l => l.order_index)) + 1 : 1;
     const { data, error } = await supabase.from("course_lessons").insert({
-      course_id: courseId, title: `Nova aula ${nextOrder}`, content: "",
+      course_id: courseId, title: `Novo módulo ${nextOrder}`, content: "",
       order_index: nextOrder, xp_reward: 10, coin_reward: 5,
     }).select().single();
     if (error) { toast.error(error.message); return; }
@@ -238,13 +279,13 @@ export default function AdminMaterial() {
   };
 
   const deleteLesson = async (lesson: Lesson) => {
-    if (!confirm(`Excluir a aula "${lesson.title}"?`)) return;
+    if (!confirm(`Excluir o módulo "${lesson.title}"?`)) return;
     const { error } = await supabase.from("course_lessons").delete().eq("id", lesson.id);
     if (error) { toast.error(error.message); return; }
     setLessonsByCourse(prev => ({
       ...prev, [lesson.course_id]: (prev[lesson.course_id] || []).filter(l => l.id !== lesson.id),
     }));
-    toast.success("Aula excluída");
+    toast.success("Módulo excluído");
   };
 
   // ===== Tópicos (linhas com marcador no conteúdo da aula) =====
@@ -509,10 +550,17 @@ export default function AdminMaterial() {
           <Card className="p-4"><div className="text-xs text-slate-500">Publicados</div><div className="text-2xl font-black flex items-center gap-2"><Eye size={20} />{courses.filter(c => c.published).length}</div></Card>
         </div>
 
-        <Card className="p-3 mb-4 flex items-center gap-2">
+        <Card className="p-3 mb-2 flex items-center gap-2">
           <Search size={18} className="text-slate-400" />
           <Input placeholder="Buscar por título, descrição ou área…" value={q} onChange={e => setQ(e.target.value)} className="border-0 focus-visible:ring-0" />
+          <Button size="sm" className="shrink-0 bg-[#059669] hover:bg-[#047857]"
+            onClick={() => setCourseForm({ title: "", description: "", area: "geral", level: "medio", hours: 40 })}>
+            <Plus size={14} className="mr-1" /> Nova disciplina
+          </Button>
         </Card>
+        <p className="text-xs text-white/80 mb-4">
+          As disciplinas daqui são as mesmas do Painel do Professor: incluir, renomear ou excluir aqui também muda lá, e vice-versa.
+        </p>
 
         {loading ? (
           <div className="flex justify-center py-16"><Loader2 className="animate-spin text-white" size={32} /></div>
@@ -546,7 +594,7 @@ export default function AdminMaterial() {
                           <option value="olimpiada">🏅 Olimpíada</option>
                           {!["fundamental","medio","olimpiada"].includes(c.level) && <option value={c.level}>{c.level}</option>}
                         </select>
-                        <Badge variant="outline">{ls.length} aulas</Badge>
+                        <Badge variant="outline">{ls.length} módulos</Badge>
                         <Badge variant="outline"><Users size={11} className="mr-1" />{st.enroll}</Badge>
                         <Badge variant="outline"><CheckCircle2 size={11} className="mr-1" />{st.done} concluídas</Badge>
                       </div>
@@ -584,11 +632,20 @@ export default function AdminMaterial() {
                   </div>
                   <AccordionContent className="p-4">
                     {c.description && <p className="text-sm text-slate-600 mb-3">{c.description}</p>}
-                    <div className="mb-4"><CourseQuestionBank courseId={c.id} /></div>
+                    <div className="mb-4"><CourseQuestionBank courseId={c.id} ownKey={c.discipline_key ?? undefined} /></div>
 
                     <div className="flex flex-wrap gap-2 mb-3">
                       <Button size="sm" onClick={() => addLesson(c.id)} className="bg-[#059669] hover:bg-[#047857]">
-                        <Plus size={14} className="mr-1" /> Nova aula
+                        <Plus size={14} className="mr-1" /> Novo módulo
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => setCourseForm({
+                        id: c.id, title: c.title, description: c.description ?? "", area: c.area, level: c.level, hours: c.hours ?? 40,
+                      })}>
+                        <Pencil size={14} className="mr-1" /> Editar disciplina
+                      </Button>
+                      <Button size="sm" variant="outline" className="text-red-600 border-red-200 hover:text-red-700"
+                        onClick={() => { setDeleteConfirm(""); setDeletingCourse(c); }}>
+                        <Trash2 size={14} className="mr-1" /> Excluir disciplina
                       </Button>
                       <Button size="sm" variant="outline" onClick={() => openAssessment(c)}>
                         <ClipboardCheck size={14} className="mr-1" /> Editar avaliação
@@ -652,7 +709,7 @@ export default function AdminMaterial() {
                     </div>
 
                     {ls.length === 0 ? (
-                      <p className="text-sm text-slate-500 italic">Nenhuma aula cadastrada.</p>
+                      <p className="text-sm text-slate-500 italic">Nenhum módulo cadastrado.</p>
                     ) : (
                       <div className="space-y-2">
                         {ls.map((l) => (
@@ -671,7 +728,7 @@ export default function AdminMaterial() {
                                 <Button size="sm" variant="outline" onClick={() => setEditing(l)}>
                                   <Pencil size={13} className="mr-1" /> Editar
                                 </Button>
-                                <Button size="sm" variant="outline" onClick={() => deleteLesson(l)}
+                                <Button size="sm" variant="outline" onClick={() => deleteLesson(l)} aria-label={`Excluir módulo ${l.title}`} title="Excluir módulo"
                                   className="text-red-600 hover:text-red-700 border-red-200 hover:border-red-300">
                                   <Trash2 size={13} />
                                 </Button>
@@ -780,6 +837,83 @@ export default function AdminMaterial() {
           slug={subTopic.slug} title={subTopic.title} lesson={subTopic.lesson} courseTitle={subTopic.courseTitle}
           upload={(f) => uploadCourseFile(f, subTopic.courseId)} />
       )}
+
+      <Dialog open={!!courseForm} onOpenChange={(o) => !o && setCourseForm(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader><DialogTitle>{courseForm?.id ? "Editar disciplina" : "Nova disciplina"}</DialogTitle></DialogHeader>
+          {courseForm && (
+            <div className="space-y-3">
+              <div>
+                <label htmlFor="course-title" className="text-xs font-semibold">Nome da disciplina</label>
+                <Input id="course-title" value={courseForm.title} placeholder="Ex.: 19. Química Verde"
+                  onChange={e => setCourseForm({ ...courseForm, title: e.target.value })} />
+              </div>
+              <div>
+                <label htmlFor="course-desc" className="text-xs font-semibold">Descrição</label>
+                <Textarea id="course-desc" rows={3} value={courseForm.description}
+                  onChange={e => setCourseForm({ ...courseForm, description: e.target.value })} />
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label htmlFor="course-area" className="text-xs font-semibold">Área</label>
+                  <select id="course-area" value={courseForm.area} onChange={e => setCourseForm({ ...courseForm, area: e.target.value })}
+                    className="w-full border rounded-md h-10 px-2 text-sm bg-background">
+                    {AREAS.map(a => <option key={a.value} value={a.value}>{a.label}</option>)}
+                    {!AREAS.some(a => a.value === courseForm.area) && <option value={courseForm.area}>{courseForm.area}</option>}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="course-level" className="text-xs font-semibold">Nível</label>
+                  <select id="course-level" value={courseForm.level} onChange={e => setCourseForm({ ...courseForm, level: e.target.value })}
+                    className="w-full border rounded-md h-10 px-2 text-sm bg-background">
+                    <option value="fundamental">Fundamental</option>
+                    <option value="medio">Médio</option>
+                    <option value="olimpiada">Olimpíada</option>
+                    {!["fundamental", "medio", "olimpiada"].includes(courseForm.level) && <option value={courseForm.level}>{courseForm.level}</option>}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="course-hours" className="text-xs font-semibold">Horas</label>
+                  <Input id="course-hours" type="number" value={courseForm.hours}
+                    onChange={e => setCourseForm({ ...courseForm, hours: parseInt(e.target.value) || 0 })} />
+                </div>
+              </div>
+              <p className="text-xs text-slate-500">O mesmo nome aparece no Painel do Professor (banco de questões). Uma disciplina nova começa oculta para os alunos.</p>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCourseForm(null)}>Cancelar</Button>
+            <Button onClick={saveCourse} disabled={savingCourse}>
+              {savingCourse ? <Loader2 className="animate-spin mr-1" size={14} /> : <Save size={14} className="mr-1" />} Salvar disciplina
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!deletingCourse} onOpenChange={(o) => { if (!o) { setDeletingCourse(null); setDeleteConfirm(""); } }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle>Excluir disciplina</DialogTitle></DialogHeader>
+          {deletingCourse && (
+            <div className="space-y-3 text-sm">
+              <p>
+                Isto apaga <strong>{deletingCourse.title}</strong> nos dois painéis, com seus {(lessonsByCourse[deletingCourse.id] || []).length} módulos,
+                matrículas, avaliação e certificados. As questões do banco não são apagadas: ficam sem disciplina.
+              </p>
+              <div>
+                <label htmlFor="course-delete-confirm" className="text-xs font-semibold">Digite o nome da disciplina para confirmar</label>
+                <Input id="course-delete-confirm" value={deleteConfirm} onChange={e => setDeleteConfirm(e.target.value)} />
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setDeletingCourse(null); setDeleteConfirm(""); }}>Cancelar</Button>
+            <Button variant="destructive" onClick={removeCourse}
+              disabled={savingCourse || deleteConfirm.trim() !== deletingCourse?.title.trim()}>
+              <Trash2 size={14} className="mr-1" /> Excluir definitivamente
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* ===== Lesson editor ===== */}
       <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
