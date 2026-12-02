@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,9 +10,27 @@ import MoleculeStructureBuilder from "@/components/game/MoleculeStructureBuilder
 import {
   QUESTION_COUNTS, coinsFor, MOLECULES, HUNT_ELEMENTS, PLANET, ESCAPE, CELLS, cellVoltage, rounds, norm, shuffle,
 } from "@/lib/miniGames";
+import {
+  stopLetters, HANG_WORDS, WHO_ITEMS, TIMELINES, pickTimeline, DETECTIVE_CASES, KID_PICTURES, KID_MOLECULES,
+} from "@/lib/classroomGames";
+import { StopRound, BalloonHangman, WhoAmI, TimelineOrder } from "@/components/minijogos/ClassGames";
+import Detective from "@/components/minijogos/Detective";
+import { KidMemory, KidInitial, KidCount, KidRead } from "@/components/minijogos/KidsKit";
+import ClassroomTools from "@/components/minijogos/ClassroomTools";
 
-type GameKey = "moleculas" | "biologicas" | "caca" | "planeta" | "escape" | "pilhas" | "temperatura";
-const GAMES: { key: GameKey; emoji: string; title: string; area: string; desc: string }[] = [
+type GameKey = "moleculas" | "biologicas" | "caca" | "planeta" | "escape" | "pilhas" | "temperatura"
+  | "stop" | "baloes" | "quemsou" | "linha" | "detetive" | "kids" | "placar";
+type GameInfo = { key: GameKey; emoji: string; title: string; area: string; desc: string; tool?: boolean };
+const CLASS_GAMES: GameInfo[] = [
+  { key: "stop", emoji: "✋", title: "Stop · Adedonha Química", area: "Vocabulário", desc: "Sorteie a letra e complete elemento, substância, vidraria, processo e cientista antes do tempo acabar." },
+  { key: "baloes", emoji: "🎈", title: "Força dos Balões", area: "Vocabulário", desc: "Descubra a palavra da Química com dicas e figuras. Cada letra errada estoura um balão." },
+  { key: "quemsou", emoji: "❓", title: "Quem Sou Eu?", area: "Dedução", desc: "Descubra o elemento, a substância ou o cientista com pistas reveladas aos poucos. Menos pistas, mais pontos." },
+  { key: "linha", emoji: "📅", title: "Linha do Tempo", area: "História e processos", desc: "Coloque na ordem certa os modelos atômicos, as descobertas e as etapas dos processos químicos." },
+  { key: "detetive", emoji: "🕵️", title: "Detetive da Turma", area: "Investigação", desc: "Vença desafios para revelar pistas, elimine suspeitos e descubra a substância misteriosa." },
+  { key: "kids", emoji: "🧸", title: "Kit Química Kids", area: "Educação Infantil", desc: "Memória visual, letra inicial, contagem de átomos e leitura com figuras e apoio de voz." },
+  { key: "placar", emoji: "⏱️", title: "Placar da Turma", area: "Ferramentas do professor", desc: "Placar de equipes, cronômetro, dado, moeda e semáforo de barulho para usar em sala.", tool: true },
+];
+const GAMES: GameInfo[] = [
   { key: "moleculas", emoji: "🧩", title: "Montagem de Moléculas", area: "Orgânica e Geral", desc: "Ligue átomos C, H, O, N, Cl com ligações simples, duplas ou triplas, como o benzeno." },
   { key: "biologicas", emoji: "🧬", title: "Moléculas Biológicas", area: "Bioquímica", desc: "Monte glicose, aminoácido e ureia como um quebra-cabeça." },
   { key: "caca", emoji: "🗺️", title: "Caça aos Elementos", area: "Inorgânica", desc: "Ache metais, gases nobres e halogênios no mapa." },
@@ -29,35 +47,50 @@ async function payout(right: number, wrong: number) {
   toast.success(`Fim! ${right} acertos, ${wrong} erros → +${coins}⚛`);
 }
 
+const ALL_GAMES = [...CLASS_GAMES, ...GAMES];
+
+function GameCard({ g, onClick }: { g: GameInfo; onClick: () => void }) {
+  return (
+    <Card role="button" tabIndex={0} aria-label={g.title} className="p-4 cursor-pointer hover:bg-muted transition"
+      onClick={onClick} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(); } }}>
+      <div className="text-3xl">{g.emoji}</div>
+      <h2 className="font-bold text-foreground">{g.title}</h2>
+      <p className="text-xs text-primary">{g.area}</p>
+      <p className="text-sm text-muted-foreground">{g.desc}</p>
+    </Card>
+  );
+}
+
 export default function Minijogos() {
-  const [game, setGame] = useState<GameKey | null>(null);
+  const [params, setParams] = useSearchParams();
+  const info = ALL_GAMES.find((g) => g.key === params.get("jogo"));
+  const game = info?.key ?? null;
   const [count, setCount] = useState<number | null>(null);
-  const info = GAMES.find((g) => g.key === game);
+  const setGame = (key: GameKey | null) => setParams((p) => { const n = new URLSearchParams(p); key ? n.set("jogo", key) : n.delete("jogo"); return n; });
 
   return (
     <div className="min-h-screen bg-background p-4 md:p-8">
       <div className="max-w-4xl mx-auto space-y-6">
         <div className="flex items-center justify-between">
-          <h1 className="text-3xl font-bold text-foreground">🎮 Minijogos de Química</h1>
+          <h1 className="text-3xl font-bold text-foreground">🎮 {info ? `${info.emoji} ${info.title}` : "Minijogos de Química"}</h1>
           {game ? <Button variant="outline" onClick={() => { setGame(null); setCount(null); }}>← Minijogos</Button>
             : <Link to="/" className="text-sm text-muted-foreground underline">Voltar</Link>}
         </div>
         {!game && (
           <>
             <p className="text-muted-foreground">Cada acerto vale 4⚛ e cada erro 1⚛. Quer misturar reagentes? Vá ao <Link className="underline" to="/laboratorio">Laboratório Virtual</Link>.</p>
+            <h2 className="text-xl font-bold text-foreground">🏫 Jogos de sala de aula</h2>
             <div className="grid sm:grid-cols-2 gap-4">
-              {GAMES.map((g) => (
-                <Card key={g.key} className="p-4 cursor-pointer hover:bg-muted transition" onClick={() => setGame(g.key)}>
-                  <div className="text-3xl">{g.emoji}</div>
-                  <h2 className="font-bold text-foreground">{g.title}</h2>
-                  <p className="text-xs text-primary">{g.area}</p>
-                  <p className="text-sm text-muted-foreground">{g.desc}</p>
-                </Card>
-              ))}
+              {CLASS_GAMES.map((g) => <GameCard key={g.key} g={g} onClick={() => setGame(g.key)} />)}
+            </div>
+            <h2 className="text-xl font-bold text-foreground">🧪 Desafios de Química</h2>
+            <div className="grid sm:grid-cols-2 gap-4">
+              {GAMES.map((g) => <GameCard key={g.key} g={g} onClick={() => setGame(g.key)} />)}
             </div>
           </>
         )}
-        {game && !count && (
+        {info?.tool && <ClassroomTools />}
+        {game && !info?.tool && !count && (
           <Card className="p-6 space-y-4 text-center">
             <h2 className="text-xl font-bold text-foreground">{info?.emoji} {info?.title}</h2>
             <p className="text-muted-foreground">Quantas perguntas?</p>
@@ -74,7 +107,47 @@ export default function Minijogos() {
 
 type Q = { prompt: string; render: (answer: (ok: boolean, why?: string) => void) => JSX.Element };
 
+const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
+
 function buildQuestions(game: GameKey, n: number): Q[] {
+  if (game === "stop") {
+    return rounds(stopLetters(), n).map((l) => ({ prompt: `Letra ${l}: complete as categorias`, render: (ans) => <StopRound letter={l} onDone={ans} /> }));
+  }
+  if (game === "baloes") {
+    return rounds(HANG_WORDS, n).map((w) => ({ prompt: "Descubra a palavra antes de estourar todos os balões", render: (ans) => <BalloonHangman item={w} onDone={ans} /> }));
+  }
+  if (game === "quemsou") {
+    return rounds(WHO_ITEMS, n).map((w) => ({ prompt: "Quem sou eu?", render: (ans) => <WhoAmI item={w} onDone={ans} /> }));
+  }
+  if (game === "linha") {
+    return rounds(TIMELINES, n).map((t) => {
+      const events = pickTimeline(t);
+      return { prompt: `📅 ${t.title}`, render: (ans) => <TimelineOrder title={t.title} events={events} onDone={ans} /> };
+    });
+  }
+  if (game === "detetive") {
+    return rounds(DETECTIVE_CASES, n).map((c) => ({ prompt: `🕵️ Caso: ${c.title}`, render: (ans) => <Detective data={c} onDone={ans} /> }));
+  }
+  if (game === "kids") {
+    return Array.from({ length: n }, (_, i) => {
+      const kind = i % 4;
+      if (kind === 0) {
+        const pairs = shuffle(KID_PICTURES).slice(0, 3);
+        return { prompt: "🧠 Memória visual", render: (ans) => <KidMemory pairs={pairs} onDone={ans} /> };
+      }
+      if (kind === 1) {
+        const item = pick(KID_PICTURES);
+        return { prompt: "🔤 Letra inicial", render: (ans) => <KidInitial item={item} onDone={ans} /> };
+      }
+      if (kind === 2) {
+        const molecule = pick(KID_MOLECULES);
+        const symbol = pick(Object.keys(molecule.atoms));
+        return { prompt: "🔢 Contagem de átomos", render: (ans) => <KidCount molecule={molecule} symbol={symbol} onDone={ans} /> };
+      }
+      const item = pick(KID_PICTURES);
+      return { prompt: "📖 Leitura com imagens", render: (ans) => <KidRead item={item} onDone={ans} /> };
+    });
+  }
   if (game === "moleculas" || game === "biologicas") {
     const pool = MOLECULES.filter((m) => (game === "biologicas" ? m.level === 3 : m.level < 3 || m.name === "Ácido acético"));
     return rounds(pool, n).map((m) => ({ prompt: `Monte: ${m.name}`, render: (ans) => <MoleculeStructureBuilder target={m.atoms} onDone={(ok, why) => ans(ok, `${m.name} = ${m.formula}${why ? ` — ${why}` : ""}`)} /> }));
@@ -157,7 +230,7 @@ function Runner({ game, count, onExit }: { game: GameKey; count: number; onExit:
     <Card className="p-6 space-y-4">
       <p className="text-sm text-muted-foreground">Pergunta {i + 1} de {qs.length}</p>
       <h2 className="text-lg font-bold text-foreground">{q.prompt}</h2>
-      <div className={fb ? "pointer-events-none opacity-70" : ""}>{q.render(answer)}</div>
+      <div key={i} className={fb ? "pointer-events-none opacity-70" : ""}>{q.render(answer)}</div>
       {fb && (
         <div className="space-y-2">
           <p className={`font-semibold ${fb.ok ? "text-primary" : "text-destructive"}`}>{fb.ok ? "✅ Acertou! +4⚛" : "❌ Errou. +1⚛"}</p>

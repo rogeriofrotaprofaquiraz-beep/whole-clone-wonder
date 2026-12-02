@@ -87,3 +87,8 @@
 # Roadmap (prompt-91)
 - [x] Exibir a imagem completa do cabeçalho dos slides, sem corte, no editor, na prévia e na aula do aluno.
 - [x] Conferido no navegador: imagem de 1302×303 exibida a 984×228,98, mantendo a proporção 4,297 no editor e na prévia; dados temporários removidos.
+
+# Roadmap (prompt-92)
+- [x] Adaptar à Química e incluir em Jogos e Competições: Stop/Adedonha, Força dos Balões, Quem Sou Eu?, Linha do Tempo, Detetive da Turma, Placar da Turma (cronômetro, dado, moeda, semáforo de barulho) e Kit Química Kids (memória, letra inicial, contagem, leitura com voz).
+- [x] Testar as regras de cada jogo (17 testes) e conferir no navegador.
+- [ ] Detetive: professor criar os próprios casos — aguarda confirmação do professor.

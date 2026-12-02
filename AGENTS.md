@@ -22,3 +22,4 @@
 - Use school_class_visible for class reads to avoid recursive class/member policies while retaining the existing visibility rules.
 - Reuse CourseQuestionBank in course material and performance management so both edit the same course_question_disciplines links.
 - Courses and question-bank disciplines are one list: courses.discipline_key links each course to its own discipline, and database triggers create, rename and remove the pair together, so Material dos Cursos and the teacher panel never drift; a discipline owned by a course is deleted only by deleting the course.
+- Keep classroom-game content and scoring rules in src/lib/classroomGames.ts and run each game through the Minijogos Runner, so 4⚛/1⚛ rewards and 3/5/10/15 rounds stay uniform; the selected game lives in the ?jogo= URL param so menus can link directly.

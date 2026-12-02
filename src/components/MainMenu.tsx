@@ -16,7 +16,8 @@ export function MainMenu({ activeTab, setActiveTab, role }: {
     { label: "Jogos e Competições", emoji: "🎮", items: [
       { label: "Desafio dos Elementos", emoji: "⚔️", tab: "battle" },
       { label: "Campeonato", emoji: "🏆", tab: "quiz" },
-      { label: "Minijogos", emoji: "🕹️", to: "/minijogos" },
+      { label: "Minijogos e jogos de sala", emoji: "🕹️", to: "/minijogos" },
+      { label: "Placar da Turma", emoji: "⏱️", to: "/minijogos?jogo=placar", show: staff },
       { label: "Treino Solo", emoji: "🎯", to: "/aula/treino" },
       { label: "Sala Virtual (grupo)", emoji: "🚪", to: "/sala-virtual" },
       { label: "Partidas ao vivo", emoji: "📡", to: "/partidas-ao-vivo" },
