@@ -34,7 +34,7 @@
 # Roadmap (prompt-78)
 - [x] Analisar os heróis do site indicado e aplicar a direção visual às gerações de perfil e administração, preservando elemento e aparência escolhida.
 - [x] Testar as regras (6 testes passaram), publicar as duas funções e tentar geração autenticada sem substituir heróis salvos.
-- [ ] Conferir a imagem gerada: bloqueado por créditos de IA esgotados no espaço de trabalho; nenhuma nova tentativa até reposição.
+- [x] Conferir a imagem gerada: após a reposição dos créditos, a geração do administrador produziu o herói do Hidrogênio de corpo inteiro, realista, com emblema H e poderes de gás/luz; imagem de teste removida.
 
 # Roadmap (prompt-80)
 - [x] Unificar banco de questões e assuntos das aulas, com comunicação direta entre disciplina, assunto e módulo.
