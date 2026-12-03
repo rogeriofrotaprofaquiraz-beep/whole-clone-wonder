@@ -271,3 +271,96 @@ export const KID_MOLECULES: { name: string; atoms: Record<string, number> }[] = 
 ];
 /** Memória: acerto quando os pares são achados em até o dobro de tentativas do mínimo. */
 export const memoryOk = (pairs: number, attempts: number) => attempts <= pairs * 2;
+
+// ───────────────────────── Palavra Secreta ─────────────────────────
+export type SecretWord = { word: string; forbidden: string[]; clue: string };
+
+/** Uma palavra por linha; depois do primeiro “-” ou “|”, as proibidas separadas por vírgula. */
+export function parseSecretWords(text: string): SecretWord[] {
+  const seen = new Set<string>();
+  const out: SecretWord[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    const parts = line.split(/\s+(?:-|\|)\s+|\|/);
+    const word = (parts.shift() ?? "").trim();
+    const extras = (parts.join(" ") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+    const key = simplify(word);
+    if (!word || seen.has(key)) continue;
+    seen.add(key);
+    out.push({ word, forbidden: extras.slice(0, 3), clue: extras.slice(3).join(", ") });
+  }
+  return out;
+}
+
+export const SECRET_WORD_SAMPLE = `Microscópio - lente, pequeno, ver
+Átomo - partícula, pequeno, matéria
+Oxigênio - respirar, gás, O
+Tabela Periódica - elementos, linhas, colunas
+Destilação - aquecer, vapor, separar
+Fotossíntese - planta, luz, clorofila
+pH - ácido, base, escala
+Molécula - átomos, ligação, grupo
+Elétron - negativo, carga, órbita
+Combustão - fogo, queima, oxigênio
+Béquer - vidro, laboratório, líquido
+Evaporação - vapor, aquecer, líquido
+Catalisador - velocidade, reação, acelerar
+Solução - mistura, soluto, solvente
+Marie Curie - cientista, rádio, Nobel
+Hidrogênio - elemento, leve, H
+Cloro - piscina, gás, Cl
+Filtração - filtro, separar, sólido
+Nêutron - núcleo, neutro, carga
+Sublimação - sólido, vapor, gelo-seco`;
+
+// ───────────────────────── Sala Secreta ─────────────────────────
+/** Cada acerto abre um cadeado; a porta só abre quando todos estiverem abertos. */
+export function secretRoomProgress(answers: boolean[]) {
+  const opened = answers.filter(Boolean).length;
+  return { opened, escaped: answers.length > 0 && opened === answers.length };
+}
+
+// ───────────────────────── Bingo Escolar ─────────────────────────
+export type BingoEntry = { word: string; clue: string };
+export const BINGO_GRID = 4;
+export const BINGO_CELLS = BINGO_GRID * BINGO_GRID;
+
+/** Reaproveita o formato “palavra - proibidas” e usa a última parte como dica quando houver. */
+export function bingoEntries(words: SecretWord[]): BingoEntry[] {
+  return words.map((w) => ({ word: w.word, clue: w.clue || w.forbidden.join(", ") || "Explique sem dizer o nome" }));
+}
+
+function shuffled<T>(items: T[], rand: () => number): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/** Cartelas 4×4 sem repetição interna e, sempre que possível, diferentes entre si. */
+export function generateBingoCards(entries: BingoEntry[], count: number, rand: () => number = Math.random): BingoEntry[][] {
+  if (entries.length < BINGO_CELLS) throw new Error(`O bingo precisa de pelo menos ${BINGO_CELLS} palavras diferentes.`);
+  const cards: BingoEntry[][] = [];
+  const signatures = new Set<string>();
+  for (let n = 0; n < count; n++) {
+    let card = shuffled(entries, rand).slice(0, BINGO_CELLS);
+    for (let attempt = 0; attempt < 30 && signatures.has(card.map((x) => x.word).join("|")); attempt++) {
+      card = shuffled(entries, rand).slice(0, BINGO_CELLS);
+    }
+    signatures.add(card.map((x) => x.word).join("|"));
+    cards.push(card);
+  }
+  return cards;
+}
+
+/** Vitória por linha, coluna ou diagonal completa na cartela 4×4. */
+export function hasBingo(marked: Set<number>): boolean {
+  const lines: number[][] = [];
+  for (let i = 0; i < BINGO_GRID; i++) {
+    lines.push(Array.from({ length: BINGO_GRID }, (_, j) => i * BINGO_GRID + j));
+    lines.push(Array.from({ length: BINGO_GRID }, (_, j) => j * BINGO_GRID + i));
+  }
+  lines.push([0, 5, 10, 15], [3, 6, 9, 12]);
+  return lines.some((line) => line.every((i) => marked.has(i)));
+}

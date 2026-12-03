@@ -5,6 +5,8 @@ import {
   whoPoints, whoMatches, WHO_ITEMS, WHO_POINTS,
   TIMELINES, pickTimeline, timelineCorrect,
   DETECTIVE_CASES, remainingSuspects, memoryOk, KID_MOLECULES, KID_ATOMS,
+  parseSecretWords, SECRET_WORD_SAMPLE, secretRoomProgress,
+  bingoEntries, generateBingoCards, hasBingo, BINGO_CELLS,
 } from "./classroomGames";
 
 const cat = (k: string) => STOP_CATEGORIES.find((c) => c.key === k)!;
@@ -95,5 +97,48 @@ describe("Kit Química Kids", () => {
   });
   it("toda molécula usa átomos com cor definida", () => {
     for (const m of KID_MOLECULES) for (const el of Object.keys(m.atoms)) expect(KID_ATOMS[el]).toBeDefined();
+  });
+});
+
+describe("Palavra Secreta", () => {
+  it("lê palavra e três proibidas, sem repetir conceitos", () => {
+    const words = parseSecretWords("Oxigênio - respirar, gás, O\nOxigênio - repetida\nÁtomo | partícula, pequeno");
+    expect(words).toEqual([
+      { word: "Oxigênio", forbidden: ["respirar", "gás", "O"], clue: "" },
+      { word: "Átomo", forbidden: ["partícula", "pequeno"], clue: "" },
+    ]);
+  });
+  it("a lista pronta tem pelo menos 15 palavras para a maior rodada", () => {
+    expect(parseSecretWords(SECRET_WORD_SAMPLE).length).toBeGreaterThanOrEqual(15);
+  });
+});
+
+describe("Sala Secreta", () => {
+  it("abre um cadeado por acerto e só escapa com todos abertos", () => {
+    expect(secretRoomProgress([true, false, true])).toEqual({ opened: 2, escaped: false });
+    expect(secretRoomProgress([true, true, true])).toEqual({ opened: 3, escaped: true });
+    expect(secretRoomProgress([]).escaped).toBe(false);
+  });
+});
+
+describe("Bingo Escolar", () => {
+  const entries = bingoEntries(parseSecretWords(SECRET_WORD_SAMPLE));
+  it("gera cartelas 4×4 diferentes e sem palavra repetida dentro da mesma", () => {
+    const cards = generateBingoCards(entries, 8);
+    expect(cards).toHaveLength(8);
+    expect(new Set(cards.map((card) => card.map((x) => x.word).join("|"))).size).toBe(8);
+    for (const card of cards) {
+      expect(card).toHaveLength(BINGO_CELLS);
+      expect(new Set(card.map((x) => x.word)).size).toBe(BINGO_CELLS);
+    }
+  });
+  it("exige 16 palavras diferentes para montar uma cartela", () => {
+    expect(() => generateBingoCards(entries.slice(0, 15), 1)).toThrow("16 palavras diferentes");
+  });
+  it("reconhece linha, coluna e diagonal, mas não três marcações", () => {
+    expect(hasBingo(new Set([0, 1, 2, 3]))).toBe(true);
+    expect(hasBingo(new Set([1, 5, 9, 13]))).toBe(true);
+    expect(hasBingo(new Set([0, 5, 10, 15]))).toBe(true);
+    expect(hasBingo(new Set([0, 1, 2]))).toBe(false);
   });
 });

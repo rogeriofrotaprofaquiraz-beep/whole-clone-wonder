@@ -96,3 +96,9 @@
 # Roadmap (prompt-94)
 - [x] Corrida das Equipes: tabuleiro com dado, perguntas por equipe e casas especiais.
 - [x] Caça-Palavras e Cruzadinha: gerar com as palavras do professor, imprimir e mostrar gabarito.
+
+# Roadmap (prompt-95)
+- [x] Palavra Secreta: explicação em equipe, cronômetro, palavras proibidas, som opcional e pontuação.
+- [x] Sala Secreta: cadeados abertos por acertos em dinâmica colaborativa.
+- [x] Bingo Escolar: sorteio com som opcional, cartelas diferentes, marcação e impressão.
+- [x] Testar regras e fluxos no navegador: 23 testes, partidas concluídas, impressão e celular sem transbordamento.

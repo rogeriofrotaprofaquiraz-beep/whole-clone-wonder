@@ -20,9 +20,13 @@ import { KidMemory, KidInitial, KidCount, KidRead } from "@/components/minijogos
 import ClassroomTools from "@/components/minijogos/ClassroomTools";
 import TeamRace from "@/components/minijogos/TeamRace";
 import PuzzleMaker from "@/components/minijogos/PuzzleMaker";
+import SecretWordGame from "@/components/minijogos/SecretWord";
+import SecretRoom from "@/components/minijogos/SecretRoom";
+import SchoolBingo from "@/components/minijogos/SchoolBingo";
 
 type GameKey = "moleculas" | "biologicas" | "caca" | "planeta" | "escape" | "pilhas" | "temperatura"
-  | "stop" | "baloes" | "quemsou" | "linha" | "detetive" | "kids" | "placar" | "corrida" | "atividades";
+  | "stop" | "baloes" | "quemsou" | "linha" | "detetive" | "kids" | "placar" | "corrida" | "atividades"
+  | "palavra" | "sala" | "bingo";
 /** tool: ferramenta sem Átomos; own: o jogo controla as próprias rodadas (fora do Runner). */
 type GameInfo = { key: GameKey; emoji: string; title: string; area: string; desc: string; tool?: boolean; own?: boolean };
 const CLASS_GAMES: GameInfo[] = [
@@ -31,6 +35,9 @@ const CLASS_GAMES: GameInfo[] = [
   { key: "quemsou", emoji: "❓", title: "Quem Sou Eu?", area: "Dedução", desc: "Descubra o elemento, a substância ou o cientista com pistas reveladas aos poucos. Menos pistas, mais pontos." },
   { key: "linha", emoji: "📅", title: "Linha do Tempo", area: "História e processos", desc: "Coloque na ordem certa os modelos atômicos, as descobertas e as etapas dos processos químicos." },
   { key: "detetive", emoji: "🕵️", title: "Detetive da Turma", area: "Investigação", desc: "Vença desafios para revelar pistas, elimine suspeitos e descubra a substância misteriosa." },
+  { key: "palavra", emoji: "🤫", title: "Palavra Secreta", area: "Comunicação em equipe", own: true, desc: "Explique o conceito sem dizer as palavras proibidas, com cronômetro e pontuação para a turma." },
+  { key: "sala", emoji: "🚪", title: "Sala Secreta", area: "Cooperação", own: true, desc: "Respondam juntos aos enigmas: cada acerto abre um cadeado e aproxima a turma da saída." },
+  { key: "bingo", emoji: "🔔", title: "Bingo Escolar", area: "Revisão com a turma", tool: true, desc: "Sorteie conceitos e dicas, marque palavras e imprima cartelas diferentes para os alunos." },
   { key: "corrida", emoji: "🏁", title: "Corrida das Equipes", area: "Revisão em equipes", own: true, desc: "As equipes respondem, jogam o dado e avançam pelo tabuleiro. Casas especiais avançam, voltam ou dão outra jogada." },
   { key: "atividades", emoji: "🔎", title: "Caça-Palavras e Cruzadinha", area: "Atividades para imprimir", tool: true, desc: "Digite as palavras da aula e gere caça-palavras e cruzadinha para projetar ou imprimir, com gabarito." },
   { key: "kids", emoji: "🧸", title: "Kit Química Kids", area: "Educação Infantil", desc: "Memória visual, letra inicial, contagem de átomos e leitura com figuras e apoio de voz." },
@@ -98,6 +105,9 @@ export default function Minijogos() {
         )}
         {game === "placar" && <ClassroomTools />}
         {game === "atividades" && <PuzzleMaker />}
+        {game === "bingo" && <SchoolBingo />}
+        {game === "palavra" && <SecretWordGame onFinish={payout} />}
+        {game === "sala" && <SecretRoom onFinish={payout} />}
         {game === "corrida" && <TeamRace onFinish={payout} />}
         {game === "detetive" && !count && <DetectiveCases onChange={setDetectiveCases} />}
         {game && !info?.tool && !info?.own && !count && (
