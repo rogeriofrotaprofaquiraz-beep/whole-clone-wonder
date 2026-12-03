@@ -23,13 +23,25 @@ import PuzzleMaker from "@/components/minijogos/PuzzleMaker";
 import SecretWordGame from "@/components/minijogos/SecretWord";
 import SecretRoom from "@/components/minijogos/SecretRoom";
 import SchoolBingo from "@/components/minijogos/SchoolBingo";
+import StudentGroups from "@/components/minijogos/StudentGroups";
+import ConnectionMemory from "@/components/minijogos/ConnectionMemory";
+import TrueFalseGame from "@/components/minijogos/TrueFalseGame";
+import TugOfWar from "@/components/minijogos/TugOfWar";
+import QuizShow from "@/components/minijogos/QuizShow";
+import KnowledgeNaval from "@/components/minijogos/KnowledgeNaval";
 
 type GameKey = "moleculas" | "biologicas" | "caca" | "planeta" | "escape" | "pilhas" | "temperatura"
   | "stop" | "baloes" | "quemsou" | "linha" | "detetive" | "kids" | "placar" | "corrida" | "atividades"
-  | "palavra" | "sala" | "bingo";
+  | "palavra" | "sala" | "bingo" | "sorteador" | "conexoes" | "verdadeiro" | "cabo" | "quizshow" | "naval";
 /** tool: ferramenta sem Átomos; own: o jogo controla as próprias rodadas (fora do Runner). */
 type GameInfo = { key: GameKey; emoji: string; title: string; area: string; desc: string; tool?: boolean; own?: boolean };
 const CLASS_GAMES: GameInfo[] = [
+  { key: "quizshow", emoji: "🎛️", title: "Quiz Show", area: "Revisão em equipes", own: true, desc: "Seis categorias com perguntas de 100 a 500 pontos. As equipes escolhem o tema e o valor." },
+  { key: "verdadeiro", emoji: "⚖️", title: "Verdadeiro ou Falso", area: "Resposta rápida", own: true, desc: "Afirmações de Química com resposta imediata e explicação para fechar a aula." },
+  { key: "cabo", emoji: "🪢", title: "Cabo de Guerra Escolar", area: "Competição", own: true, desc: "Duas equipes, uma corda. Cada acerto puxa a fita até alguém vencer a disputa." },
+  { key: "conexoes", emoji: "🧠", title: "Memória das Conexões", area: "Conceitos e definições", own: true, desc: "Combine conceito e definição, monte seus pares e ative o modo de explicar em voz alta." },
+  { key: "naval", emoji: "🚢", title: "Batalha Naval do Conhecimento", area: "Tabuleiro em equipes", own: true, desc: "Acerte para liberar o tiro, encontre a frota escondida e ganhe bônus ao afundar um navio." },
+  { key: "sorteador", emoji: "🎲", title: "Sorteador de Alunos e Grupos", area: "Organização da turma", tool: true, desc: "Sorteie presentes sem repetir no ciclo, marque ausências e forme grupos equilibrados." },
   { key: "stop", emoji: "✋", title: "Stop · Adedonha Química", area: "Vocabulário", desc: "Sorteie a letra e complete elemento, substância, vidraria, processo e cientista antes do tempo acabar." },
   { key: "baloes", emoji: "🎈", title: "Força dos Balões", area: "Vocabulário", desc: "Descubra a palavra da Química com dicas e figuras. Cada letra errada estoura um balão." },
   { key: "quemsou", emoji: "❓", title: "Quem Sou Eu?", area: "Dedução", desc: "Descubra o elemento, a substância ou o cientista com pistas reveladas aos poucos. Menos pistas, mais pontos." },
@@ -106,6 +118,12 @@ export default function Minijogos() {
         {game === "placar" && <ClassroomTools />}
         {game === "atividades" && <PuzzleMaker />}
         {game === "bingo" && <SchoolBingo />}
+        {game === "sorteador" && <StudentGroups />}
+        {game === "conexoes" && <ConnectionMemory onFinish={payout} />}
+        {game === "verdadeiro" && <TrueFalseGame onFinish={payout} />}
+        {game === "cabo" && <TugOfWar onFinish={payout} />}
+        {game === "quizshow" && <QuizShow onFinish={payout} />}
+        {game === "naval" && <KnowledgeNaval onFinish={payout} />}
         {game === "palavra" && <SecretWordGame onFinish={payout} />}
         {game === "sala" && <SecretRoom onFinish={payout} />}
         {game === "corrida" && <TeamRace onFinish={payout} />}

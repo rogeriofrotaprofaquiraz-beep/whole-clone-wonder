@@ -1,5 +1,6 @@
 // Regras e conteúdo dos jogos de sala adaptados à Química
 // (Stop, Força dos Balões, Quem Sou Eu?, Linha do Tempo, Detetive e Kit Kids).
+import { RACE_QUESTIONS, type RaceQuestion } from "./teamRace";
 
 /** Normaliza para comparar respostas: sem acentos, minúsculas e espaços simples. */
 export const simplify = (s: string) =>
@@ -364,3 +365,179 @@ export function hasBingo(marked: Set<number>): boolean {
   lines.push([0, 5, 10, 15], [3, 6, 9, 12]);
   return lines.some((line) => line.every((i) => marked.has(i)));
 }
+
+// ───────────────────────── Sorteador de Alunos e Grupos ─────────────────────────
+/** Um nome por linha, sem duplicar pessoas com a mesma grafia ignorando acentos. */
+export function parseStudentNames(text: string): string[] {
+  const seen = new Set<string>();
+  const names: string[] = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const name = raw.trim().replace(/\s+/g, " ");
+    const key = simplify(name);
+    if (!name || seen.has(key)) continue;
+    seen.add(key);
+    names.push(name);
+  }
+  return names;
+}
+
+/** Sorteia somente presentes ainda não chamados; retorna null ao completar o ciclo. */
+export function drawStudent(names: string[], absent: Set<string>, drawn: Set<string>, rand = Math.random): string | null {
+  const available = names.filter((name) => !absent.has(name) && !drawn.has(name));
+  return available.length ? available[Math.floor(rand() * available.length)] : null;
+}
+
+/** Distribui os presentes em grupos com diferença máxima de uma pessoa. */
+export function balancedGroups(names: string[], absent: Set<string>, groupCount: number, rand: () => number = Math.random): string[][] {
+  const present = shuffled(names.filter((name) => !absent.has(name)), rand);
+  const groups = Array.from({ length: Math.max(1, Math.floor(groupCount)) }, () => [] as string[]);
+  present.forEach((name, index) => groups[index % groups.length].push(name));
+  return groups;
+}
+
+// ───────────────────────── Memória das Conexões ─────────────────────────
+export type ConnectionPair = { id: string; concept: string; definition: string };
+export type ConnectionCard = { key: string; pairId: string; side: "concept" | "definition"; text: string };
+
+/** Uma conexão por linha: conceito - definição. */
+export function parseConnectionPairs(text: string): ConnectionPair[] {
+  const seen = new Set<string>();
+  const pairs: ConnectionPair[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    const parts = line.split(/\s+(?:-|\|)\s+|\|/);
+    const concept = (parts.shift() ?? "").trim();
+    const definition = parts.join(" ").trim();
+    const key = simplify(`${concept} ${definition}`);
+    if (!concept || !definition || seen.has(key)) continue;
+    seen.add(key);
+    pairs.push({ id: `par-${pairs.length + 1}`, concept, definition });
+  }
+  return pairs;
+}
+
+export function buildConnectionDeck(pairs: ConnectionPair[], rand: () => number = Math.random): ConnectionCard[] {
+  return shuffled(pairs.flatMap((pair) => [
+    { key: `${pair.id}-c`, pairId: pair.id, side: "concept" as const, text: pair.concept },
+    { key: `${pair.id}-d`, pairId: pair.id, side: "definition" as const, text: pair.definition },
+  ]), rand);
+}
+
+export const CONNECTION_SAMPLE = `Átomo - Menor unidade de um elemento químico
+Elétron - Partícula de carga negativa
+Próton - Partícula positiva localizada no núcleo
+Nêutron - Partícula sem carga elétrica
+pH ácido - Valor menor que 7
+pH básico - Valor maior que 7
+Fusão - Passagem do estado sólido para o líquido
+Vaporização - Passagem do estado líquido para o gasoso
+Sublimação - Passagem direta entre sólido e gás
+Filtração - Separação com filtro ou papel poroso
+Destilação - Separação por aquecimento e condensação
+Catalisador - Acelera uma reação sem ser consumido
+Isótopos - Átomos do mesmo elemento com massas diferentes
+Solvente - Substância que dissolve o soluto
+Fotossíntese - Produção de glicose usando luz e gás carbônico`;
+
+// ───────────────────────── Cabo de Guerra ─────────────────────────
+export const TUG_WIN_PULLS = 5;
+/** A equipe 0 puxa para a esquerda (−1) e a equipe 1 para a direita (+1). */
+export function tugPosition(position: number, team: number, correct: boolean): number {
+  if (!correct) return position;
+  return Math.max(-TUG_WIN_PULLS, Math.min(TUG_WIN_PULLS, position + (team === 0 ? -1 : 1)));
+}
+export function tugWinner(position: number): number | null {
+  if (position <= -TUG_WIN_PULLS) return 0;
+  if (position >= TUG_WIN_PULLS) return 1;
+  return null;
+}
+
+// ───────────────────────── Verdadeiro ou Falso ─────────────────────────
+export type TrueFalseStatement = { statement: string; answer: boolean; why: string };
+export const TRUE_FALSE_STATEMENTS: TrueFalseStatement[] = [
+  { statement: "A água é formada por dois átomos de hidrogênio e um de oxigênio.", answer: true, why: "Sua fórmula é H₂O." },
+  { statement: "O elétron tem carga elétrica positiva.", answer: false, why: "O elétron é negativo; o próton é positivo." },
+  { statement: "O símbolo do sódio é Na.", answer: true, why: "Na vem do latim natrium." },
+  { statement: "Uma solução com pH 2 é básica.", answer: false, why: "pH menor que 7 indica meio ácido." },
+  { statement: "Vaporização é a passagem do líquido para o gasoso.", answer: true, why: "Evaporação e ebulição são formas de vaporização." },
+  { statement: "A fotossíntese consome oxigênio e libera gás carbônico.", answer: false, why: "Ela consome CO₂ e libera O₂." },
+  { statement: "O hidrogênio tem número atômico 1.", answer: true, why: "Seu núcleo mais comum tem um próton." },
+  { statement: "O béquer mede volumes com mais precisão que a pipeta volumétrica.", answer: false, why: "A pipeta volumétrica é a vidraria precisa." },
+  { statement: "O sal de cozinha é cloreto de sódio.", answer: true, why: "Sua fórmula é NaCl." },
+  { statement: "O neônio é um gás nobre.", answer: true, why: "Ele pertence ao grupo 18 da tabela periódica." },
+  { statement: "A filtração separa um sólido insolúvel de um líquido.", answer: true, why: "O filtro retém as partículas sólidas." },
+  { statement: "A ferrugem é uma transformação física.", answer: false, why: "Ela é uma oxidação, portanto uma transformação química." },
+  { statement: "O mercúrio é líquido à temperatura ambiente.", answer: true, why: "Seu ponto de fusão é cerca de −39 °C." },
+  { statement: "Uma molécula de CO₂ possui dois átomos no total.", answer: false, why: "Possui três: um carbono e dois oxigênios." },
+  { statement: "O núcleo contém prótons e nêutrons.", answer: true, why: "Os elétrons ficam na eletrosfera." },
+  { statement: "O símbolo do ouro é Ag.", answer: false, why: "Ouro é Au; Ag é prata." },
+  { statement: "A neutralização entre ácido e base pode formar sal e água.", answer: true, why: "É a reação clássica de neutralização." },
+  { statement: "A combustão pode ocorrer sem oxigênio e sem calor.", answer: false, why: "O triângulo do fogo requer combustível, comburente e calor." },
+  { statement: "Mendeleev deixou espaços para elementos ainda desconhecidos.", answer: true, why: "Ele usou esses espaços para prever propriedades." },
+  { statement: "Água e óleo formam uma mistura homogênea.", answer: false, why: "Eles formam duas fases visíveis." },
+  { statement: "O alumínio é um metal.", answer: true, why: "É um metal leve usado em latas e panelas." },
+  { statement: "Mol é uma unidade de quantidade de matéria.", answer: true, why: "Um mol reúne cerca de 6,02 × 10²³ partículas." },
+  { statement: "Fusão é a passagem do gelo para a água líquida.", answer: true, why: "Fusão significa sólido → líquido." },
+  { statement: "Bicarbonato com vinagre libera oxigênio.", answer: false, why: "A espuma contém gás carbônico, CO₂." },
+  { statement: "A água pura tem pH 7 a 25 °C.", answer: true, why: "Nessas condições ela é neutra." },
+  { statement: "Isótopos de um elemento têm números diferentes de prótons.", answer: false, why: "Eles têm os mesmos prótons e diferentes nêutrons." },
+  { statement: "O nitrogênio é o gás mais abundante no ar.", answer: true, why: "Ele corresponde a cerca de 78% do ar." },
+  { statement: "Um catalisador é sempre consumido durante a reação.", answer: false, why: "Ele acelera a reação sem ser consumido." },
+  { statement: "Diamante e grafite são formas do elemento carbono.", answer: true, why: "São alotropos diferentes do carbono." },
+  { statement: "Sublimação é a passagem direta entre sólido e gás.", answer: true, why: "Não há passagem pelo estado líquido." },
+];
+
+// ───────────────────────── Quiz Show ─────────────────────────
+export const QUIZ_VALUES = [100, 200, 300, 400, 500] as const;
+export type QuizShowCategory = { name: string; questions: RaceQuestion[] };
+const quizIndexes = [
+  { name: "Elementos", indexes: [2, 6, 9, 15, 20] },
+  { name: "Átomo", indexes: [1, 13, 14, 21, 25] },
+  { name: "Substâncias", indexes: [0, 8, 11, 19, 28] },
+  { name: "Processos", indexes: [4, 10, 16, 22, 29] },
+  { name: "Química e Natureza", indexes: [5, 17, 23, 26, 27] },
+  { name: "Revisão Geral", indexes: [3, 7, 12, 18, 24] },
+];
+/** Seis categorias com cinco valores, sem repetir as 30 perguntas da corrida. */
+export const QUIZ_SHOW_CATEGORIES: QuizShowCategory[] = quizIndexes.map((category) => ({
+  name: category.name,
+  questions: category.indexes.map((index) => RACE_QUESTIONS[index]),
+}));
+export const quizCellId = (category: number, value: number) => `${category}-${value}`;
+export function quizShowWinners(scores: number[]): number[] {
+  const best = Math.max(...scores);
+  return scores.map((score, index) => score === best ? index : -1).filter((index) => index >= 0);
+}
+
+// ───────────────────────── Batalha Naval do Conhecimento ─────────────────────────
+export type NavalShip = { id: number; cells: number[] };
+/** Frota sem sobreposição, em navios de 4, 3, 3 e 2 casas. */
+export function generateNavalFleet(size = 6, rand = Math.random): NavalShip[] {
+  const occupied = new Set<number>();
+  const ships: NavalShip[] = [];
+  for (const [id, length] of [4, 3, 3, 2].entries()) {
+    let placed = false;
+    for (let attempt = 0; attempt < 500 && !placed; attempt++) {
+      const horizontal = rand() < 0.5;
+      const row = Math.floor(rand() * size);
+      const column = Math.floor(rand() * size);
+      const cells = Array.from({ length }, (_, offset) => {
+        const r = row + (horizontal ? 0 : offset);
+        const c = column + (horizontal ? offset : 0);
+        return r * size + c;
+      });
+      if (cells.some((cell) => {
+        const r = Math.floor(cell / size);
+        const c = cell % size;
+        return r >= size || c >= size || (horizontal && r !== row) || (!horizontal && c !== column) || occupied.has(cell);
+      })) continue;
+      cells.forEach((cell) => occupied.add(cell));
+      ships.push({ id, cells });
+      placed = true;
+    }
+    if (!placed) throw new Error("Não foi possível posicionar a frota.");
+  }
+  return ships;
+}
+export const navalShipAt = (fleet: NavalShip[], cell: number) => fleet.find((ship) => ship.cells.includes(cell));
+export const navalShipSunk = (ship: NavalShip, hits: Set<number>) => ship.cells.every((cell) => hits.has(cell));
+export const navalAllSunk = (fleet: NavalShip[], hits: Set<number>) => fleet.every((ship) => navalShipSunk(ship, hits));

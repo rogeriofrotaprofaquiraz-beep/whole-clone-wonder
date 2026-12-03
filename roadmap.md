@@ -102,3 +102,11 @@
 - [x] Sala Secreta: cadeados abertos por acertos em dinâmica colaborativa.
 - [x] Bingo Escolar: sorteio com som opcional, cartelas diferentes, marcação e impressão.
 - [x] Testar regras e fluxos no navegador: 23 testes, partidas concluídas, impressão e celular sem transbordamento.
+
+# Roadmap (prompt-96)
+- [x] Sorteador de Alunos e Grupos: ausências, sorteio sem repetição e grupos equilibrados.
+- [x] Memória das Conexões: pares conceito–definição editáveis, equipes e modo de explicação oral.
+- [x] Cabo de Guerra e Verdadeiro ou Falso: disputa por equipes, explicações e recompensas.
+- [x] Quiz Show: categorias e valores de 100 a 500 pontos, com placar de equipes.
+- [x] Batalha Naval do Conhecimento em Minijogos: perguntas liberam tiros e navio afundado dá bônus.
+- [x] Regras e fluxos verificados no navegador com conta temporária, inclusive pagamento de 15⚛ na carteira, celular sem transbordamento e 217 testes aprovados.
