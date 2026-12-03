@@ -18,16 +18,21 @@ import Detective from "@/components/minijogos/Detective";
 import DetectiveCases from "@/components/minijogos/DetectiveCases";
 import { KidMemory, KidInitial, KidCount, KidRead } from "@/components/minijogos/KidsKit";
 import ClassroomTools from "@/components/minijogos/ClassroomTools";
+import TeamRace from "@/components/minijogos/TeamRace";
+import PuzzleMaker from "@/components/minijogos/PuzzleMaker";
 
 type GameKey = "moleculas" | "biologicas" | "caca" | "planeta" | "escape" | "pilhas" | "temperatura"
-  | "stop" | "baloes" | "quemsou" | "linha" | "detetive" | "kids" | "placar";
-type GameInfo = { key: GameKey; emoji: string; title: string; area: string; desc: string; tool?: boolean };
+  | "stop" | "baloes" | "quemsou" | "linha" | "detetive" | "kids" | "placar" | "corrida" | "atividades";
+/** tool: ferramenta sem Átomos; own: o jogo controla as próprias rodadas (fora do Runner). */
+type GameInfo = { key: GameKey; emoji: string; title: string; area: string; desc: string; tool?: boolean; own?: boolean };
 const CLASS_GAMES: GameInfo[] = [
   { key: "stop", emoji: "✋", title: "Stop · Adedonha Química", area: "Vocabulário", desc: "Sorteie a letra e complete elemento, substância, vidraria, processo e cientista antes do tempo acabar." },
   { key: "baloes", emoji: "🎈", title: "Força dos Balões", area: "Vocabulário", desc: "Descubra a palavra da Química com dicas e figuras. Cada letra errada estoura um balão." },
   { key: "quemsou", emoji: "❓", title: "Quem Sou Eu?", area: "Dedução", desc: "Descubra o elemento, a substância ou o cientista com pistas reveladas aos poucos. Menos pistas, mais pontos." },
   { key: "linha", emoji: "📅", title: "Linha do Tempo", area: "História e processos", desc: "Coloque na ordem certa os modelos atômicos, as descobertas e as etapas dos processos químicos." },
   { key: "detetive", emoji: "🕵️", title: "Detetive da Turma", area: "Investigação", desc: "Vença desafios para revelar pistas, elimine suspeitos e descubra a substância misteriosa." },
+  { key: "corrida", emoji: "🏁", title: "Corrida das Equipes", area: "Revisão em equipes", own: true, desc: "As equipes respondem, jogam o dado e avançam pelo tabuleiro. Casas especiais avançam, voltam ou dão outra jogada." },
+  { key: "atividades", emoji: "🔎", title: "Caça-Palavras e Cruzadinha", area: "Atividades para imprimir", tool: true, desc: "Digite as palavras da aula e gere caça-palavras e cruzadinha para projetar ou imprimir, com gabarito." },
   { key: "kids", emoji: "🧸", title: "Kit Química Kids", area: "Educação Infantil", desc: "Memória visual, letra inicial, contagem de átomos e leitura com figuras e apoio de voz." },
   { key: "placar", emoji: "⏱️", title: "Placar da Turma", area: "Ferramentas do professor", desc: "Placar de equipes, cronômetro, dado, moeda e semáforo de barulho para usar em sala.", tool: true },
 ];
@@ -91,9 +96,11 @@ export default function Minijogos() {
             </div>
           </>
         )}
-        {info?.tool && <ClassroomTools />}
+        {game === "placar" && <ClassroomTools />}
+        {game === "atividades" && <PuzzleMaker />}
+        {game === "corrida" && <TeamRace onFinish={payout} />}
         {game === "detetive" && !count && <DetectiveCases onChange={setDetectiveCases} />}
-        {game && !info?.tool && !count && (
+        {game && !info?.tool && !info?.own && !count && (
           <Card className="p-6 space-y-4 text-center">
             <h2 className="text-xl font-bold text-foreground">{info?.emoji} {info?.title}</h2>
             <p className="text-muted-foreground">Quantas perguntas?</p>
