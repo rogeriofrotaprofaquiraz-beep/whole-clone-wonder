@@ -5,6 +5,8 @@ import { applyStudioEnvironment, buildResourceModel, rockGeometry, surfaceTextur
 import { cameraRelativeMovement, isNight, stepSurvival, survivalProtection, type AdventureDirection, type AdventureSurvival } from "@/game/sim/adventureSurvival";
 import { historicalOutfit } from "@/lib/adventureOutfits";
 import type { EraTool } from "@/lib/eraStories";
+import { eraExperiment, type ReactionEffect } from "@/lib/eraExperiments";
+import { Button } from "@/components/ui/button";
 
 export type { AdventureDirection } from "@/game/sim/adventureSurvival";
 export type AdventureAvatar = {
@@ -12,6 +14,15 @@ export type AdventureAvatar = {
   hair_color?: string | null;
   outfit?: string | null;
   accessories?: string[] | null;
+};
+export type AdventureDemonstration = {
+  step: number;
+  total: number;
+  action: string;
+  observation: string;
+  resourceIds: string[];
+  effect: ReactionEffect;
+  onAdvance: () => void;
 };
 
 function tokenColor(name: string) {
@@ -231,23 +242,38 @@ function makeAvatar(avatar: AdventureAvatar, eraIndex: number) {
   const costume = historicalOutfit(eraIndex);
   const clothing = tokenColor(avatar.outfit === "outfit_heroi" ? "--world-fire" : avatar.outfit === "outfit_futurista" ? "--world-water" : costume.kind === "hide" ? "--world-wood" : costume.kind === "armor" ? "--world-metal" : "--primary");
   group.userData.costume = costume.kind;
-  const torso = mesh(new THREE.CapsuleGeometry(0.36, 0.55, 8, 20), clothing); torso.position.y = 1.55; torso.scale.z = 0.7; group.add(torso);
+  const torso = mesh(new THREE.CapsuleGeometry(0.36, 0.55, 12, 32), clothing); torso.position.y = 1.55; torso.scale.z = 0.7; group.add(torso);
+  (torso.material as THREE.MeshStandardMaterial).roughness = 0.62;
+  const collar = mesh(new THREE.TorusGeometry(0.2, 0.035, 10, 32), tokenColor("--world-label")); collar.rotation.x = Math.PI / 2; collar.position.set(0, 2, 0); collar.scale.z = 0.7; group.add(collar);
   const neck = mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.2, 16), skin); neck.position.y = 2.1; group.add(neck);
-  const head = mesh(new THREE.SphereGeometry(0.34, 32, 24), skin); head.position.y = 2.45; head.scale.set(0.92, 1.05, 0.95); group.add(head);
-  const hairTop = mesh(new THREE.SphereGeometry(0.36, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.55), hair); hairTop.position.set(0, 2.5, -0.02); group.add(hairTop);
+  const head = mesh(new THREE.SphereGeometry(0.34, 48, 32), skin); head.position.y = 2.45; head.scale.set(0.92, 1.05, 0.95); group.add(head);
+  (head.material as THREE.MeshStandardMaterial).roughness = 0.58;
+  for (const x of [-0.32, 0.32]) { const ear = mesh(new THREE.SphereGeometry(0.075, 20, 16), skin); ear.scale.set(0.55, 1, 0.5); ear.position.set(x, 2.44, 0); group.add(ear); }
+  const hairTop = mesh(new THREE.SphereGeometry(0.36, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.55), hair); hairTop.position.set(0, 2.5, -0.02); group.add(hairTop);
+  for (let index = 0; index < 5; index++) { const lock = mesh(new THREE.CapsuleGeometry(0.055, 0.2, 6, 12), hair); lock.position.set((index - 2) * 0.11, 2.54 - Math.abs(index - 2) * 0.025, 0.27); lock.rotation.z = (index - 2) * -0.12; group.add(lock); }
   const eyeMaterial = new THREE.MeshStandardMaterial({ color: tokenColor("--world-label-bg"), roughness: 0.2 });
-  for (const x of [-0.12, 0.12]) { const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 16, 12), eyeMaterial); eye.position.set(x, 2.48, 0.3); group.add(eye); }
+  const irisMaterial = new THREE.MeshStandardMaterial({ color: tokenColor("--world-label"), roughness: 0.15 });
+  for (const x of [-0.12, 0.12]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.065, 24, 16), eyeMaterial); eye.scale.set(1, 0.72, 0.38); eye.position.set(x, 2.48, 0.3); group.add(eye);
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.028, 20, 12), irisMaterial); pupil.position.set(x, 2.48, 0.34); group.add(pupil);
+    const brow = mesh(new THREE.BoxGeometry(0.12, 0.022, 0.025), hair); brow.position.set(x, 2.59, 0.3); brow.rotation.z = x < 0 ? -0.08 : 0.08; group.add(brow);
+  }
+  const nose = mesh(new THREE.SphereGeometry(0.052, 20, 16), skin); nose.scale.set(0.65, 1, 0.85); nose.position.set(0, 2.4, 0.34); group.add(nose);
+  const mouth = mesh(new THREE.TorusGeometry(0.072, 0.012, 8, 24, Math.PI), irisMaterial); mouth.position.set(0, 2.31, 0.3); mouth.rotation.z = Math.PI; group.add(mouth);
   const limbs: THREE.Object3D[] = [];
   for (const x of [-0.5, 0.5]) {
     const pivot = new THREE.Group(); pivot.position.set(x, 1.95, 0);
-    const arm = mesh(new THREE.CapsuleGeometry(0.1, 0.65, 6, 12), skin); arm.position.y = -0.42; pivot.add(arm);
+    const sleeve = mesh(new THREE.CapsuleGeometry(0.12, 0.26, 8, 20), clothing); sleeve.position.y = -0.2; pivot.add(sleeve);
+    const arm = mesh(new THREE.CapsuleGeometry(0.095, 0.42, 8, 20), skin); arm.position.y = -0.56; pivot.add(arm);
+    const hand = mesh(new THREE.SphereGeometry(0.12, 24, 16), skin); hand.scale.set(0.8, 1.05, 0.65); hand.position.y = -0.86; pivot.add(hand);
     if (avatar.accessories?.includes("acc_luvas")) { const glove = mesh(new THREE.SphereGeometry(0.12, 16, 12), tokenColor("--world-label")); glove.position.y = -0.82; pivot.add(glove); }
     group.add(pivot); limbs.push(pivot);
   }
   for (const x of [-0.2, 0.2]) {
     const pivot = new THREE.Group(); pivot.position.set(x, 1.0, 0);
-    const leg = mesh(new THREE.CapsuleGeometry(0.13, 0.62, 6, 12), clothing); leg.position.y = -0.48; pivot.add(leg);
-    const shoe = mesh(new THREE.CapsuleGeometry(0.1, 0.16, 4, 10), tokenColor("--world-label-bg")); shoe.rotation.x = Math.PI / 2; shoe.position.set(0, -0.92, 0.07); pivot.add(shoe);
+    const leg = mesh(new THREE.CapsuleGeometry(0.13, 0.62, 8, 20), clothing); leg.position.y = -0.48; pivot.add(leg);
+    const shoe = mesh(new THREE.CapsuleGeometry(0.12, 0.2, 8, 20), tokenColor("--world-label-bg")); shoe.rotation.x = Math.PI / 2; shoe.position.set(0, -0.92, 0.09); pivot.add(shoe);
+    const sole = mesh(new THREE.BoxGeometry(0.23, 0.045, 0.36), tokenColor("--world-label")); sole.position.set(0, -1.0, 0.09); pivot.add(sole);
     group.add(pivot); limbs.push(pivot);
   }
   if (["hide", "tunic", "robe", "labcoat"].includes(costume.kind)) {
@@ -277,7 +303,64 @@ function makeAvatar(avatar: AdventureAvatar, eraIndex: number) {
   return group;
 }
 
-export default function AdventureWorld({ era, eraIndex, avatar, direction, paused, onCollect, collectedIds, position, onPosition, survival, onSurvival, activeTool }: {
+function makeReactionEffect(effect: ReactionEffect) {
+  const group = new THREE.Group();
+  const energy = tokenColor("--world-energy");
+  const water = tokenColor("--world-water");
+  if (effect === "flame" || effect === "heat") {
+    const flame = makeFlame(effect === "flame" ? 0.65 : 0.45);
+    group.add(flame);
+    return group;
+  }
+  if (effect === "atoms") {
+    const positions: [number, number, number][] = [[-0.35, 0.25, 0], [0.35, 0.25, 0], [0, 0.65, 0]];
+    positions.forEach((position, index) => {
+      const atom = mesh(new THREE.SphereGeometry(0.19, 24, 18), index === 1 ? water : energy);
+      atom.position.set(...position); group.add(atom);
+    });
+    return group;
+  }
+  if (effect === "crystals") {
+    for (let index = 0; index < 7; index++) {
+      const crystal = mesh(new THREE.OctahedronGeometry(0.13 + (index % 3) * 0.04, 1), index % 2 ? energy : water);
+      const angle = index / 7 * Math.PI * 2;
+      crystal.position.set(Math.cos(angle) * 0.4, 0.2 + (index % 3) * 0.12, Math.sin(angle) * 0.25);
+      group.add(crystal);
+    }
+    return group;
+  }
+  const count = effect === "beam" ? 12 : 10;
+  for (let index = 0; index < count; index++) {
+    const particle = mesh(new THREE.SphereGeometry(effect === "beam" ? 0.055 : 0.08, 16, 12), index % 2 ? energy : water);
+    particle.userData.index = index;
+    particle.userData.effect = effect;
+    group.add(particle);
+  }
+  return group;
+}
+
+function makeReactionBench(era: ChemistryEra, resourceIds: string[]) {
+  const group = new THREE.Group();
+  const wood = tokenColor("--world-wood");
+  const top = mesh(new THREE.BoxGeometry(3, 0.16, 1.15), wood); top.position.y = 1.05; group.add(top);
+  for (const x of [-1.25, 1.25]) for (const z of [-0.4, 0.4]) {
+    const leg = mesh(new THREE.CylinderGeometry(0.08, 0.11, 1, 12), wood); leg.position.set(x, 0.5, z); group.add(leg);
+  }
+  const models = resourceIds.map((id, index) => {
+    const resource = era.resources.find((item) => item.id === id);
+    const model = resource ? buildResourceModel(resource) : new THREE.Group();
+    model.scale.setScalar(0.48);
+    model.position.set((index - 1) * 0.85, 1.14, 0);
+    model.userData.homeX = model.position.x;
+    group.add(model);
+    return model;
+  });
+  group.userData.resourceModels = models;
+  group.visible = false;
+  return group;
+}
+
+export default function AdventureWorld({ era, eraIndex, avatar, direction, paused, onCollect, collectedIds, position, onPosition, survival, onSurvival, activeTool, demonstration }: {
   era: ChemistryEra;
   eraIndex: number;
   avatar: AdventureAvatar;
@@ -290,8 +373,11 @@ export default function AdventureWorld({ era, eraIndex, avatar, direction, pause
   survival: AdventureSurvival;
   onSurvival: (state: AdventureSurvival) => void;
   activeTool: EraTool | null;
+  demonstration: AdventureDemonstration | null;
 }) {
   const host = useRef<HTMLDivElement>(null);
+  const demonstrationRef = useRef(demonstration);
+  demonstrationRef.current = demonstration;
   const directionRef = useRef(direction);
   const pausedRef = useRef(paused);
   const collectRef = useRef(onCollect);
@@ -313,7 +399,7 @@ export default function AdventureWorld({ era, eraIndex, avatar, direction, pause
     const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 120);
     camera.position.set(7, 6, 9);
     const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio * 1.25, 2.5));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -380,6 +466,12 @@ export default function AdventureWorld({ era, eraIndex, avatar, direction, pause
     scene.add(campfire);
     const player = makeAvatar(avatar, eraIndex); scene.add(player);
     player.position.set(savedRef.current.position.x, 0, savedRef.current.position.z);
+    const reactionBench = makeReactionBench(era, eraExperiment(era).steps.map((entry) => entry.resourceId));
+    const reactionEffect = makeReactionEffect(eraExperiment(era).effect);
+    reactionEffect.position.set(0, 1.35, 0.05);
+    reactionEffect.visible = false;
+    reactionBench.add(reactionEffect);
+    scene.add(reactionBench);
     const heldTool = activeTool ? makeHeldTool(activeTool) : null;
     if (heldTool) {
       heldTool.position.set(0.75, 1.5, 0.18);
@@ -457,6 +549,39 @@ export default function AdventureWorld({ era, eraIndex, avatar, direction, pause
           lastPositionSave = elapsed;
         }
       }
+      const demo = demonstrationRef.current;
+      reactionBench.visible = !!demo;
+      reactionEffect.visible = !!demo && demo.step === demo.total - 1;
+      if (demo) {
+        player.rotation.y = 0;
+        reactionBench.position.set(player.position.x, 0, player.position.z + 1.75);
+        const models = reactionBench.userData.resourceModels as THREE.Object3D[];
+        models.forEach((model, index) => {
+          model.visible = index <= demo.step;
+          model.position.y = 1.14 + (index === demo.step ? Math.sin(elapsed * 4) * 0.06 : 0);
+          model.rotation.y += index === demo.step ? delta * 1.5 : 0;
+        });
+        const demoLimbs = player.userData.limbs as THREE.Object3D[];
+        demoLimbs.forEach((limb, index) => {
+          if (index < 2) {
+            limb.rotation.x = -0.75 - demo.step * 0.12 + Math.sin(elapsed * 5 + index) * 0.22;
+            limb.rotation.z = index === 0 ? 0.18 : -0.18;
+          } else {
+            limb.rotation.x = 0;
+          }
+        });
+        reactionEffect.rotation.y = Math.sin(elapsed * 1.8) * 0.25;
+        reactionEffect.children.forEach((particle, index) => {
+          const effect = particle.userData.effect as ReactionEffect | undefined;
+          if (effect === "beam") {
+            particle.position.set((index / 11 - 0.5) * 1.8, 0.35 + Math.sin(elapsed * 7 + index) * 0.12, 0);
+          } else if (effect) {
+            const angle = index / 10 * Math.PI * 2 + elapsed * (effect === "mix" ? 2 : 0.35);
+            const radius = effect === "mix" ? 0.42 : 0.3;
+            particle.position.set(Math.cos(angle) * radius, 0.18 + ((elapsed * 0.35 + index * 0.13) % 1) * 0.9, Math.sin(angle) * radius);
+          }
+        });
+      }
       const night = isNight(simRef.current.worldTime);
       nightBlend = THREE.MathUtils.damp(nightBlend, night ? 1 : 0, 2, delta);
       sky.copy(daySky).lerp(nightSky, nightBlend);
@@ -483,9 +608,12 @@ export default function AdventureWorld({ era, eraIndex, avatar, direction, pause
         predator.position.set(player.position.x + Math.cos(angle) * radius, 0, player.position.z + Math.sin(angle) * radius);
         predator.lookAt(player.position.x, 0.8, player.position.z);
       });
-      const desired = new THREE.Vector3(player.position.x + 7, 5.5, player.position.z + 8);
+      const desired = demo
+        ? new THREE.Vector3(player.position.x + 3.4, 3.4, player.position.z + 5.2)
+        : new THREE.Vector3(player.position.x + 7, 5.5, player.position.z + 8);
       camera.position.lerp(desired, 1 - Math.exp(-4 * delta));
-      camera.lookAt(player.position.x, 1.35, player.position.z);
+      if (demo) camera.lookAt(player.position.x, 1.4, player.position.z + 0.8);
+      else camera.lookAt(player.position.x, 1.35, player.position.z);
       renderer.render(scene, camera);
       container.dataset.sceneReady = "1";
     };
@@ -504,5 +632,14 @@ export default function AdventureWorld({ era, eraIndex, avatar, direction, pause
     };
   }, [era, eraIndex, avatar, activeTool]);
 
-  return <div ref={host} className="h-[420px] w-full overflow-hidden rounded-xl border border-border bg-secondary sm:h-[520px]" />;
+  return <div className="relative h-[420px] w-full overflow-hidden rounded-xl border border-border bg-secondary sm:h-[520px]">
+    <div ref={host} className="h-full w-full" />
+    {demonstration && <section className="absolute inset-x-3 bottom-3 space-y-2 rounded-xl border border-primary/40 bg-background/95 p-3 shadow-lg backdrop-blur sm:left-auto sm:w-[390px]" aria-label="Demonstração da reação">
+      <div className="flex items-center justify-between gap-2"><span className="text-xs font-bold text-primary">ETAPA {demonstration.step + 1} DE {demonstration.total}</span><span className="text-xs text-muted-foreground">Seu personagem está realizando o experimento</span></div>
+      <h3 className="font-black text-foreground">{demonstration.action}</h3>
+      <p className="text-sm text-muted-foreground">{demonstration.observation}</p>
+      <div className="flex gap-1" aria-hidden>{Array.from({ length: demonstration.total }, (_, index) => <span key={index} className={`h-1.5 flex-1 rounded-full ${index <= demonstration.step ? "bg-primary" : "bg-muted"}`} />)}</div>
+      <Button className="w-full" onClick={demonstration.onAdvance}>{demonstration.step + 1 >= demonstration.total ? "Ver resultado e responder" : "Realizar próxima etapa"}</Button>
+    </section>}
+  </div>;
 }

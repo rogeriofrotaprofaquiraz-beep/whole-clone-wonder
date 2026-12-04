@@ -15,8 +15,11 @@ vi.mock("@/components/game/GameCheckpoint", async () => {
 vi.mock("@/components/game/HeroPortrait", () => ({ HeroPortrait: () => null }));
 vi.mock("./PeriodicDiscoveries", () => ({ default: () => null }));
 vi.mock("./AdventureWorld", () => ({
-  default: ({ era, onCollect }: { era: ChemistryEra; onCollect: (resource: EraResource) => void }) => (
-    <div>{era.resources.map((resource) => <button key={resource.id} onClick={() => onCollect(resource)}>{resource.id}</button>)}</div>
+  default: ({ era, onCollect, demonstration }: { era: ChemistryEra; onCollect: (resource: EraResource) => void; demonstration?: { step: number; total: number; action: string; observation: string; onAdvance: () => void } | null }) => (
+    <div>
+      {era.resources.map((resource) => <button key={resource.id} onClick={() => onCollect(resource)}>{resource.id}</button>)}
+      {demonstration && <section aria-label="Demonstração da reação"><p>{demonstration.action}</p><p>{demonstration.observation}</p><button onClick={demonstration.onAdvance}>{demonstration.step + 1 >= demonstration.total ? "Ver resultado e responder" : "Realizar próxima etapa"}</button></section>}
+    </div>
   ),
 }));
 vi.mock("@/game/render/adventureModels", () => ({ resourceThumbnails: () => ({}) }));
@@ -37,6 +40,20 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+async function collectFireResources() {
+  for (const id of ["galho", "silex", "capim"]) fireEvent.click(await screen.findByRole("button", { name: id }));
+}
+async function performCorrectExperiment() {
+  for (const name of ["Capim seco", "Galhos secos", "Sílex"]) fireEvent.click(screen.getByRole("button", { name: `Juntar ${name}` }));
+  fireEvent.click(screen.getByRole("button", { name: "Testar esta sequência na bancada" }));
+  expect(screen.getAllByText("Preparar o material inicial").length).toBeGreaterThan(0);
+  fireEvent.click(screen.getByRole("button", { name: "Realizar próxima etapa" }));
+  expect(screen.getAllByText("Montar a pequena fogueira").length).toBeGreaterThan(0);
+  fireEvent.click(screen.getByRole("button", { name: "Realizar próxima etapa" }));
+  expect(screen.getAllByText("Produzir uma faísca").length).toBeGreaterThan(0);
+  fireEvent.click(screen.getByRole("button", { name: "Ver resultado e responder" }));
+}
+
 it("leva a tela ao desafio assim que os recursos são reunidos e bloqueia uma segunda abertura", async () => {
   render(<ErasAdventure onFinish={vi.fn()} />);
   fireEvent.click(screen.getByRole("button", { name: "Entrar na aventura" }));
@@ -46,7 +63,7 @@ it("leva a tela ao desafio assim que os recursos são reunidos e bloqueia uma se
 
   await waitFor(() => expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "start" }));
   expect(screen.getByRole("region", { name: "Desafio da descoberta" })).toBeVisible();
-  expect(screen.getByRole("button", { name: "Responda ao desafio para continuar" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Conclua o experimento para continuar" })).toBeDisabled();
 });
 
 it("pede para juntar os recursos e pergunta o que a combinação produz", async () => {
@@ -55,18 +72,36 @@ it("pede para juntar os recursos e pergunta o que a combinação produz", async 
   for (const id of ["galho", "silex", "capim"]) fireEvent.click(await screen.findByRole("button", { name: id }));
 
   expect(screen.queryByText("Juntando Galhos secos + Sílex + Capim seco, o que você obtém?")).toBeNull();
-  for (const name of ["Galhos secos", "Sílex", "Capim seco"]) fireEvent.click(screen.getByRole("button", { name: `Juntar ${name}` }));
+  await performCorrectExperiment();
 
   expect(screen.getByText("Juntando Galhos secos + Sílex + Capim seco, o que você obtém?")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Fogo (combustão)" }));
   await waitFor(() => expect(screen.getByText("✅ Acertou! +4⚛")).toBeVisible());
 });
 
+it("sequência errada consome um recurso e exige reposição sem cobrar resposta", async () => {
+  render(<ErasAdventure onFinish={vi.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: "Entrar na aventura" }));
+  await collectFireResources();
+  for (const name of ["Galhos secos", "Sílex", "Capim seco"]) fireEvent.click(screen.getByRole("button", { name: `Juntar ${name}` }));
+  fireEvent.click(screen.getByRole("button", { name: "Testar esta sequência na bancada" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("Capim seco foi consumido; colete-o novamente");
+  expect(screen.queryByRole("region", { name: "Desafio da descoberta" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Explore e colete 1 recurso(s)" })).toBeDisabled();
+  expect(account.rpc).not.toHaveBeenCalledWith("answer_adventure_era", expect.anything());
+
+  fireEvent.click(screen.getByRole("button", { name: "capim" }));
+  expect(await screen.findByRole("region", { name: "Desafio da descoberta" })).toBeVisible();
+  await performCorrectExperiment();
+  expect(screen.getByRole("button", { name: "Fogo (combustão)" })).toBeVisible();
+});
+
 it("monta a tocha na oficina e usa um galho para acendê-la no cenário", async () => {
   render(<ErasAdventure onFinish={vi.fn()} />);
   fireEvent.click(screen.getByRole("button", { name: "Entrar na aventura" }));
   for (const id of ["galho", "silex", "capim"]) fireEvent.click(await screen.findByRole("button", { name: id }));
-  for (const name of ["Galhos secos", "Sílex", "Capim seco"]) fireEvent.click(screen.getByRole("button", { name: `Juntar ${name}` }));
+  await performCorrectExperiment();
   fireEvent.click(screen.getByRole("button", { name: "Fogo (combustão)" }));
   fireEvent.click(await screen.findByRole("button", { name: "Montar Tocha de galho" }));
   fireEvent.click(screen.getByRole("button", { name: "Acender na fogueira no cenário" }));
@@ -100,7 +135,7 @@ it("resposta correta credita quatro Átomos na era sem aguardar fim da jornada",
   render(<ErasAdventure onFinish={vi.fn()} />);
   fireEvent.click(screen.getByRole("button", { name: "Entrar na aventura" }));
   for (const id of ["galho", "silex", "capim"]) fireEvent.click(await screen.findByRole("button", { name: id }));
-  for (const name of ["Galhos secos", "Sílex", "Capim seco"]) fireEvent.click(screen.getByRole("button", { name: `Juntar ${name}` }));
+  await performCorrectExperiment();
   fireEvent.click(screen.getByRole("button", { name: "Fogo (combustão)" }));
   await screen.findByText("+4⚛ na carteira");
   expect(account.rpc).toHaveBeenCalledWith("answer_adventure_era", { _run: "run-one", _era: 0, _answer: 0 });
