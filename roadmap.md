@@ -154,3 +154,9 @@
 - [x] Permitir ao administrador reiniciar a fase atual ou escolher qualquer era, preservando carteira, roupas e descobertas.
 - [x] Ajustar roupas por período histórico e manter personalização entre eras.
 - [x] Creditar 4⚛ por acerto e 1⚛ por erro imediatamente, uma vez por era/jornada; compra do aluno (54→14⚛) e equipamento preservados na viagem ao cobre e recarga; reinício administrativo sem segundo pagamento conferido. 260 testes aprovados.
+
+# Roadmap (prompt-106)
+- [x] Contar em cada uma das 15 fases quando a descoberta ocorreu, sua história, consequências, melhorias e curiosidades.
+- [x] Permitir montar e equipar a ferramenta de cada era, com modelo visível no personagem e efeitos no cenário.
+- [x] Tornar a tocha acessível na oficina e permitir acendê-la com um galho durante a noite.
+- [x] Testar narrativas, ferramentas e o acendimento noturno da tocha: 264 testes aprovados; fluxo autenticado conferido à noite, com 3→2 galhos, tocha por 60 segundos, modelo na mão e nenhum erro de execução.

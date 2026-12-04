@@ -28,6 +28,15 @@ it("a torch costs one branch, burns for sixty seconds and goes out", () => {
   expect(burned.torchFuel).toBe(0);
 });
 
+it("um galho acende a tocha durante a noite e protege longe da fogueira", () => {
+  const night = { ...INITIAL_SURVIVAL, fireDiscovered: true, wood: 1, worldTime: SURVIVAL.nightStartsAt + 1 };
+  const lit = applySurvivalAction(night, "light-torch");
+  expect(isNight(lit.worldTime)).toBe(true);
+  expect(lit.wood).toBe(0);
+  expect(lit.torchLit).toBe(true);
+  expect(survivalProtection(lit, 20)).toMatchObject({ warm: true, predatorThreat: false });
+});
+
 it("fire warms and repels predators nearby; a carried torch protects away from it", () => {
   const night = { ...INITIAL_SURVIVAL, fireDiscovered: true, fireFuel: 10, worldTime: SURVIVAL.nightStartsAt + 1 };
   expect(isNight(night.worldTime)).toBe(true);

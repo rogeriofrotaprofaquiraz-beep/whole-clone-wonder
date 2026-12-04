@@ -19,6 +19,8 @@ import { historicalOutfit, equippedId } from "@/lib/adventureOutfits";
 import AdventureWardrobe from "./AdventureWardrobe";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import EraStoryCard from "./EraStoryCard";
+import { ERA_TOOLS, eraTool, type EraTool } from "@/lib/eraStories";
 
 const ZERO: AdventureDirection = { x: 0, z: 0 };
 
@@ -53,10 +55,15 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
   const [notes, setNotes] = useGameState("adventure.notes", "");
   const [showClues, setShowClues] = useGameState("adventure.showClues", false);
   const [survival, setSurvival] = useGameState("adventure.survival", INITIAL_SURVIVAL);
+  const [craftedTools, setCraftedTools] = useGameState<string[]>("adventure.tools", []);
+  const [activeToolId, setActiveToolId] = useGameState<string | null>("adventure.activeTool", null);
+  const [toolMessage, setToolMessage] = useState<string | null>(null);
   const discoveryRef = useRef<HTMLDivElement>(null);
   const era = CHEMISTRY_ERAS[eraIndex];
   const question = combinationQuestion(era);
   const product = eraProduct(era);
+  const tool = eraTool(era);
+  const activeTool = Object.values(ERA_TOOLS).find((item) => item.id === activeToolId && craftedTools.includes(item.id)) ?? null;
   const joinedAll = era.resources.every((item) => combined.includes(item.id));
 
   async function refreshCharacter() {
@@ -101,6 +108,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
     }
     setEraIndex(0); setCollected(new Set()); setCombined([]); setScore({ right: 0, wrong: 0 }); setEarned(0); setRewardMessage(null);
     setPosition(ZERO); setDiscovered([]); setShowClues(false); setSurvival(INITIAL_SURVIVAL);
+    setCraftedTools([]); setActiveToolId(null); setToolMessage(null);
     setDone(false); setDiscoveryOpen(false); setSelected(null); setStarted(true); setLoading(false);
   }
   function join(resource: EraResource) {
@@ -110,7 +118,8 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
     if (collected.has(resource.id)) return;
     const next = new Set(collected).add(resource.id);
     setCollected(next);
-    const branches = resource.id === "galho" ? 3 : resource.id.startsWith("galho-extra-") ? 1 : 0;
+    const baseBranches = resource.id === "galho" ? 3 : resource.id.startsWith("galho-extra-") ? 1 : 0;
+    const branches = baseBranches > 0 && activeToolId === "machado-cobre" ? baseBranches + 1 : baseBranches;
     if (branches) {
       setSurvival((current) => ({ ...addBranches(current, branches), revision: current.revision + 1 }));
       toast.success(`🪵 +${branches} galho(s) guardado(s)`);
@@ -128,13 +137,51 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
     }
     setDiscoveryOpen(true);
   }
+  function craftTool(item: EraTool) {
+    setCraftedTools((current) => current.includes(item.id) ? current : [...current, item.id]);
+    setActiveToolId(item.id);
+    setToolMessage(`${item.icon} ${item.name} montada e equipada. ${item.description}`);
+    toast.success(`${item.icon} ${item.name} montada! Agora use-a no cenário.`);
+  }
+  function useTool(item: EraTool) {
+    if (!craftedTools.includes(item.id)) return;
+    setActiveToolId(item.id);
+    if (item.model === "torch") {
+      if (survival.wood < 1) {
+        toast.error("Você tem a tocha, mas precisa coletar um galho para acendê-la.");
+        return;
+      }
+      if (survival.torchLit) {
+        toast.info(`Sua tocha já está acesa por mais ${formatFuel(survival.torchFuel)}.`);
+        return;
+      }
+      setSurvival((current) => applySurvivalAction(current, "light-torch"));
+      toast.success("🔦 Tocha acesa por 1 minuto: a noite ficou iluminada e os predadores se afastaram.");
+    } else {
+      toast.success(`${item.icon} ${item.action}: ferramenta equipada no cenário.`);
+    }
+    setToolMessage(item.observation);
+  }
   function survivalAction(action: SurvivalAction) {
-    if (action !== "discover-fire" && survival.wood < 1) {
+    if (action === "light-torch") {
+      if (!craftedTools.includes("tocha-galho")) craftTool(eraTool("fogo"));
+      const torch = eraTool("fogo");
+      setActiveToolId(torch.id);
+      if (survival.wood < 1) {
+        toast.error("Procure e colete um galho antes.");
+        return;
+      }
+      setSurvival((current) => applySurvivalAction(current, "light-torch"));
+      setToolMessage(torch.observation);
+      toast.success("🔦 Tocha montada e acesa por 1 minuto.");
+      return;
+    }
+    if (survival.wood < 1) {
       toast.error("Procure e colete um galho antes.");
       return;
     }
     setSurvival((current) => applySurvivalAction(current, action));
-    toast.success(action === "feed-fire" ? "🔥 Galho adicionado: mais 1 minuto de fogueira." : "🔦 Tocha acesa por 1 minuto.");
+    toast.success("🔥 Galho adicionado: mais 1 minuto de fogueira.");
   }
   async function answer(index: number) {
     if (selected !== null || answerBusy.current) return;
@@ -173,7 +220,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
     if (eraIndex + 1 >= count) { setDone(true); return; }
     setEraIndex((value) => value + 1); setCollected(new Set()); setCombined([]);
     setPosition(ZERO); setShowClues(false);
-    setDiscoveryOpen(false); setSelected(null); setDirection(ZERO);
+    setDiscoveryOpen(false); setSelected(null); setDirection(ZERO); setToolMessage(null);
   }
 
   if (!started) return (
@@ -215,6 +262,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
       <PeriodicDiscoveries discoveredIds={discovered} />
       <div className="flex flex-wrap justify-between gap-2 items-center"><span className="text-sm text-muted-foreground">{historicalOutfit(eraIndex).label}</span><Button variant="outline" onClick={() => setWardrobeOpen(true)}>Personalizar personagem · {admin ? "∞" : wallet}⚛</Button></div>
       {wardrobe}{adminControls}
+      <EraStoryCard era={era} />
       <Card className="space-y-3 p-3">
         <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-5">
           <div className="rounded-md bg-muted p-2"><b>{isNight(survival.worldTime) ? "🌙 Noite" : "🌞 Dia"}</b><p className="text-xs text-muted-foreground">O ciclo muda durante a exploração</p></div>
@@ -223,10 +271,20 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
           <div className="rounded-md bg-muted p-2"><b>🔦 {survival.torchLit ? formatFuel(survival.torchFuel) : "Apagada"}</b><p className="text-xs text-muted-foreground">Tocha</p></div>
           <div className="col-span-2 rounded-md bg-muted p-2 sm:col-span-1"><b>{survival.warm ? "🧡 Aquecido" : "🥶 Com frio"}</b><p className="text-xs text-muted-foreground">{survival.predatorThreat ? "Predadores próximos: busque a luz" : "A luz afasta predadores"}</p></div>
         </div>
-        {survival.fireDiscovered && <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={survival.wood < 1 || survival.fireFuel >= 360} onClick={() => survivalAction("feed-fire")}>Adicionar galho à fogueira</Button><Button size="sm" variant="secondary" disabled={survival.wood < 1 || survival.torchLit} onClick={() => survivalAction("light-torch")}>{survival.torchLit ? "Tocha acesa" : "Acender tocha (1 galho)"}</Button></div>}
-        {eraIndex === 0 && !survival.fireDiscovered && <p className="text-sm text-muted-foreground">Colete galhos, sílex e capim. Ao reunir tudo, seu personagem monta e acende a fogueira.</p>}
+        {survival.fireDiscovered && <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={survival.wood < 1 || survival.fireFuel >= 360} onClick={() => survivalAction("feed-fire")}>Adicionar galho à fogueira</Button><Button size="sm" variant="secondary" disabled={survival.wood < 1 || survival.torchLit} onClick={() => survivalAction("light-torch")}>{survival.torchLit ? `Tocha acesa · ${formatFuel(survival.torchFuel)}` : craftedTools.includes("tocha-galho") ? "Acender tocha (1 galho)" : "Montar e acender tocha (1 galho)"}</Button></div>}
+        {eraIndex === 0 && !survival.fireDiscovered && <p className="text-sm text-muted-foreground">Colete galhos, sílex e capim. Ao reunir tudo, seu personagem monta e acende a fogueira. Depois, monte uma tocha com um galho para explorar à noite.</p>}
       </Card>
-      <AdventureWorld key={`${eraIndex}:${resetSequence}`} era={era} eraIndex={eraIndex} avatar={avatar} direction={direction} paused={discoveryOpen} onCollect={collect} collectedIds={collected} position={position} onPosition={setPosition} survival={survival} onSurvival={setSurvival} />
+      {craftedTools.length > 0 && <Card className="space-y-3 p-4" aria-label="Ferramentas montadas">
+        <div><h3 className="font-bold text-foreground">🛠️ Ferramentas montadas</h3><p className="text-sm text-muted-foreground">Escolha uma ferramenta para equipar e usar no cenário.</p></div>
+        <div className="flex flex-wrap gap-2">{craftedTools.map((id) => {
+          const item = Object.values(ERA_TOOLS).find((candidate) => candidate.id === id);
+          if (!item) return null;
+          return <Button key={id} size="sm" variant={activeToolId === id ? "default" : "outline"} disabled={item.model === "torch" && (survival.wood < 1 || survival.torchLit)} onClick={() => useTool(item)}>{item.icon} {activeToolId === id ? "Equipada: " : "Usar: "}{item.name}</Button>;
+        })}</div>
+        {activeTool && <p className="text-sm text-foreground"><b>Na mão do personagem:</b> {activeTool.icon} {activeTool.name}</p>}
+        {toolMessage && activeToolId !== tool.id && <p role="status" className="rounded-md bg-muted p-3 text-sm text-muted-foreground">{toolMessage}</p>}
+      </Card>}
+      <AdventureWorld key={`${eraIndex}:${resetSequence}`} era={era} eraIndex={eraIndex} avatar={avatar} direction={direction} paused={discoveryOpen} onCollect={collect} collectedIds={collected} position={position} onPosition={setPosition} survival={survival} onSurvival={setSurvival} activeTool={activeTool} />
       <div className="grid gap-4 md:grid-cols-[1fr_auto]">
         <Card className="p-4">
           <h3 className="font-bold text-foreground">Recursos para: {era.discovery}</h3>
@@ -279,6 +337,11 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
             {rewardMessage && <p className="text-sm text-muted-foreground">{rewardMessage}</p>}
             <div><h3 className="text-lg font-black text-foreground">💡 Uma nova descoberta: {era.discovery}</h3><p className="text-sm text-muted-foreground">{question.why}</p></div>
             <section className="border-l-4 border-primary pl-4"><h4 className="font-bold text-primary">{era.element.symbol} · {era.element.name}</h4><p className="mt-1 text-sm text-foreground">{ELEMENT_EXPLANATIONS[era.element.symbol]}</p><p className="mt-2 text-xs text-muted-foreground">{era.element.when}</p></section>
+            <section className="space-y-3 rounded-lg border border-border bg-muted/40 p-4" aria-label="Oficina da descoberta">
+              <div><h4 className="font-bold text-foreground">{tool.icon} Monte e use: {tool.name}</h4><p className="mt-1 text-sm text-muted-foreground">{tool.description}</p></div>
+              {craftedTools.includes(tool.id) ? <Button variant="secondary" disabled={tool.model === "torch" && (survival.wood < 1 || survival.torchLit)} onClick={() => useTool(tool)}>{survival.torchLit && tool.model === "torch" ? `Tocha acesa · ${formatFuel(survival.torchFuel)}` : `${tool.action} no cenário`}</Button> : <Button variant="secondary" onClick={() => craftTool(tool)}>Montar {tool.name}</Button>}
+              {activeToolId === tool.id && toolMessage && <p role="status" className="text-sm text-foreground">{toolMessage}</p>}
+            </section>
             <Button onClick={advance}>{eraIndex + 1 >= count ? "Concluir jornada" : `Viajar para ${CHEMISTRY_ERAS[eraIndex + 1].name} →`}</Button>
           </div>}
         </Card>

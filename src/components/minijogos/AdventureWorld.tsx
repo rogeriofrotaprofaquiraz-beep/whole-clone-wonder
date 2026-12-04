@@ -4,6 +4,7 @@ import type { ChemistryEra, EraResource } from "@/lib/chemistryEras";
 import { applyStudioEnvironment, buildResourceModel, rockGeometry, surfaceTexture } from "@/game/render/adventureModels";
 import { cameraRelativeMovement, isNight, stepSurvival, survivalProtection, type AdventureDirection, type AdventureSurvival } from "@/game/sim/adventureSurvival";
 import { historicalOutfit } from "@/lib/adventureOutfits";
+import type { EraTool } from "@/lib/eraStories";
 
 export type { AdventureDirection } from "@/game/sim/adventureSurvival";
 export type AdventureAvatar = {
@@ -167,6 +168,62 @@ function groundTexture() {
   texture.anisotropy = 8;
   return texture;
 }
+function makeHeldTool(tool: EraTool) {
+  const group = new THREE.Group();
+  const wood = tokenColor("--world-wood");
+  const metal = tokenColor("--world-metal");
+  const energy = tokenColor("--world-energy");
+  const label = tokenColor("--world-label");
+  const handle = (length = 1.25) => {
+    const item = mesh(new THREE.CylinderGeometry(0.045, 0.065, length, 10), wood);
+    item.position.y = -0.2;
+    group.add(item);
+    return item;
+  };
+  if (tool.model === "torch") {
+    handle(1.35);
+    const flame = makeFlame(0.32);
+    flame.position.y = 0.48;
+    group.add(flame);
+    group.userData.flame = flame;
+  } else if (tool.model === "axe" || tool.model === "pick") {
+    handle(1.35);
+    if (tool.model === "axe") {
+      const blade = mesh(new THREE.BoxGeometry(0.55, 0.36, 0.12), metal);
+      blade.position.set(0.18, 0.43, 0); blade.rotation.z = -0.18; group.add(blade);
+    } else {
+      const blade = mesh(new THREE.ConeGeometry(0.11, 1.05, 10), metal);
+      blade.rotation.z = Math.PI / 2; blade.position.y = 0.43; group.add(blade);
+    }
+  } else if (tool.model === "sword") {
+    handle(0.55);
+    const guard = mesh(new THREE.BoxGeometry(0.58, 0.08, 0.1), metal); guard.position.y = 0.12; group.add(guard);
+    const blade = mesh(new THREE.BoxGeometry(0.16, 1.15, 0.07), label); blade.position.y = 0.72; group.add(blade);
+    const point = mesh(new THREE.ConeGeometry(0.115, 0.3, 4), label); point.position.y = 1.43; group.add(point);
+  } else if (tool.model === "lens") {
+    handle(0.65);
+    const rim = mesh(new THREE.TorusGeometry(0.32, 0.055, 12, 32), metal); rim.position.y = 0.42; group.add(rim);
+    const glass = new THREE.Mesh(new THREE.CircleGeometry(0.28, 32), new THREE.MeshStandardMaterial({ color: energy, transparent: true, opacity: 0.25, side: THREE.DoubleSide })); glass.position.set(0, 0.42, 0.01); group.add(glass);
+  } else if (tool.model === "balance") {
+    handle(0.9);
+    const beam = mesh(new THREE.BoxGeometry(1.1, 0.07, 0.08), metal); beam.position.y = 0.3; group.add(beam);
+    for (const x of [-0.45, 0.45]) { const pan = mesh(new THREE.CylinderGeometry(0.25, 0.18, 0.07, 24), label); pan.position.set(x, 0.02, 0); group.add(pan); }
+  } else if (tool.model === "cards" || tool.model === "book") {
+    for (let index = 0; index < 3; index++) { const card = mesh(new THREE.BoxGeometry(0.55, 0.75, 0.06), index === 1 ? energy : label); card.position.set((index - 1) * 0.1, index * 0.07, index * 0.07); card.rotation.z = (index - 1) * 0.12; group.add(card); }
+  } else if (tool.model === "tube") {
+    const tube = mesh(new THREE.CylinderGeometry(0.18, 0.18, 1.15, 24, 1, true), metal); tube.rotation.z = Math.PI / 2; group.add(tube);
+    const ray = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.85, 8), new THREE.MeshBasicMaterial({ color: energy })); ray.rotation.z = Math.PI / 2; group.add(ray);
+  } else if (tool.model === "detector") {
+    const screen = mesh(new THREE.BoxGeometry(0.75, 0.58, 0.18), metal); group.add(screen);
+    const display = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.36), new THREE.MeshBasicMaterial({ color: energy })); display.position.z = 0.1; group.add(display);
+  } else {
+    const bowl = mesh(new THREE.SphereGeometry(0.34, 24, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), metal); bowl.position.y = 0.15; group.add(bowl);
+    const neck = mesh(new THREE.CylinderGeometry(0.08, 0.13, 0.55, 16), label); neck.position.y = 0.5; group.add(neck);
+  }
+  group.scale.setScalar(0.8);
+  return group;
+}
+
 function makeAvatar(avatar: AdventureAvatar, eraIndex: number) {
   const group = new THREE.Group();
   const skin = customColor(avatar.skin_tone, "--world-skin");
@@ -220,7 +277,7 @@ function makeAvatar(avatar: AdventureAvatar, eraIndex: number) {
   return group;
 }
 
-export default function AdventureWorld({ era, eraIndex, avatar, direction, paused, onCollect, collectedIds, position, onPosition, survival, onSurvival }: {
+export default function AdventureWorld({ era, eraIndex, avatar, direction, paused, onCollect, collectedIds, position, onPosition, survival, onSurvival, activeTool }: {
   era: ChemistryEra;
   eraIndex: number;
   avatar: AdventureAvatar;
@@ -232,6 +289,7 @@ export default function AdventureWorld({ era, eraIndex, avatar, direction, pause
   onPosition: (position: AdventureDirection) => void;
   survival: AdventureSurvival;
   onSurvival: (state: AdventureSurvival) => void;
+  activeTool: EraTool | null;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const directionRef = useRef(direction);
@@ -322,12 +380,12 @@ export default function AdventureWorld({ era, eraIndex, avatar, direction, pause
     scene.add(campfire);
     const player = makeAvatar(avatar, eraIndex); scene.add(player);
     player.position.set(savedRef.current.position.x, 0, savedRef.current.position.z);
-    const torch = makeFlame(0.32);
-    const torchStick = mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.3, 7), tokenColor("--world-wood"));
-    torchStick.position.y = -0.35;
-    torch.add(torchStick);
-    torch.position.set(0.75, 1.65, 0.1);
-    player.add(torch);
+    const heldTool = activeTool ? makeHeldTool(activeTool) : null;
+    if (heldTool) {
+      heldTool.position.set(0.75, 1.5, 0.18);
+      heldTool.rotation.z = activeTool?.model === "sword" ? -0.3 : -0.12;
+      player.add(heldTool);
+    }
     const predators = [makePredator(), makePredator()];
     predators.forEach((predator) => scene.add(predator));
     const keys = new Set<string>();
@@ -384,7 +442,9 @@ export default function AdventureWorld({ era, eraIndex, avatar, direction, pause
           const resource = object.userData.resource as EraResource;
           if (collected.has(resource.id)) continue;
           (object.userData.body as THREE.Object3D).rotation.y += delta * 0.6;
-          if (object.position.distanceTo(player.position) < 2.3) {
+          const mineral = ["stone", "metal", "crystal"].includes(resource.kind);
+          const reach = activeTool?.model === "pick" && mineral ? 3.5 : 2.3;
+          if (object.position.distanceTo(player.position) < reach) {
             collected.add(resource.id); scene.remove(object); collectRef.current(resource);
           }
         }
@@ -410,13 +470,16 @@ export default function AdventureWorld({ era, eraIndex, avatar, direction, pause
       const outer = flame.userData.outer as THREE.Mesh;
       outer.scale.set(1 + Math.sin(elapsed * 13) * 0.08, 1 + Math.sin(elapsed * 17) * 0.12, 1);
       (flame.userData.light as THREE.PointLight).intensity = 4.5 + Math.sin(elapsed * 19) * 0.7;
-      torch.visible = simRef.current.torchLit && simRef.current.torchFuel > 0;
-      (torch.userData.outer as THREE.Mesh).scale.y = 1 + Math.sin(elapsed * 16) * 0.12;
+      const torchFlame = heldTool?.userData.flame as THREE.Group | undefined;
+      if (torchFlame) {
+        torchFlame.visible = simRef.current.torchLit && simRef.current.torchFuel > 0;
+        (torchFlame.userData.outer as THREE.Mesh).scale.y = 1 + Math.sin(elapsed * 16) * 0.12;
+      }
       predators.forEach((predator, index) => {
         predator.visible = night && eraIndex < 4;
         if (!predator.visible) return;
         const angle = elapsed * 0.12 + index * Math.PI;
-        const radius = simRef.current.predatorThreat ? 4.5 : 13;
+        const radius = simRef.current.predatorThreat && activeTool?.model !== "sword" ? 4.5 : 13;
         predator.position.set(player.position.x + Math.cos(angle) * radius, 0, player.position.z + Math.sin(angle) * radius);
         predator.lookAt(player.position.x, 0.8, player.position.z);
       });
@@ -439,7 +502,7 @@ export default function AdventureWorld({ era, eraIndex, avatar, direction, pause
       environment.dispose();
       renderer.dispose(); renderer.domElement.remove();
     };
-  }, [era, eraIndex, avatar]);
+  }, [era, eraIndex, avatar, activeTool]);
 
   return <div ref={host} className="h-[420px] w-full overflow-hidden rounded-xl border border-border bg-secondary sm:h-[520px]" />;
 }

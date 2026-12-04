@@ -62,6 +62,19 @@ it("pede para juntar os recursos e pergunta o que a combinação produz", async 
   await waitFor(() => expect(screen.getByText("✅ Acertou! +4⚛")).toBeVisible());
 });
 
+it("monta a tocha na oficina e usa um galho para acendê-la no cenário", async () => {
+  render(<ErasAdventure onFinish={vi.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: "Entrar na aventura" }));
+  for (const id of ["galho", "silex", "capim"]) fireEvent.click(await screen.findByRole("button", { name: id }));
+  for (const name of ["Galhos secos", "Sílex", "Capim seco"]) fireEvent.click(screen.getByRole("button", { name: `Juntar ${name}` }));
+  fireEvent.click(screen.getByRole("button", { name: "Fogo (combustão)" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Montar Tocha de galho" }));
+  fireEvent.click(screen.getByRole("button", { name: "Acender na fogueira no cenário" }));
+  expect(await screen.findByText("🪵 2/12")).toBeVisible();
+  expect(screen.getAllByText(/Tocha acesa · 1:00/).length).toBeGreaterThan(0);
+  expect(screen.getByText(/A tocha ilumina o caminho, aquece e afasta predadores/)).toBeVisible();
+});
+
 it("administrador reinicia a fase sem criar outra jornada nem pagar novamente", async () => {
   account.admin = true; account.signedIn = true;
   render(<ErasAdventure onFinish={vi.fn()} />);
