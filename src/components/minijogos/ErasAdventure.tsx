@@ -1,5 +1,5 @@
 import { useGameState, useGameFinish } from "@/components/game/GameCheckpoint";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -40,6 +40,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
   const [notes, setNotes] = useGameState("adventure.notes", "");
   const [showClues, setShowClues] = useGameState("adventure.showClues", false);
   const [survival, setSurvival] = useGameState("adventure.survival", INITIAL_SURVIVAL);
+  const discoveryRef = useRef<HTMLDivElement>(null);
   const era = CHEMISTRY_ERAS[eraIndex];
   const question = questions[eraIndex] ?? era.question;
 
@@ -53,6 +54,13 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
     if (done) finishGame(score.right, score.wrong);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [done]);
+  useEffect(() => {
+    if (!discoveryOpen) return;
+    const frame = requestAnimationFrame(() => {
+      discoveryRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [discoveryOpen, eraIndex]);
 
   function start() {
     setLoading(true);
@@ -168,7 +176,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
           <div className="mt-2 grid gap-2 sm:grid-cols-3">
             {era.resources.map((resource) => <div key={resource.id} className={`rounded-md border p-2 text-sm ${collected.has(resource.id) ? "border-primary bg-primary/10 text-primary" : "border-border text-foreground"}`}>{collected.has(resource.id) ? "✅" : resource.icon} {resource.name}</div>)}
           </div>
-          <Button className="mt-3 w-full" disabled={!eraReady(era, collected)} onClick={revealDiscovery}>{eraReady(era, collected) ? `💡 Realizar: ${era.discovery}` : `Explore e colete ${era.resources.filter((item) => !collected.has(item.id)).length} recurso(s)`}</Button>
+          <Button className="mt-3 w-full" disabled={discoveryOpen || !eraReady(era, collected)} onClick={revealDiscovery}>{discoveryOpen ? "Responda ao desafio para continuar" : eraReady(era, collected) ? `💡 Realizar: ${era.discovery}` : `Explore e colete ${era.resources.filter((item) => !collected.has(item.id)).length} recurso(s)`}</Button>
         </Card>
         <Card className="p-3 text-center">
           <p className="mb-2 text-xs font-semibold text-muted-foreground">Setas seguem a câmera</p>
@@ -180,7 +188,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
         </Card>
       </div>
       {discoveryOpen && (
-        <Card className="space-y-4 border-primary p-5">
+        <Card ref={discoveryRef} role="region" aria-label="Desafio da descoberta" className="scroll-mt-4 space-y-4 border-primary p-5">
           <div><Badge>💡 {era.discovery}</Badge><h3 className="mt-2 text-xl font-black text-foreground">Uma nova descoberta!</h3><p className="text-muted-foreground">{era.description}</p></div>
           <section className="border-l-4 border-primary pl-4"><h4 className="font-bold text-primary">{era.element.symbol} · {era.element.name}</h4><p className="mt-1 text-sm text-foreground">{ELEMENT_EXPLANATIONS[era.element.symbol]}</p><p className="mt-2 text-xs text-muted-foreground">{era.element.when}</p></section>
           <h4 className="font-bold text-foreground">{question.question}</h4>

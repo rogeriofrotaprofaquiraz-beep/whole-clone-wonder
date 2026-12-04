@@ -129,3 +129,8 @@
 - [x] Adicionar galhos armazenáveis, tochas com duração e reabastecimento da fogueira.
 - [x] Mostrar uma tabela periódica inicialmente vazia no topo, revelando os elementos descobertos.
 - [x] Testar regras, persistência, controles, fogo, noite e tabela no navegador: 243 testes aprovados, fogueira e tocha mantidas após recarregar, movimento por teclado/toque e tabela completa no celular sem transbordamento.
+
+# Roadmap (prompt-101)
+- [x] Reproduzir a aparente parada na Metalurgia do cobre: a pergunta abre abaixo da área visível enquanto o mundo pausa.
+- [x] Levar a tela ao desafio ao abrir uma descoberta e impedir abertura repetida.
+- [x] Validar em 1280×800 a restauração da pergunta, resposta e avanço à Idade do Bronze; novo teste e seis regras da aventura aprovados, sem erros de execução.
