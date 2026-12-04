@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
+import { answerIndex, cleanOptions, hasLetterOnlyOption } from "@/lib/questionImport";
 import { toast } from "sonner";
 import { FileJson, Loader2, Upload } from "lucide-react";
 import { AREAS, AreaValue } from "@/lib/aula";
@@ -73,9 +74,9 @@ function normElement(e: any) {
 }
 
 function normQuestion(q: any, userId: string) {
-  const options =
-    q.options ?? [q.option_a, q.option_b, q.option_c, q.option_d].filter(Boolean);
-  const correct_index = Number(q.correct_index ?? q.correct ?? 0);
+  const options = cleanOptions(Array.isArray(q.options) ? q.options : [q.option_a, q.option_b, q.option_c, q.option_d]);
+  const rawAnswer = q.correct_index ?? q.correct ?? q.answer_text ?? q.answer;
+  const correct_index = rawAnswer === undefined || rawAnswer === null || rawAnswer === "" ? 0 : answerIndex(rawAnswer, options);
   return {
     area: toArea(q.area),
     school_level: (q.school_level ?? "medio") as string,
@@ -83,8 +84,8 @@ function normQuestion(q: any, userId: string) {
     topic: q.topic ?? null,
     question: String(q.question ?? "").trim(),
     options,
-    correct_index: Math.max(0, Math.min(options.length - 1, correct_index)),
-    answer_text: q.answer_text ?? options[correct_index] ?? null,
+    correct_index,
+    answer_text: options[correct_index] ?? null,
     explanation: q.explanation ?? null,
     created_by: userId,
   };
@@ -301,7 +302,7 @@ export function JsonImporter({ onImported }: { onImported?: () => void }) {
       if (detected?.questions.length) {
         const rows = detected.questions
           .map((q) => normQuestion(q, user.id))
-          .filter((q) => q.question && q.options.length >= 2);
+          .filter((q) => q.question && q.options.length >= 2 && q.correct_index >= 0 && !hasLetterOnlyOption(q.options));
         const { error } = await supabase.from("chem_questions").insert(rows);
         if (error) throw error;
         total += rows.length;

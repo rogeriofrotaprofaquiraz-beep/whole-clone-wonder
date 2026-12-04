@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { readGatewayResponse } from "../_shared/gatewayResponse.ts";
+import { answerIndex, cleanOptions, hasLetterOnlyOption } from "../_shared/answerOptions.ts";
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -21,7 +22,7 @@ Deno.serve(async (req) => {
 
     const { mode, pdf_base64, question, olympiad = "", count = 10 } = await req.json();
     const n = Math.min(Math.max(parseInt(String(count)) || 10, 1), 30);
-    const format = `Responda APENAS JSON: {"questions":[{"q":"enunciado","options":["A","B","C","D"],"correct":0,"explanation":"..."}]}`;
+    const format = `Responda APENAS JSON: {"questions":[{"q":"enunciado","options":["texto da alternativa 1","texto da alternativa 2","texto da alternativa 3","texto da alternativa 4"],"correct":0,"explanation":"..."}]}`;
     let content: any;
     if (mode === "pdf") {
       if (!pdf_base64) return json({ error: "PDF ausente" }, 400);
@@ -51,12 +52,12 @@ Deno.serve(async (req) => {
     const data = await readGatewayResponse(ai);
     let parsed: any = {};
     try { parsed = JSON.parse(data.choices?.[0]?.message?.content ?? "{}"); } catch { return json({ error: "Resposta inválida da IA" }, 500); }
-    const questions = (parsed.questions ?? []).map((q: any) => ({
+    const questions = (parsed.questions ?? []).map((q: any) => ({ q, options: cleanOptions(Array.isArray(q.options) ? q.options.slice(0, 5) : []) })).map(({ q, options }: any) => ({
       q: String(q.q ?? q.question ?? "").trim(),
-      options: (q.options ?? []).map(String).slice(0, 5),
-      correct: Math.max(0, parseInt(q.correct ?? q.correct_index) || 0),
+      options,
+      correct: answerIndex(q.correct ?? q.correct_index, options),
       explanation: q.explanation ?? "",
-    })).filter((q: any) => q.q && q.options.length >= 2);
+    })).filter((q: any) => q.q && q.options.length >= 2 && q.correct >= 0 && !hasLetterOnlyOption(q.options));
     return json({ questions });
   } catch (e) {
     return json({ error: String(e) }, 500);

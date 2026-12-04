@@ -139,3 +139,4 @@
 - [x] Corrigir as 1.000 perguntas de Ciências — 6º Ano com a letra da resposta como alternativa e impedir isso em novas importações.
 - [x] Aventura: bancada para juntar os recursos coletados e pergunta sobre o que a combinação produz.
 - [x] Recursos coletáveis com modelos 3D detalhados, iguais no mundo e na bancada; mundo com sombras suaves, reflexos e texturas mais nítidas.
+- [x] Aplicar a mesma regra das alternativas nos importadores CSV/JSON, no editor de questões e nos geradores com IA (perguntas, aulas e olimpíadas).

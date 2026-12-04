@@ -1,4 +1,7 @@
 import { GAME_TYPES } from "./questionGames";
+import { answerIndex, cleanOptions, hasLetterOnlyOption } from "../../supabase/functions/_shared/answerOptions";
+
+export { answerIndex, cleanOptions, hasLetterOnlyOption };
 
 export type Discipline = { key: string; label: string; area: string; color: string; sort: number; topics?: string[] };
 
@@ -53,12 +56,11 @@ export function rowsToQuestions(objs: Record<string, unknown>[], list: Disciplin
     const disc = findDiscipline(g("disciplina") || norm(o.discipline) || "geral", list);
     if (!question) { errors.push(`Linha ${i + 2}: sem pergunta`); return; }
     if (!disc) { errors.push(`Linha ${i + 2}: disciplina "${g("disciplina")}" não cadastrada`); return; }
-    const options = Array.isArray(o.options) ? (o.options as unknown[]).map(norm).filter(Boolean)
-      : ["opcao_a", "opcao_b", "opcao_c", "opcao_d"].map(g).filter(Boolean);
+    const options = cleanOptions(Array.isArray(o.options) ? (o.options as unknown[]) : ["opcao_a", "opcao_b", "opcao_c", "opcao_d"].map(g));
+    if (hasLetterOnlyOption(options)) { errors.push(`Linha ${i + 2}: alternativa com apenas uma letra`); return; }
     const answer = g("resposta") || norm(o.answer);
-    let idx = options.findIndex((x) => fold(x) === fold(answer));
-    const letter = /^[a-e]$/i.test(answer) ? answer.toUpperCase().charCodeAt(0) - 65 : -1;
-    if (idx < 0 && letter >= 0 && letter < options.length) idx = letter;
+    let idx = answerIndex(answer, options);
+    if (idx < 0 && /^[a-e]$/i.test(answer)) { errors.push(`Linha ${i + 2}: a resposta "${answer}" não corresponde a nenhuma alternativa`); return; }
     if (idx < 0 && answer) { options.unshift(answer); options.splice(4); idx = 0; }
     if (idx < 0) idx = 0;
     const level = fold(g("nivel") || "medio");

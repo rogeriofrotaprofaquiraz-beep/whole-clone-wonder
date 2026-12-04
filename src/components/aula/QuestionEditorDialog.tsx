@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { LEVELS, DIFFICULTIES } from "@/lib/aula";
 import { GAME_TYPES, autoGames } from "@/lib/questionGames";
-import type { Discipline } from "@/lib/questionImport";
+import { answerIndex, hasLetterOnlyOption, type Discipline } from "@/lib/questionImport";
 import { ActivityEditor } from "@/components/aula/ActivityBuilder";
 import { newQuestion, blanksOf, OPTION_TYPES, type Question } from "@/lib/activities";
 
@@ -49,13 +49,15 @@ export function QuestionEditorDialog({ open, onOpenChange, value, disciplines, u
       : aq.answer ?? blanksOf(aq.text)[0] ?? aq.pairs?.[0]?.b ?? aq.items?.join(" → ");
     const answer = (derived || q.answer_text || "").trim() || "—";
     let options = (isOpt ? (aq.options || []) : opts).map((o) => o.trim()).filter(Boolean);
-    let idx = options.findIndex((o) => o.toLowerCase() === answer.toLowerCase());
+    if (hasLetterOnlyOption(options)) return toast.error("Escreva o texto de cada alternativa, não apenas a letra.");
+    let idx = answerIndex(answer, options);
+    if (idx < 0 && /^[a-e]$/i.test(answer)) return toast.error(`A resposta "${answer}" não corresponde a nenhuma alternativa.`);
     if (idx < 0) { options = [answer, ...options].slice(0, 4); idx = 0; }
     const d = disciplines.find((x) => x.key === q.discipline);
     const row = {
       area: (d?.area ?? q.area) as never, discipline: q.discipline, topic: q.topic || null, lesson: q.topic || null,
       subcategory: q.subcategory || null, difficulty: q.difficulty, question: text, options, qtype: aq.type, extra: { question: aq } as never,
-      correct_index: idx, answer_text: answer, school_level: q.school_level, school_levels: [q.school_level],
+      correct_index: idx, answer_text: options[idx] ?? answer, school_level: q.school_level, school_levels: [q.school_level],
       games: q.games, hint: q.hint || null, explanation: q.explanation || null, time_limit: q.time_limit || 30,
     };
     const { data, error } = q.id

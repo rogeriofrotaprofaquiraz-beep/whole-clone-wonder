@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
+import { answerIndex, cleanOptions, hasLetterOnlyOption } from "@/lib/questionImport";
 import { toast } from "sonner";
 import { Upload, FileDown, Loader2 } from "lucide-react";
 import { AREAS, AreaValue, LEVELS, LevelValue } from "@/lib/aula";
@@ -84,17 +85,21 @@ export function CsvImporter({ onImported }: { onImported?: () => void }) {
     if (!user) return toast.error("Faça login");
 
     if (mode === "questions") {
-      const parsed = body.map((r) => ({
-        area: (get(r, "area") || defaultArea) as AreaValue,
-        school_level: (get(r, "school_level") || defaultLevel) as LevelValue,
-        difficulty: Math.max(1, Math.min(5, parseInt(get(r, "difficulty")) || 2)),
-        topic: get(r, "topic") || null,
-        question: get(r, "question"),
-        options: [get(r, "option_a"), get(r, "option_b"), get(r, "option_c"), get(r, "option_d")].filter(Boolean),
-        correct_index: Math.max(0, Math.min(3, parseInt(get(r, "correct_index")) || 0)),
-        explanation: get(r, "explanation") || null,
-        created_by: user.id,
-      })).filter((q) => q.question && q.options.length === 4);
+      const parsed = body.map((r) => {
+        const options = cleanOptions([get(r, "option_a"), get(r, "option_b"), get(r, "option_c"), get(r, "option_d")]);
+        const rawAnswer = get(r, "correct_index") || get(r, "answer");
+        return {
+          area: (get(r, "area") || defaultArea) as AreaValue,
+          school_level: (get(r, "school_level") || defaultLevel) as LevelValue,
+          difficulty: Math.max(1, Math.min(5, parseInt(get(r, "difficulty")) || 2)),
+          topic: get(r, "topic") || null,
+          question: get(r, "question"),
+          options,
+          correct_index: rawAnswer ? answerIndex(rawAnswer, options) : 0,
+          explanation: get(r, "explanation") || null,
+          created_by: user.id,
+        };
+      }).filter((q) => q.question && q.options.length === 4 && q.correct_index >= 0 && !hasLetterOnlyOption(q.options));
       setPreview(parsed);
     } else {
       const parsed = body.map((r) => ({

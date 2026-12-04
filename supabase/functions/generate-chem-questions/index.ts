@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { readGatewayResponse } from "../_shared/gatewayResponse.ts";
+import { answerIndex, cleanOptions, hasLetterOnlyOption } from "../_shared/answerOptions.ts";
 
 const AREA_LABELS: Record<string, string> = {
   organica: "Química Orgânica (hidrocarbonetos, funções orgânicas, isomeria, nomenclatura IUPAC, reações orgânicas)",
@@ -50,7 +51,7 @@ ${game_label ? `As questões serão usadas no jogo "${game_label}".` : ""}${word
 Cada questão com EXATAMENTE 4 alternativas plausíveis e uma única correta. Inclua explicação curta e uma MINI-AULA (\"lesson\", 2 a 4 frases) que ensine o conceito ANTES da pergunta, sem revelar a resposta.${content ? `\nBaseie-se EXCLUSIVAMENTE neste CONTEÚDO/PLANEJAMENTO do professor:\n"""\n${String(content).slice(0,12000)}\n"""` : ""}
 
 Retorne JSON:
-{ "questions": [ { "question": "...", "options": ["A","B","C","D"], "correct_index": 0, "explanation": "...", "lesson": "...", "topic": "...", "hint": "dica curta sem revelar a resposta" } ] }`;
+{ "questions": [ { "question": "...", "options": ["texto da alternativa 1","texto da alternativa 2","texto da alternativa 3","texto da alternativa 4"], "correct_index": 0, "explanation": "...", "lesson": "...", "topic": "...", "hint": "dica curta sem revelar a resposta" } ] }`;
 
     const aiResp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -75,19 +76,22 @@ Retorne JSON:
     const questions = Array.isArray(parsed.questions) ? parsed.questions : [];
     if (!questions.length) return json({ error: "Nenhuma questão gerada" }, 500);
 
-    const rows = questions.slice(0, n).map((q: any) => ({
+    const rows = questions.slice(0, n).map((q: any) => {
+      const options = cleanOptions(Array.isArray(q.options) ? q.options.slice(0, 4) : []);
+      const correct = answerIndex(q.correct_index ?? q.answer, options);
+      return {
       area, topic: (topic && String(topic).trim()) || q.topic || null, difficulty, school_level: level,
       question: String(q.question ?? "").trim(),
-      options: Array.isArray(q.options) ? q.options.slice(0, 4).map(String) : [],
-      correct_index: Math.max(0, Math.min(3, parseInt(q.correct_index) || 0)),
-      answer_text: q.options?.[q.correct_index] ?? null,
+      options,
+      correct_index: correct,
+      answer_text: options[correct] ?? null,
       explanation: q.explanation ?? null,
       lesson: q.lesson ?? null,
       created_by: user.id,
       discipline: discipline ? String(discipline) : null,
       games: game ? [String(game)] : [],
       hint: q.hint ? String(q.hint) : null,
-    })).filter((r) => r.question && r.options.length === 4);
+    }; }).filter((r: any) => r.question && r.options.length === 4 && r.correct_index >= 0 && !hasLetterOnlyOption(r.options));
 
     const { data: inserted, error: insErr } = await admin.from("chem_questions").insert(rows).select("id");
     if (insErr) return json({ error: "DB error: " + insErr.message }, 500);

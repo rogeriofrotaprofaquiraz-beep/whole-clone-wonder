@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { readGatewayResponse } from "../_shared/gatewayResponse.ts";
+import { answerIndex, cleanOptions, hasLetterOnlyOption } from "../_shared/answerOptions.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -41,7 +42,7 @@ ${String(plan).slice(0, 8000)}
 """
 
 Retorne JSON:
-{ "questions": [ { "question": "...", "options": ["A","B","C","D"], "correct_index": 0, "explanation": "...", "difficulty": ${d} } ] }`;
+{ "questions": [ { "question": "...", "options": ["texto da alternativa 1","texto da alternativa 2","texto da alternativa 3","texto da alternativa 4"], "correct_index": 0, "explanation": "...", "difficulty": ${d} } ] }`;
 
     const aiResp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -64,13 +65,14 @@ Retorne JSON:
     let parsed: any;
     try { parsed = JSON.parse(content); } catch { return json({ error: "Resposta da IA não é JSON" }, 500); }
     const questions = (Array.isArray(parsed.questions) ? parsed.questions : []).slice(0, n)
-      .map((q: any) => ({
+      .map((q: any) => ({ q, options: cleanOptions(Array.isArray(q.options) ? q.options.slice(0, 4) : []) }))
+      .map(({ q, options }: any) => ({
         question: String(q.question ?? "").trim(),
-        options: Array.isArray(q.options) ? q.options.slice(0, 4).map(String) : [],
-        correct_index: Math.max(0, Math.min(3, parseInt(q.correct_index) || 0)),
+        options,
+        correct_index: answerIndex(q.correct_index ?? q.answer, options),
         explanation: q.explanation ?? null,
         difficulty: q.difficulty ?? d,
-      })).filter((q: any) => q.question && q.options.length === 4);
+      })).filter((q: any) => q.question && q.options.length === 4 && q.correct_index >= 0 && !hasLetterOnlyOption(q.options));
 
     return json({ questions, grade_year: g });
   } catch (e) {
