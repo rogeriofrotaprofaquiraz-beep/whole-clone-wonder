@@ -125,9 +125,39 @@ export function consumedResourceId(item: EraExperiment, resourceIds: string[]) {
   return wrongIndex < 0 ? null : item.steps[wrongIndex].resourceId;
 }
 
+export type SequenceClues = {
+  exact: number;
+  misplaced: number;
+};
+
+export type SequenceAttempt = SequenceClues & {
+  resourceIds: string[];
+};
+
+/** Pistas no estilo Senha: conta acertos de posição sem apontar quais pinos estão certos. */
+export function sequenceClues(item: EraExperiment, resourceIds: string[]): SequenceClues {
+  const unmatchedTargets: string[] = [];
+  let exact = 0;
+  item.steps.forEach((entry, index) => {
+    if (resourceIds[index] === entry.resourceId) exact += 1;
+    else unmatchedTargets.push(entry.resourceId);
+  });
+
+  let misplaced = 0;
+  resourceIds.forEach((resourceId, index) => {
+    if (resourceId === item.steps[index]?.resourceId) return;
+    const targetIndex = unmatchedTargets.indexOf(resourceId);
+    if (targetIndex < 0) return;
+    misplaced += 1;
+    unmatchedTargets.splice(targetIndex, 1);
+  });
+  return { exact, misplaced };
+}
+
 export function sequenceFeedback(item: EraExperiment, resourceIds: string[]) {
-  const wrongIndex = firstSequenceError(item, resourceIds);
-  if (wrongIndex < 0 && resourceIds.length === item.steps.length) return "Sequência correta. Agora observe cada etapa.";
-  const index = wrongIndex < 0 ? resourceIds.length : wrongIndex;
-  return `Etapa ${Math.min(index + 1, item.steps.length)}: ${item.steps[Math.min(index, item.steps.length - 1)].hint}`;
+  if (sequenceMatches(item, resourceIds)) return "Sequência correta. Agora observe cada etapa.";
+  const { exact, misplaced } = sequenceClues(item, resourceIds);
+  const exactText = exact === 1 ? "1 recurso no lugar certo" : `${exact} recursos no lugar certo`;
+  const misplacedText = misplaced === 1 ? "1 recurso certo em outra posição" : `${misplaced} recursos certos em outra posição`;
+  return `Pistas: ${exactText} e ${misplacedText}.`;
 }

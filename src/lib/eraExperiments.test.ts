@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CHEMISTRY_ERAS } from "./chemistryEras";
-import { ERA_EXPERIMENTS, consumedResourceId, eraExperiment, sequenceFeedback, sequenceMatches } from "./eraExperiments";
+import { ERA_EXPERIMENTS, consumedResourceId, eraExperiment, sequenceClues, sequenceFeedback, sequenceMatches } from "./eraExperiments";
 
 describe("experimentos das eras", () => {
   it("oferece três ações usando cada recurso uma única vez em todas as fases", () => {

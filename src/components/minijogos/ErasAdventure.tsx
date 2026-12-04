@@ -21,7 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import EraStoryCard from "./EraStoryCard";
 import { ERA_TOOLS, eraTool, type EraTool } from "@/lib/eraStories";
-import { consumedResourceId, eraExperiment, sequenceFeedback, sequenceMatches } from "@/lib/eraExperiments";
+import { consumedResourceId, eraExperiment, sequenceClues, sequenceFeedback, sequenceMatches, type SequenceAttempt } from "@/lib/eraExperiments";
 
 const ZERO: AdventureDirection = { x: 0, z: 0 };
 
