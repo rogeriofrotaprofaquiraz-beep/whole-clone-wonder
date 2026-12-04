@@ -440,10 +440,11 @@ Fotossíntese - Produção de glicose usando luz e gás carbônico`;
 
 // ───────────────────────── Cabo de Guerra ─────────────────────────
 export const TUG_WIN_PULLS = 5;
-/** A equipe 0 puxa para a esquerda (−1) e a equipe 1 para a direita (+1). */
-export function tugPosition(position: number, team: number, correct: boolean): number {
+/** A equipe 0 puxa para a esquerda e a 1 para a direita; pergunta extra pode valer 2 casas. */
+export function tugPosition(position: number, team: number, correct: boolean, houses = 1): number {
   if (!correct) return position;
-  return Math.max(-TUG_WIN_PULLS, Math.min(TUG_WIN_PULLS, position + (team === 0 ? -1 : 1)));
+  const delta = Math.max(1, Math.min(2, houses));
+  return Math.max(-TUG_WIN_PULLS, Math.min(TUG_WIN_PULLS, position + (team === 0 ? -delta : delta)));
 }
 export function tugWinner(position: number): number | null {
   if (position <= -TUG_WIN_PULLS) return 0;

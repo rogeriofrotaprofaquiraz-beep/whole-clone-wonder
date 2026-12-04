@@ -3,18 +3,21 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import TeamGameSetup from "./TeamGameSetup";
 import { TUG_WIN_PULLS, tugPosition, tugWinner } from "@/lib/classroomGames";
-import { RACE_QUESTIONS } from "@/lib/teamRace";
+import { RACE_QUESTIONS, type RaceQuestion } from "@/lib/teamRace";
 import { coinsFor, rounds } from "@/lib/miniGames";
+import { selectGameQuestions } from "@/lib/studentQuestions";
+import { StudyFiltersPanel, useStudyFilters } from "@/components/game/StudyFiltersPanel";
 
-function Game({ names, perTeam, onFinish, onExit }: {
-  names: string[]; perTeam: number; onFinish: (right: number, wrong: number) => void; onExit: () => void;
+function Game({ names, perTeam, questionSet, onFinish, onExit }: {
+  names: string[]; perTeam: number; questionSet: RaceQuestion[]; onFinish: (right: number, wrong: number) => void; onExit: () => void;
 }) {
-  const questions = useMemo(() => rounds(RACE_QUESTIONS, perTeam * names.length), [perTeam, names.length]);
+  const questions = useMemo(() => rounds(questionSet, perTeam * names.length), [questionSet, perTeam, names.length]);
   const [turn, setTurn] = useState(0);
   const [position, setPosition] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [score, setScore] = useState({ right: 0, wrong: 0 });
   const [pulls, setPulls] = useState(() => names.map(() => 0));
+  const [extra, setExtra] = useState(() => Math.random() < 0.22);
   const [done, setDone] = useState(false);
   const team = turn % names.length;
   const question = questions[turn];
@@ -25,13 +28,14 @@ function Game({ names, perTeam, onFinish, onExit }: {
     setPicked(index);
     setScore((all) => ({ right: all.right + (ok ? 1 : 0), wrong: all.wrong + (ok ? 0 : 1) }));
     if (ok) {
-      setPosition((value) => tugPosition(value, team, true));
-      setPulls((all) => all.map((value, i) => i === team ? value + 1 : value));
+      const houses = extra ? 2 : 1;
+      setPosition((value) => tugPosition(value, team, true, houses));
+      setPulls((all) => all.map((value, i) => i === team ? value + houses : value));
     }
   };
   const next = () => {
     if (tugWinner(position) !== null || turn + 1 >= questions.length) setDone(true);
-    else { setTurn((value) => value + 1); setPicked(null); }
+    else { setTurn((value) => value + 1); setPicked(null); setExtra(Math.random() < 0.22); }
   };
   useEffect(() => {
     if (done) onFinish(score.right, score.wrong);
@@ -66,6 +70,7 @@ function Game({ names, perTeam, onFinish, onExit }: {
       </Card>
       <Card className="space-y-4 p-5">
         <p className="text-sm text-muted-foreground">Pergunta {turn + 1} de {questions.length} · Vez da <b className="text-foreground">{names[team]}</b></p>
+        {extra && <p className="rounded-md bg-secondary p-2 text-center text-sm font-bold text-secondary-foreground">⚡ Pergunta extra: o acerto vale 2 casas!</p>}
         <h2 className="text-lg font-bold text-foreground">{question.question}</h2>
         <div className="grid gap-2 sm:grid-cols-2">
           {question.options.map((option, index) => {
@@ -75,7 +80,7 @@ function Game({ names, perTeam, onFinish, onExit }: {
         </div>
         {picked !== null && (
           <div className="space-y-3" role="status">
-            <p className={`font-semibold ${picked === question.answer ? "text-primary" : "text-destructive"}`}>{picked === question.answer ? `✅ Acertou! ${names[team]} puxou a corda. +4⚛` : `❌ Errou e a corda ficou parada. Resposta: ${question.options[question.answer]}. +1⚛`}</p>
+            <p className={`font-semibold ${picked === question.answer ? "text-primary" : "text-destructive"}`}>{picked === question.answer ? `✅ Acertou! ${names[team]} puxou ${extra ? "2 casas" : "a corda"}. +4⚛` : `❌ Errou e a corda ficou parada. Resposta: ${question.options[question.answer]}. +1⚛`}</p>
             <p className="text-sm text-muted-foreground">{question.why}</p>
             <Button onClick={next}>{tugWinner(position) !== null || turn + 1 >= questions.length ? "Ver resultado" : "Próxima equipe →"}</Button>
           </div>
@@ -86,7 +91,19 @@ function Game({ names, perTeam, onFinish, onExit }: {
 }
 
 export default function TugOfWar({ onFinish }: { onFinish: (right: number, wrong: number) => void }) {
-  const [game, setGame] = useState<{ names: string[]; perTeam: number; id: number } | null>(null);
-  if (!game) return <TeamGameSetup title="Cabo de Guerra Escolar" emoji="🪢" description={`Duas equipes, uma corda. Cada acerto puxa a fita; ${TUG_WIN_PULLS} puxadas de vantagem vencem.`} onStart={(names, perTeam) => setGame({ names, perTeam, id: Date.now() })} />;
-  return <Game key={game.id} names={game.names} perTeam={game.perTeam} onFinish={onFinish} onExit={() => setGame(null)} />;
+  const study = useStudyFilters();
+  const [starting, setStarting] = useState(false);
+  const [game, setGame] = useState<{ names: string[]; perTeam: number; questionSet: RaceQuestion[]; id: number } | null>(null);
+  async function start(names: string[], perTeam: number) {
+    if (starting) return;
+    setStarting(true);
+    const total = perTeam * names.length;
+    const bank = await selectGameQuestions({ ...study.filters, count: total, game: "Cabo de Guerra Escolar" }).catch(() => []);
+    const converted: RaceQuestion[] = bank.map((item) => ({ question: item.question, options: Array.isArray(item.options) ? item.options.map(String) : [], answer: item.correct_index, why: item.explanation ?? `Resposta: ${item.answer_text ?? ""}` }));
+    const questionSet = Array.from({ length: total }, (_, index) => converted[index] ?? RACE_QUESTIONS[index % RACE_QUESTIONS.length]);
+    setGame({ names, perTeam, questionSet, id: Date.now() });
+    setStarting(false);
+  }
+  if (!game) return <div className="space-y-4"><StudyFiltersPanel value={study.filters} onChange={study.setFilters} disciplines={study.disciplines} suggestion={study.suggestion} /><TeamGameSetup title="Cabo de Guerra Escolar" emoji="🪢" description={`Duas equipes, uma corda. Perguntas extras valem 2 casas; ${TUG_WIN_PULLS} puxadas de vantagem vencem.`} onStart={start} />{starting && <Card className="p-4 text-center">Preparando as perguntas…</Card>}</div>;
+  return <Game key={game.id} names={game.names} perTeam={game.perTeam} questionSet={game.questionSet} onFinish={onFinish} onExit={() => setGame(null)} />;
 }

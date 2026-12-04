@@ -9,6 +9,7 @@ import { addCoins, COIN_SYMBOL } from "@/lib/playerEconomy";
 import { toast } from "sonner";
 import { SlideView, parseSlide } from "./SlideEditor";
 import { selectGameQuestions } from "@/lib/studentQuestions";
+import type { StudyFilters } from "@/lib/studyFilters";
 
 type Q = { id: string; question: string; options: any; correct_index: number; explanation: string | null; image_url: string | null; difficulty: number; slide_content: string | null };
 
@@ -22,7 +23,7 @@ function summaryOf(content: string | null) {
 }
 
 /** Resumo do assunto → perguntas do mais fácil ao mais difícil, valendo Átomos. */
-export function CursoQuiz({ topic, content, level }: { topic: string; content?: string | null; level?: string }) {
+export function CursoQuiz({ topic, content, level, filters }: { topic: string; content?: string | null; level?: string; filters?: StudyFilters }) {
   const [qs, setQs] = useState<Q[]>([]);
   const [i, setI] = useState(0);
   const [pick, setPick] = useState<number | null>(null);
@@ -35,11 +36,11 @@ export function CursoQuiz({ topic, content, level }: { topic: string; content?: 
 
   useEffect(() => {
     setLoading(true); setI(0); setPick(null); setScore(0); setEarned(0); setStarted(false);
-    selectGameQuestions({ topic, level, game: "Quiz do curso", count: 10 }).then(data => {
+    selectGameQuestions({ ...filters, topic, level: filters?.level ?? level, game: "Quiz do curso", count: 10 }).then(data => {
       const list = (data as Q[]).sort((a, b) => a.difficulty - b.difficulty);
       setQs(list); setLoading(false);
     }).catch(() => { setQs([]); setLoading(false); });
-  }, [topic, level, round]);
+  }, [topic, level, round, filters]);
 
   const answer = async (k: number) => {
     if (pick !== null) return;

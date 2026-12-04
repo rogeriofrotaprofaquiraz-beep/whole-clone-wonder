@@ -3,7 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
-import { AREAS, AreaValue, LEVELS, LevelValue, DIFFICULTIES } from "@/lib/aula";
+import { AREAS, AreaValue, LevelValue } from "@/lib/aula";
+import { StudyFiltersPanel, useStudyFilters } from "@/components/game/StudyFiltersPanel";
 import { Forca } from "@/components/aula/Forca";
 import { CacaPalavras } from "@/components/aula/CacaPalavras";
 import { Memoria } from "@/components/aula/Memoria";
@@ -24,9 +25,10 @@ type L = { id: string; title: string; content: string | null };
 
 export default function Treino() {
   const navigate = useNavigate();
+  const study = useStudyFilters();
   const [area, setArea] = useState<AreaValue>("geral");
-  const [level, setLevel] = useState<LevelValue>("medio");
-  const [difficulty, setDifficulty] = useState<number>(2);
+  const level = (study.filters.level ?? "medio") as LevelValue;
+  const difficulty = study.filters.difficulty ?? 2;
   const { can } = useFeatureAccess();
   const games = GAMES.filter((g) => g.id === "assunto" || can(`jogo_${g.id}`));
   const [game, setGame] = useState<typeof GAMES[number]["id"]>("assunto");
@@ -63,17 +65,7 @@ export default function Treino() {
         <Button variant="ghost" onClick={() => navigate("/aula")} className="mb-3"><ArrowLeft size={16} className="mr-1" />Voltar</Button>
 
         <Card className="p-4 mb-4 space-y-4">
-          <div>
-            <div className="font-bold mb-2 text-sm">Nível de ensino</div>
-            <div className="flex flex-wrap gap-2">
-              {LEVELS.map((l) => (
-                <button key={l.value} onClick={() => setLevel(l.value)}
-                  className={`px-3 py-2 rounded-lg text-sm font-bold border-2 transition ${level === l.value ? "bg-[#059669] text-white border-[#059669]" : "bg-white border-slate-200"}`}>
-                  {l.emoji} {l.label}
-                </button>
-              ))}
-            </div>
-          </div>
+          <StudyFiltersPanel value={study.filters} onChange={study.setFilters} disciplines={study.disciplines} suggestion={study.suggestion} compact />
 
           <div className="grid md:grid-cols-2 gap-3">
             <div>
@@ -90,18 +82,6 @@ export default function Treino() {
                 <option value="">— Escolha o assunto —</option>
                 {lessons.map((l) => <option key={l.id} value={l.title}>{l.title}</option>)}
               </select>
-            </div>
-          </div>
-
-          <div>
-            <div className="font-bold mb-2 text-sm">Dificuldade (quanto maior, mais pontos)</div>
-            <div className="flex flex-wrap gap-2">
-              {DIFFICULTIES.map((d) => (
-                <button key={d.value} onClick={() => setDifficulty(d.value)}
-                  className={`px-3 py-2 rounded-lg text-sm font-bold border-2 transition ${difficulty === d.value ? "bg-[#D97706] text-white border-[#D97706]" : "bg-white border-slate-200"}`}>
-                  {d.value}★ {d.label} <span className="opacity-70 text-xs">({d.base}pt)</span>
-                </button>
-              ))}
             </div>
           </div>
 
@@ -137,7 +117,7 @@ export default function Treino() {
               <span className="font-bold text-sm">🏁 Fase {phase}</span>
               <Button size="sm" onClick={nextPhase}>Próxima fase →</Button>
             </div>
-        {game === "assunto" && (topic ? <CursoQuiz topic={topic} level={level} content={lessons.find((l) => l.title === topic)?.content} /> : <Card className="p-6 text-sm text-muted-foreground">Escolha um curso e um assunto acima para jogar com as questões dele.</Card>)}
+        {game === "assunto" && (topic ? <CursoQuiz topic={topic} level={level} filters={study.filters} content={lessons.find((l) => l.title === topic)?.content} /> : <Card className="p-6 text-sm text-muted-foreground">Escolha um curso e um assunto acima para jogar com as questões dele.</Card>)}
         {game === "forca" && can("jogo_forca") && <Forca area={area} level={termLevel} difficulty={difficulty} />}
         {game === "caca" && can("jogo_caca") && <CacaPalavras area={area} />}
         {game === "memoria" && can("jogo_memoria") && <Memoria area={area} />}

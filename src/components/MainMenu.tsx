@@ -17,6 +17,7 @@ export function MainMenu({ activeTab, setActiveTab, role }: {
       { label: "Desafio dos Elementos", emoji: "⚔️", tab: "battle" },
       { label: "Campeonato", emoji: "🏆", tab: "quiz" },
       { label: "Minijogos e jogos de sala", emoji: "🕹️", to: "/minijogos" },
+      { label: "Aventura dos Elementos", emoji: "🗿", to: "/minijogos?jogo=eras" },
       { label: "Placar da Turma", emoji: "⏱️", to: "/minijogos?jogo=placar", show: staff },
       { label: "Caça-Palavras e Cruzadinha", emoji: "🔎", to: "/minijogos?jogo=atividades", show: staff },
       { label: "Treino Solo", emoji: "🎯", to: "/aula/treino" },

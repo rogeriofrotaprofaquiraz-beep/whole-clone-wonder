@@ -1,0 +1,152 @@
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { QUESTION_COUNTS, coinsFor } from "@/lib/miniGames";
+import { CHEMISTRY_ERAS, eraReady, type EraResource } from "@/lib/chemistryEras";
+import { selectGameQuestions } from "@/lib/studentQuestions";
+import { loadAvatar } from "@/lib/playerEconomy";
+import { supabase } from "@/integrations/supabase/client";
+import type { RaceQuestion } from "@/lib/teamRace";
+import { StudyFiltersPanel, useStudyFilters } from "@/components/game/StudyFiltersPanel";
+import { HeroPortrait } from "@/components/game/HeroPortrait";
+import AdventureWorld, { type AdventureAvatar, type AdventureDirection } from "./AdventureWorld";
+
+const ZERO: AdventureDirection = { x: 0, z: 0 };
+
+export default function ErasAdventure({ onFinish }: { onFinish: (right: number, wrong: number) => void }) {
+  const study = useStudyFilters();
+  const [count, setCount] = useState(5);
+  const [questions, setQuestions] = useState<RaceQuestion[]>([]);
+  const [avatar, setAvatar] = useState<AdventureAvatar & { generated_url?: string | null }>({});
+  const [started, setStarted] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [eraIndex, setEraIndex] = useState(0);
+  const [collected, setCollected] = useState<Set<string>>(new Set());
+  const [direction, setDirection] = useState<AdventureDirection>(ZERO);
+  const [discoveryOpen, setDiscoveryOpen] = useState(false);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [score, setScore] = useState({ right: 0, wrong: 0 });
+  const [done, setDone] = useState(false);
+  const era = CHEMISTRY_ERAS[eraIndex];
+  const question = questions[eraIndex] ?? era.question;
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      const uid = data.session?.user.id;
+      if (uid) loadAvatar(uid).then((saved) => { if (saved) setAvatar(saved); }).catch(() => {});
+    });
+  }, []);
+  useEffect(() => {
+    if (done) onFinish(score.right, score.wrong);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [done]);
+
+  function start() {
+    setLoading(true);
+    setQuestions(CHEMISTRY_ERAS.slice(0, count).map((item) => item.question));
+    setEraIndex(0); setCollected(new Set()); setScore({ right: 0, wrong: 0 });
+    setDone(false); setDiscoveryOpen(false); setSelected(null); setStarted(true); setLoading(false);
+    void selectGameQuestions({ ...study.filters, count, game: "Aventura dos Elementos" }).then((bank) => {
+      const converted: RaceQuestion[] = bank.map((item) => ({
+        question: item.question,
+        options: Array.isArray(item.options) ? item.options.map(String) : [],
+        answer: item.correct_index,
+        why: item.explanation ?? `Resposta: ${item.answer_text ?? ""}`,
+      }));
+      setQuestions((current) => current.map((item, index) => converted[index] ?? item));
+      if (converted.length < count) toast.info(`${converted.length} perguntas do banco; desafios históricos completam esta jornada.`);
+    }).catch(() => toast.info("A jornada usará os desafios históricos."));
+  }
+  function collect(resource: EraResource) {
+    setCollected((current) => {
+      if (current.has(resource.id)) return current;
+      const next = new Set(current).add(resource.id);
+      toast.success(`${resource.icon} ${resource.name} coletado (${next.size}/${era.resources.length})`);
+      return next;
+    });
+  }
+  function answer(index: number) {
+    if (selected !== null) return;
+    setSelected(index);
+    const ok = index === question.answer;
+    setScore((current) => ({ right: current.right + (ok ? 1 : 0), wrong: current.wrong + (ok ? 0 : 1) }));
+  }
+  function advance() {
+    if (eraIndex + 1 >= count) { setDone(true); return; }
+    setEraIndex((value) => value + 1); setCollected(new Set());
+    setDiscoveryOpen(false); setSelected(null); setDirection(ZERO);
+  }
+
+  if (!started) return (
+    <div className="space-y-4">
+      <StudyFiltersPanel value={study.filters} onChange={study.setFilters} disciplines={study.disciplines} suggestion={study.suggestion} />
+      <Card className="space-y-4 p-6 text-center">
+        <div className="text-6xl">🗿</div>
+        <h2 className="text-2xl font-black text-foreground">Aventura dos Elementos</h2>
+        <p className="text-muted-foreground">Explore um mundo 3D com seu herói de corpo inteiro. Reúna os recursos, faça descobertas e avance cronologicamente da Pré-História ao núcleo atômico.</p>
+        <p className="text-sm text-foreground">Use <b>WASD ou as setas</b>; no celular, use o controle na tela. Aproxime-se dos recursos para coletá-los.</p>
+        <p className="text-sm font-semibold text-foreground">Quantas descobertas nesta jornada?</p>
+        <div className="flex flex-wrap justify-center gap-2">{QUESTION_COUNTS.map((value) => <Button key={value} variant={count === value ? "default" : "outline"} onClick={() => setCount(value)}>{value}</Button>)}</div>
+        <Button size="lg" disabled={loading || study.loading} onClick={start}>{loading ? "Construindo o mundo…" : "Entrar na aventura"}</Button>
+      </Card>
+    </div>
+  );
+
+  if (done) return (
+    <Card className="space-y-4 p-6 text-center">
+      <div className="text-6xl">🏆</div>
+      <h2 className="text-2xl font-black text-foreground">Jornada concluída!</h2>
+      <p className="text-foreground">Você realizou {count} descobertas e chegou a <b>{era.name}</b>.</p>
+      <p className="text-foreground">✅ {score.right} acertos · ❌ {score.wrong} erros · +{coinsFor(score.right, score.wrong)}⚛</p>
+      <Button onClick={() => setStarted(false)}>Nova jornada</Button>
+    </Card>
+  );
+
+  return (
+    <div className="space-y-4">
+      <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
+        <div className="flex items-center gap-3">
+          {avatar.generated_url && <HeroPortrait src={avatar.generated_url} name="Seu herói" className="h-20 w-16 rounded-lg object-cover" />}
+          <div><Badge>{eraIndex + 1}/{count}</Badge><h2 className="text-xl font-black text-foreground">{era.name}</h2><p className="text-sm text-muted-foreground">{era.period}</p></div>
+        </div>
+        <div className="text-right"><p className="text-sm font-bold text-primary">{era.element.symbol} · {era.element.name}</p><p className="text-xs text-muted-foreground">{era.element.when}</p></div>
+      </Card>
+      <AdventureWorld era={era} eraIndex={eraIndex} avatar={avatar} direction={direction} paused={discoveryOpen} onCollect={collect} />
+      <div className="grid gap-4 md:grid-cols-[1fr_auto]">
+        <Card className="p-4">
+          <h3 className="font-bold text-foreground">Recursos para: {era.discovery}</h3>
+          <div className="mt-2 grid gap-2 sm:grid-cols-3">
+            {era.resources.map((resource) => <div key={resource.id} className={`rounded-md border p-2 text-sm ${collected.has(resource.id) ? "border-primary bg-primary/10 text-primary" : "border-border text-foreground"}`}>{collected.has(resource.id) ? "✅" : resource.icon} {resource.name}</div>)}
+          </div>
+          <Button className="mt-3 w-full" disabled={!eraReady(era, collected)} onClick={() => { setDiscoveryOpen(true); setSelected(null); }}>{eraReady(era, collected) ? `💡 Realizar: ${era.discovery}` : `Explore e colete ${era.resources.length - collected.size} recurso(s)`}</Button>
+        </Card>
+        <Card className="p-3 text-center">
+          <p className="mb-2 text-xs font-semibold text-muted-foreground">Controle de movimento</p>
+          <div className="grid grid-cols-3 gap-1" aria-label="Controle de movimento">
+            <span /><MoveButton label="↑" direction={{ x: 0, z: -1 }} setDirection={setDirection} /><span />
+            <MoveButton label="←" direction={{ x: -1, z: 0 }} setDirection={setDirection} /><MoveButton label="↓" direction={{ x: 0, z: 1 }} setDirection={setDirection} /><MoveButton label="→" direction={{ x: 1, z: 0 }} setDirection={setDirection} />
+          </div>
+        </Card>
+      </div>
+      {discoveryOpen && (
+        <Card className="space-y-4 border-primary p-5">
+          <div><Badge>💡 {era.discovery}</Badge><h3 className="mt-2 text-xl font-black text-foreground">Uma nova descoberta!</h3><p className="text-muted-foreground">{era.description}</p></div>
+          <h4 className="font-bold text-foreground">{question.question}</h4>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {question.options.map((option, index) => {
+              const variant = selected === null ? "outline" : index === question.answer ? "default" : index === selected ? "destructive" : "outline";
+              return <Button key={option} variant={variant} disabled={selected !== null} className="h-auto whitespace-normal py-3" onClick={() => answer(index)}>{option}</Button>;
+            })}
+          </div>
+          {selected !== null && <div className="space-y-2" role="status"><p className={selected === question.answer ? "font-bold text-primary" : "font-bold text-destructive"}>{selected === question.answer ? "✅ Acertou! +4⚛" : `❌ Errou. Resposta: ${question.options[question.answer]}. +1⚛`}</p><p className="text-sm text-muted-foreground">{question.why}</p><Button onClick={advance}>{eraIndex + 1 >= count ? "Concluir jornada" : `Viajar para ${CHEMISTRY_ERAS[eraIndex + 1].name} →`}</Button></div>}
+        </Card>
+      )}
+    </div>
+  );
+}
+
+function MoveButton({ label, direction, setDirection }: { label: string; direction: AdventureDirection; setDirection: (value: AdventureDirection) => void }) {
+  return <Button type="button" variant="secondary" className="h-12 w-12 touch-none p-0 text-xl" aria-label={`Mover ${label}`} onPointerDown={() => setDirection(direction)} onPointerUp={() => setDirection(ZERO)} onPointerCancel={() => setDirection(ZERO)} onPointerLeave={() => setDirection(ZERO)}>{label}</Button>;
+}

@@ -29,13 +29,20 @@ import TrueFalseGame from "@/components/minijogos/TrueFalseGame";
 import TugOfWar from "@/components/minijogos/TugOfWar";
 import QuizShow from "@/components/minijogos/QuizShow";
 import KnowledgeNaval from "@/components/minijogos/KnowledgeNaval";
+import WheelGame from "@/components/minijogos/WheelGame";
+import MillionShow from "@/components/minijogos/MillionShow";
+import ErasAdventure from "@/components/minijogos/ErasAdventure";
 
 type GameKey = "moleculas" | "biologicas" | "caca" | "planeta" | "escape" | "pilhas" | "temperatura"
   | "stop" | "baloes" | "quemsou" | "linha" | "detetive" | "kids" | "placar" | "corrida" | "atividades"
-  | "palavra" | "sala" | "bingo" | "sorteador" | "conexoes" | "verdadeiro" | "cabo" | "quizshow" | "naval";
+  | "palavra" | "sala" | "bingo" | "sorteador" | "conexoes" | "verdadeiro" | "cabo" | "quizshow" | "naval"
+  | "roda" | "milhao" | "eras";
 /** tool: ferramenta sem Átomos; own: o jogo controla as próprias rodadas (fora do Runner). */
 type GameInfo = { key: GameKey; emoji: string; title: string; area: string; desc: string; tool?: boolean; own?: boolean };
 const CLASS_GAMES: GameInfo[] = [
+  { key: "eras", emoji: "🗿", title: "Aventura dos Elementos", area: "Aventura 3D", own: true, desc: "Explore com seu herói, colete recursos e avance pelas grandes descobertas da Pré-História à era atômica." },
+  { key: "roda", emoji: "🎡", title: "Roda a Roda Escolar", area: "Frases e vocabulário", own: true, desc: "Gire a roleta, escolha letras, compre vogais e descubra frases secretas criadas pelo professor." },
+  { key: "milhao", emoji: "💰", title: "Show do Milhão Escolar", area: "Revisão geral", own: true, desc: "Escolha disciplinas, nível e série, use ajudas e suba a escada de prêmios com perguntas do banco." },
   { key: "quizshow", emoji: "🎛️", title: "Quiz Show", area: "Revisão em equipes", own: true, desc: "Seis categorias com perguntas de 100 a 500 pontos. As equipes escolhem o tema e o valor." },
   { key: "verdadeiro", emoji: "⚖️", title: "Verdadeiro ou Falso", area: "Resposta rápida", own: true, desc: "Afirmações de Química com resposta imediata e explicação para fechar a aula." },
   { key: "cabo", emoji: "🪢", title: "Cabo de Guerra Escolar", area: "Competição", own: true, desc: "Duas equipes, uma corda. Cada acerto puxa a fita até alguém vencer a disputa." },
@@ -124,6 +131,9 @@ export default function Minijogos() {
         {game === "cabo" && <TugOfWar onFinish={payout} />}
         {game === "quizshow" && <QuizShow onFinish={payout} />}
         {game === "naval" && <KnowledgeNaval onFinish={payout} />}
+        {game === "roda" && <WheelGame onFinish={payout} />}
+        {game === "milhao" && <MillionShow onFinish={payout} />}
+        {game === "eras" && <ErasAdventure onFinish={payout} />}
         {game === "palavra" && <SecretWordGame onFinish={payout} />}
         {game === "sala" && <SecretRoom onFinish={payout} />}
         {game === "corrida" && <TeamRace onFinish={payout} />}

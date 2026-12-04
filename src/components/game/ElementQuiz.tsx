@@ -1,6 +1,6 @@
 import { gameOrFilter } from "@/lib/linkedBank";
 import { recordHit, recordMiss } from "@/lib/gameStats";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, XCircle, Trophy, Zap } from "lucide-react";
@@ -11,14 +11,17 @@ import { DIFFICULTIES } from "@/lib/aula";
 import { loadAnsweredQuestions, unansweredFirst, logGameQuestion } from "@/components/game/QuestionLog";
 import { loadSeen, pickUnseen, quizCoins, saveSeen, summarize, ReportRow } from "@/lib/questionPicker";
 import { selectGameQuestions } from "@/lib/studentQuestions";
+import { StudyFiltersPanel, useStudyFilters } from "@/components/game/StudyFiltersPanel";
+import { QUESTION_COUNTS } from "@/lib/miniGames";
 
 type Q = { id: string; prompt: string; options: string[]; correct: string; difficulty: number; explanation?: string | null; image?: string | null };
-const MAX_QUESTIONS = 10;
 const shuffle = <T,>(a: T[]) => [...a].sort(() => Math.random() - 0.5);
 const levelLabel = (d: number) => DIFFICULTIES.find((x) => x.value === d)?.label ?? `${d}`;
 
 export const ElementQuiz = () => {
-  const [state, setState] = useState<"loading" | "playing" | "end" | "empty">("loading");
+  const study = useStudyFilters();
+  const [count, setCount] = useState(10);
+  const [state, setState] = useState<"setup" | "loading" | "playing" | "end" | "empty">("setup");
   const [questions, setQuestions] = useState<Q[]>([]);
   const [idx, setIdx] = useState(0);
   const [coins, setCoins] = useState(0);
@@ -28,7 +31,7 @@ export const ElementQuiz = () => {
   const start = async () => {
     setState("loading");
     let picked;
-    try { picked = await selectGameQuestions({ game: "Quiz", count: MAX_QUESTIONS }); }
+    try { picked = await selectGameQuestions({ ...study.filters, game: "Quiz", count }); }
     catch { toast.error("Não foi possível carregar as perguntas"); setState("empty"); return; }
     if (!picked.length) { setState("empty"); return; }
     setQuestions(picked.map((r: any) => ({
@@ -37,8 +40,6 @@ export const ElementQuiz = () => {
     })));
     setIdx(0); setCoins(0); setSelected(null); setReport([]); setState("playing");
   };
-
-  useEffect(() => { start(); }, []);
 
   const cur = questions[idx];
 
@@ -66,8 +67,19 @@ export const ElementQuiz = () => {
 
   const shell = "relative overflow-hidden rounded-3xl border border-primary/30 bg-card/80 backdrop-blur-xl shadow-[0_0_40px_hsl(var(--primary)/0.15)]";
 
+  if (state === "setup") return (
+    <div className="space-y-4">
+      <StudyFiltersPanel value={study.filters} onChange={study.setFilters} disciplines={study.disciplines} suggestion={study.suggestion} />
+      <div className={`${shell} space-y-4 p-6 text-center`}>
+        <h2 className="text-xl font-black">Preparar o Campeonato</h2>
+        <p className="text-sm text-muted-foreground">As perguntas seguem os cursos liberados pelo professor e os filtros escolhidos.</p>
+        <div className="flex flex-wrap justify-center gap-2">{QUESTION_COUNTS.map((value) => <Button key={value} variant={count === value ? "default" : "outline"} onClick={() => setCount(value)}>{value} perguntas</Button>)}</div>
+        <Button size="lg" disabled={study.loading} onClick={start}>Começar</Button>
+      </div>
+    </div>
+  );
   if (state === "loading") return <div className={`${shell} p-12 text-center text-muted-foreground`}>Carregando perguntas…</div>;
-  if (state === "empty") return <div className={`${shell} p-12 text-center`}>Não há perguntas novas nos cursos atribuídos. Peça ao professor para conferir seus cursos ou adicionar questões.</div>;
+  if (state === "empty") return <div className={`${shell} space-y-4 p-12 text-center`}><p>Não há perguntas novas para essa seleção. Tente outras disciplinas, nível ou dificuldade.</p><Button onClick={() => setState("setup")}>Alterar seleção</Button></div>;
 
   if (state === "end") {
     const s = summarize(report);
@@ -104,7 +116,7 @@ export const ElementQuiz = () => {
             </li>
           ))}
         </ol>
-        <div className="text-center"><Button size="lg" onClick={start}>Nova rodada (perguntas novas)</Button></div>
+        <div className="flex flex-wrap justify-center gap-2"><Button variant="outline" onClick={() => setState("setup")}>Alterar disciplinas</Button><Button size="lg" onClick={start}>Nova rodada (perguntas novas)</Button></div>
       </div>
     );
   }

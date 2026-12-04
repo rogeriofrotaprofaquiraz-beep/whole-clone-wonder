@@ -110,3 +110,10 @@
 - [x] Quiz Show: categorias e valores de 100 a 500 pontos, com placar de equipes.
 - [x] Batalha Naval do Conhecimento em Minijogos: perguntas liberam tiros e navio afundado dá bônus.
 - [x] Regras e fluxos verificados no navegador com conta temporária, inclusive pagamento de 15⚛ na carteira, celular sem transbordamento e 217 testes aprovados.
+
+# Roadmap (prompt-97)
+- [x] Adicionar Roda a Roda Escolar e Show do Milhão Escolar com perguntas do banco, equipes, ajudas e recompensas.
+- [x] Oferecer seleção de uma ou várias disciplinas, dificuldade e série, usando idade e turma do cadastro como sugestão inicial; filtros integrados ao Campeonato, Treino Solo, Show do Milhão, Cabo de Guerra e Aventura.
+- [x] Cabo de Guerra: perguntas extras aleatórias valem duas casas.
+- [x] Criar Aventura dos Elementos (nome escolhido pelo professor): mundo 3D explorável, herói de corpo inteiro personalizado, coleta de recursos e 15 descobertas cronológicas.
+- [x] Testar regras e fluxos no navegador: partidas concluídas na Roda (+6⚛), Milhão (+12⚛) e três eras (+12⚛); nova recompensa de +3⚛ confirmada na carteira (12→15), celular sem transbordamento e 226 testes aprovados.

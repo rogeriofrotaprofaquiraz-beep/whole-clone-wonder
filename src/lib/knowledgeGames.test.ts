@@ -56,6 +56,8 @@ describe("Cabo de Guerra e Verdadeiro ou Falso", () => {
   it("somente o acerto puxa uma casa para o lado da equipe", () => {
     expect(tugPosition(0, 0, true)).toBe(-1);
     expect(tugPosition(0, 1, true)).toBe(1);
+    expect(tugPosition(0, 0, true, 2)).toBe(-2);
+    expect(tugPosition(0, 1, true, 2)).toBe(2);
     expect(tugPosition(2, 0, false)).toBe(2);
     expect(tugPosition(-TUG_WIN_PULLS, 0, true)).toBe(-TUG_WIN_PULLS);
     expect(tugWinner(-TUG_WIN_PULLS)).toBe(0);

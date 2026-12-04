@@ -77,6 +77,18 @@ All colors MUST be HSL.
     --atom-cl: 130 55% 40%;
     --bond: 220 8% 60%;
     --bond-warn: 36 95% 50%;
+    --world-sky: 205 75% 72%;
+    --world-ground: 125 32% 38%;
+    --world-rock: 220 8% 45%;
+    --world-wood: 25 55% 28%;
+    --world-leaf: 130 45% 28%;
+    --world-metal: 32 75% 50%;
+    --world-energy: 55 90% 55%;
+    --world-water: 200 80% 55%;
+    --world-label: 0 0% 100%;
+    --world-label-bg: 222 47% 11%;
+    --world-skin: 28 65% 72%;
+    --world-hair: 24 35% 18%;
 
     --sidebar-background: 0 0% 98%;
 

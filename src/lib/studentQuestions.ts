@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
+import { questionMatchesFilters, type StudyFilters } from "@/lib/studyFilters";
 
 export type StudentQuestion = Tables<"chem_questions">;
 export const questionKey = (text: string) => text.trim().toLowerCase();
@@ -33,11 +34,13 @@ export async function claimQuestions(ids: string[], game: string) {
   if (error) throw error;
   return data ?? [];
 }
-export async function selectGameQuestions({ area, topic, level, count = 10, game, word = false, difficulty }: {
+export async function selectGameQuestions({ area, topic, level, count = 10, game, word = false, difficulty, disciplines = [], gradeYear }: {
   area?: string; topic?: string; level?: string; count?: number; game: string; word?: boolean; difficulty?: number;
+  disciplines?: string[]; gradeYear?: number;
 }) {
+  const filters: StudyFilters = { disciplines, level, difficulty, gradeYear };
   const pool = (await gamePool(area, topic, level)).filter(q => {
-    if (difficulty && q.difficulty !== difficulty) return false;
+    if (!questionMatchesFilters(q, filters)) return false;
     const options = Array.isArray(q.options) ? q.options : [];
     if (word) {
       const value = String(q.answer_text || options[q.correct_index] || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
