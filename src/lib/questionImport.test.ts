@@ -19,4 +19,8 @@ describe("importação de questões", () => {
     expect(ok).toHaveLength(0);
     expect(errors[0]).toContain("Astrologia");
   });
+  it("resposta em letra (A–D) aponta para a alternativa, sem virar opção", () => {
+    const { ok } = rowsToQuestions([{ disciplina: "Ciências — 6º Ano", pergunta: "Típica da célula vegetal?", opcao_a: "Membrana plasmática", opcao_b: "Citoplasma", opcao_c: "Mitocôndria", opcao_d: "Parede celular", resposta: "D" }], list, "u");
+    expect(ok[0]).toMatchObject({ options: ["Membrana plasmática", "Citoplasma", "Mitocôndria", "Parede celular"], correct_index: 3, answer_text: "Parede celular" });
+  });
 });

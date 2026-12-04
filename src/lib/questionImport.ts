@@ -57,6 +57,8 @@ export function rowsToQuestions(objs: Record<string, unknown>[], list: Disciplin
       : ["opcao_a", "opcao_b", "opcao_c", "opcao_d"].map(g).filter(Boolean);
     const answer = g("resposta") || norm(o.answer);
     let idx = options.findIndex((x) => fold(x) === fold(answer));
+    const letter = /^[a-e]$/i.test(answer) ? answer.toUpperCase().charCodeAt(0) - 65 : -1;
+    if (idx < 0 && letter >= 0 && letter < options.length) idx = letter;
     if (idx < 0 && answer) { options.unshift(answer); options.splice(4); idx = 0; }
     if (idx < 0) idx = 0;
     const level = fold(g("nivel") || "medio");
@@ -65,7 +67,7 @@ export function rowsToQuestions(objs: Record<string, unknown>[], list: Disciplin
     const topic = g("assunto") || null;
     ok.push({
       area: disc.area, discipline: disc.key, school_level, school_levels: [school_level], difficulty,
-      topic, lesson: topic, question, options, correct_index: idx, answer_text: answer || options[idx] || null,
+      topic, lesson: topic, question, options, correct_index: idx, answer_text: options[idx] || answer || null,
       games: parseGames(g("jogos")), hint: g("dica") || null, explanation: g("explicacao") || null,
       created_by: userId,
     });

@@ -23,3 +23,22 @@ describe("Eras da Química", () => {
     expect(nextEraIndex(0, 15)).toBe(1);
   });
 });
+
+describe("desafio de juntar os recursos", () => {
+  it("pergunta o que os três recursos produzem e marca o produto da era como resposta", async () => {
+    const { combinationQuestion } = await import("./chemistryEras");
+    const fire = combinationQuestion(CHEMISTRY_ERAS[0]);
+    expect(fire.question).toBe("Juntando Galhos secos + Sílex + Capim seco, o que você obtém?");
+    expect(fire.options[fire.answer]).toBe("Fogo (combustão)");
+    const bronze = combinationQuestion(CHEMISTRY_ERAS[2]);
+    expect(bronze.options[bronze.answer]).toBe("Bronze");
+  });
+  it("oferece quatro alternativas distintas, sem letras soltas, em todas as eras", async () => {
+    const { combinationQuestion } = await import("./chemistryEras");
+    for (const era of CHEMISTRY_ERAS) {
+      const item = combinationQuestion(era);
+      expect(new Set(item.options).size).toBe(4);
+      expect(item.options.some((option) => /^[A-E]$/.test(option))).toBe(false);
+    }
+  });
+});

@@ -134,3 +134,8 @@
 - [x] Reproduzir a aparente parada na Metalurgia do cobre: a pergunta abre abaixo da área visível enquanto o mundo pausa.
 - [x] Levar a tela ao desafio ao abrir uma descoberta e impedir abertura repetida.
 - [x] Validar em 1280×800 a restauração da pergunta, resposta e avanço à Idade do Bronze; novo teste e seis regras da aventura aprovados, sem erros de execução.
+
+# Roadmap (prompt-102)
+- [x] Corrigir as 1.000 perguntas de Ciências — 6º Ano com a letra da resposta como alternativa e impedir isso em novas importações.
+- [x] Aventura: bancada para juntar os recursos coletados e pergunta sobre o que a combinação produz.
+- [x] Recursos coletáveis com modelos 3D detalhados, iguais no mundo e na bancada; mundo com sombras suaves, reflexos e texturas mais nítidas.

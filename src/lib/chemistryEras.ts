@@ -41,3 +41,46 @@ export const CHEMISTRY_ERAS: ChemistryEra[] = [
 export const eraReady = (era: ChemistryEra, collected: Set<string>) => era.resources.every((item) => collected.has(item.id));
 export const nextEraIndex = (current: number, total: number) => Math.min(current + 1, Math.max(0, total - 1));
 export const adventureWinners = (right: number, wrong: number) => right >= wrong ? "Descobridor concluído" : "Jornada concluída";
+
+/** O que se obtém ao juntar os três recursos de cada era. */
+export const ERA_PRODUCTS: Record<string, { name: string; icon: string }> = {
+  fogo: { name: "Fogo (combustão)", icon: "🔥" },
+  cobre: { name: "Ferramentas de cobre", icon: "🪓" },
+  bronze: { name: "Bronze", icon: "🥉" },
+  ferro: { name: "Ferro forjado", icon: "⚒️" },
+  destilacao: { name: "Água destilada", icon: "💧" },
+  polvora: { name: "Pólvora", icon: "💥" },
+  alquimia: { name: "Substâncias purificadas", icon: "⚗️" },
+  boyle: { name: "Elementos testados por experimentos", icon: "📘" },
+  oxigenio: { name: "Gás oxigênio", icon: "🫧" },
+  lavoisier: { name: "Lei da conservação da massa", icon: "⚖️" },
+  dalton: { name: "Modelo atômico de Dalton", icon: "⚪" },
+  ureia: { name: "Ureia sintética", icon: "💎" },
+  periodica: { name: "Tabela periódica", icon: "🗂️" },
+  eletron: { name: "Elétron", icon: "⚡" },
+  nucleo: { name: "Núcleo atômico", icon: "⚛️" },
+};
+
+export const eraProduct = (era: ChemistryEra) => ERA_PRODUCTS[era.id] ?? { name: era.discovery, icon: "💡" };
+
+/** Desafio da era: o aluno junta os recursos coletados e identifica o que eles produzem. */
+export function combinationQuestion(era: ChemistryEra): RaceQuestion {
+  const index = Math.max(0, CHEMISTRY_ERAS.findIndex((item) => item.id === era.id));
+  const correct = eraProduct(era).name;
+  const distractors: string[] = [];
+  for (const step of [4, 7, 10, 2, 5, 8]) {
+    const name = eraProduct(CHEMISTRY_ERAS[(index + step) % CHEMISTRY_ERAS.length]).name;
+    if (name !== correct && !distractors.includes(name)) distractors.push(name);
+    if (distractors.length === 3) break;
+  }
+  const answer = index % 4;
+  const options = [...distractors];
+  options.splice(answer, 0, correct);
+  const joined = era.resources.map((item) => item.name).join(" + ");
+  return {
+    question: `Juntando ${joined}, o que você obtém?`,
+    options,
+    answer,
+    why: `${joined} → ${correct}. ${era.description}`,
+  };
+}
