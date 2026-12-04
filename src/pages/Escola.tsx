@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePermission } from "@/lib/permissions";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -33,6 +33,14 @@ export default function Escola() {
   const [teams, setTeams] = useState<TeamRow[]>([]);
   const [teamMembers, setTeamMembers] = useState<Record<string, string[]>>({});
   const [gamesClass, setGamesClass] = useState<ClassRow | null>(null);
+  const teamsRef = useRef<HTMLDivElement>(null);
+  const [showTeams, setShowTeams] = useState(false);
+
+  useEffect(() => {
+    if (!showTeams || !activeClass) return;
+    teamsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setShowTeams(false);
+  }, [showTeams, activeClass]);
 
   const [newSchool, setNewSchool] = useState({ name: "", city: "" });
   const [newClass, setNewClass] = useState({ school_id: "", name: "", grade_year: 6 });
@@ -116,11 +124,15 @@ export default function Escola() {
   const createClass = async () => {
     if (!perm.create) return toast.error("Seu perfil não tem permissão para adicionar");
     if (!newClass.school_id || !newClass.name.trim()) return toast.error("Selecione escola e nome");
-    const { error } = await supabase.from("classes").insert({ school_id: newClass.school_id, name: newClass.name.trim(), grade_year: newClass.grade_year });
+    const { data, error } = await supabase.from("classes").insert({ school_id: newClass.school_id, name: newClass.name.trim(), grade_year: newClass.grade_year }).select().single();
     if (error) return toast.error(error.message);
     toast.success("Turma criada");
     setNewClass({ school_id: "", name: "", grade_year: 6 });
-    refresh();
+    await refresh();
+    if (data) {
+      await loadClassDetails(data);
+      setShowTeams(true);
+    }
   };
 
   const addStudentsByEmail = async () => {
@@ -365,7 +377,7 @@ export default function Escola() {
             {activeClass ? (
               <>
                 <Card className="bg-slate-200 border-slate-300">
-                  <CardHeader><CardTitle className="text-sm font-black uppercase tracking-widest">Alunos — {activeClass.name}</CardTitle></CardHeader>
+                  <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2"><CardTitle className="text-sm font-black uppercase tracking-widest">Alunos — {activeClass.name}</CardTitle><Button variant="outline" size="sm" onClick={() => setShowTeams(true)}><Users className="w-4 h-4 mr-2"/>Montar equipes</Button></CardHeader>
                   <CardContent>
                     {canTeach && (
                       <Button variant="outline" className="mb-3" onClick={() => setQrClass(activeClass)}><QrCode className="w-4 h-4 mr-2"/>Convidar aluno por QR code</Button>
@@ -409,14 +421,14 @@ export default function Escola() {
                   </CardContent>
                 </Card>
 
-                <Card className="bg-slate-200 border-slate-300">
-                  <CardHeader><CardTitle className="text-sm font-black uppercase tracking-widest">Equipes</CardTitle></CardHeader>
+                <Card ref={teamsRef} className="bg-slate-200 border-slate-300 scroll-mt-4">
+                  <CardHeader><CardTitle className="text-sm font-black uppercase tracking-widest">Equipes — {activeClass.name}</CardTitle></CardHeader>
                   <CardContent>
                     {canTeach && (
                       <div className="flex gap-2 mb-3">
-                        <Input placeholder="Nome da equipe" value={newTeam.name} onChange={e => setNewTeam({ ...newTeam, name: e.target.value })} className="bg-white border-slate-300"/>
-                        <input type="color" value={newTeam.color} onChange={e => setNewTeam({ ...newTeam, color: e.target.value })} className="w-12 h-10 rounded bg-white border border-slate-300"/>
-                        <Button onClick={createTeam}><Plus className="w-4 h-4"/></Button>
+                        <Input aria-label="Nome da equipe" placeholder="Nome da equipe" value={newTeam.name} onChange={e => setNewTeam({ ...newTeam, name: e.target.value })} className="bg-background border-border min-w-0"/>
+                        <input aria-label="Cor da equipe" type="color" value={newTeam.color} onChange={e => setNewTeam({ ...newTeam, color: e.target.value })} className="w-12 h-10 shrink-0 rounded bg-background border border-border"/>
+                        <Button onClick={createTeam} aria-label="Criar equipe" title="Criar equipe" disabled={!newTeam.name.trim()}><Plus className="w-4 h-4"/></Button>
                       </div>
                     )}
                     <div className="grid sm:grid-cols-2 gap-3">

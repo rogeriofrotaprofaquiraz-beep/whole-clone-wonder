@@ -144,3 +144,7 @@
 # Roadmap (prompt-103)
 - [x] Criar e ativar a habilidade deploy-prep com o conteúdo solicitado.
 - [x] Acrescentar a regra de limpeza a src/styles.css e carregar a folha de estilos na aplicação.
+
+# Roadmap (prompt-104)
+- [x] Facilitar a montagem de equipes ao cadastrar ou selecionar uma turma; compilação aprovada, teste completo bloqueado pelo cadastro da conta temporária.
+- [ ] Disputa multiplayer dentro da equipe com pontuação por velocidade: aguardando a escolha do jogo pelo professor.
