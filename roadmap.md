@@ -162,7 +162,7 @@
 - [x] Testar narrativas, ferramentas e o acendimento noturno da tocha: 264 testes aprovados; fluxo autenticado conferido à noite, com 3→2 galhos, tocha por 60 segundos, modelo na mão e nenhum erro de execução.
 
 # Roadmap (prompt-107)
-- [ ] Substituir a combinação imediata por sequências de preparo específicas das 15 eras, com pistas; cada erro consome um recurso e exige nova coleta.
-- [ ] Fazer o personagem executar cada etapa na bancada 3D, com efeitos da transformação e explicação científica antes da pergunta.
-- [ ] Melhorar a definição do personagem, incluindo rosto, cabelo, mãos, roupas e enquadramento da demonstração.
-- [ ] Testar as regras e conferir no navegador uma sequência errada, as três ações, a reação e a recompensa existente.
+- [x] Substituir a combinação imediata por sequências de preparo específicas das 15 eras, com pistas; cada erro consome um recurso e exige nova coleta.
+- [x] Fazer o personagem executar cada etapa na bancada 3D, com efeitos da transformação e explicação científica antes da pergunta.
+- [x] Melhorar a definição do personagem, incluindo rosto, cabelo, mãos, roupas e enquadramento da demonstração.
+- [x] Testar as regras e conferir no navegador uma sequência errada, as três ações, a reação e a recompensa existente: capim consumido e reposto, +4⚛ confirmado, 269 testes aprovados e nenhum erro de execução.

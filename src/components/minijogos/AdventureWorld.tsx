@@ -259,7 +259,7 @@ function makeAvatar(avatar: AdventureAvatar, eraIndex: number) {
     const brow = mesh(new THREE.BoxGeometry(0.12, 0.022, 0.025), hair); brow.position.set(x, 2.59, 0.3); brow.rotation.z = x < 0 ? -0.08 : 0.08; group.add(brow);
   }
   const nose = mesh(new THREE.SphereGeometry(0.052, 20, 16), skin); nose.scale.set(0.65, 1, 0.85); nose.position.set(0, 2.4, 0.34); group.add(nose);
-  const mouth = mesh(new THREE.TorusGeometry(0.072, 0.012, 8, 24, Math.PI), irisMaterial); mouth.position.set(0, 2.31, 0.3); mouth.rotation.z = Math.PI; group.add(mouth);
+  const mouth = mesh(new THREE.TorusGeometry(0.072, 0.012, 8, 24, Math.PI), tokenColor("--world-label")); mouth.position.set(0, 2.31, 0.3); mouth.rotation.z = Math.PI; group.add(mouth);
   const limbs: THREE.Object3D[] = [];
   for (const x of [-0.5, 0.5]) {
     const pivot = new THREE.Group(); pivot.position.set(x, 1.95, 0);
