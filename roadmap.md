@@ -122,3 +122,10 @@
 - [x] Salvar partidas individuais por conta e jogo (Minijogos, Campeonato, Treino, batalha e Laboratório), retomando perguntas, respostas e placares; salas ao vivo mantêm estado e autorização no servidor.
 - [x] Aventura: guardar recursos e posição, explicar elementos descobertos, montar linha do tempo e oferecer pistas e anotações.
 - [x] 236 testes aprovados; aventura retomada em sessão independente e celular, recursos/posição/resposta/linha do tempo/anotações preservados, gravação para outro jogador bloqueada; Quem Sou Eu e Corrida retomados e outras telas conferidas sem erros.
+
+# Roadmap (prompt-100)
+- [x] Corrigir o direcionamento das setas em relação à câmera e permitir movimento diagonal.
+- [x] Fazer a descoberta do fogo acender uma fogueira persistente, com ciclo de dia/noite, aquecimento e predadores afastados pela luz.
+- [x] Adicionar galhos armazenáveis, tochas com duração e reabastecimento da fogueira.
+- [x] Mostrar uma tabela periódica inicialmente vazia no topo, revelando os elementos descobertos.
+- [x] Testar regras, persistência, controles, fogo, noite e tabela no navegador: 243 testes aprovados, fogueira e tocha mantidas após recarregar, movimento por teclado/toque e tabela completa no celular sem transbordamento.

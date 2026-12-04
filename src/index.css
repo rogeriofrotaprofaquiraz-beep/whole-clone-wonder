@@ -89,6 +89,11 @@ All colors MUST be HSL.
     --world-label-bg: 222 47% 11%;
     --world-skin: 28 65% 72%;
     --world-hair: 24 35% 18%;
+    --world-night-sky: 222 55% 12%;
+    --world-fire: 24 95% 52%;
+    --world-fire-core: 48 100% 72%;
+    --world-smoke: 220 8% 45%;
+    --world-predator: 220 12% 16%;
 
     --sidebar-background: 0 0% 98%;
 

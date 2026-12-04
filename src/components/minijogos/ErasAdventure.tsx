@@ -15,6 +15,8 @@ import { HeroPortrait } from "@/components/game/HeroPortrait";
 import AdventureWorld, { type AdventureAvatar, type AdventureDirection } from "./AdventureWorld";
 import { ELEMENT_EXPLANATIONS, discoveryTimeline, resourceClues } from "@/lib/adventureDiscoveries";
 import { Textarea } from "@/components/ui/textarea";
+import PeriodicDiscoveries from "./PeriodicDiscoveries";
+import { INITIAL_SURVIVAL, addBranches, applySurvivalAction, formatFuel, isNight, type SurvivalAction } from "@/game/sim/adventureSurvival";
 
 const ZERO: AdventureDirection = { x: 0, z: 0 };
 
@@ -37,6 +39,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
   const [position, setPosition] = useGameState<AdventureDirection>("adventure.position", ZERO);
   const [notes, setNotes] = useGameState("adventure.notes", "");
   const [showClues, setShowClues] = useGameState("adventure.showClues", false);
+  const [survival, setSurvival] = useGameState("adventure.survival", INITIAL_SURVIVAL);
   const era = CHEMISTRY_ERAS[eraIndex];
   const question = questions[eraIndex] ?? era.question;
 
@@ -55,7 +58,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
     setLoading(true);
     setQuestions(CHEMISTRY_ERAS.slice(0, count).map((item) => item.question));
     setEraIndex(0); setCollected(new Set()); setScore({ right: 0, wrong: 0 });
-    setPosition(ZERO); setDiscovered([]); setShowClues(false);
+    setPosition(ZERO); setDiscovered([]); setShowClues(false); setSurvival(INITIAL_SURVIVAL);
     setDone(false); setDiscoveryOpen(false); setSelected(null); setStarted(true); setLoading(false);
     void selectGameQuestions({ ...study.filters, count, game: "Aventura dos Elementos" }).then((bank) => {
       const converted: RaceQuestion[] = bank.map((item) => ({
@@ -72,12 +75,31 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
     if (collected.has(resource.id)) return;
     const next = new Set(collected).add(resource.id);
     setCollected(next);
-    toast.success(`${resource.icon} ${resource.name} coletado (${next.size}/${era.resources.length})`);
+    const branches = resource.id === "galho" ? 3 : resource.id.startsWith("galho-extra-") ? 1 : 0;
+    if (branches) {
+      setSurvival((current) => ({ ...addBranches(current, branches), revision: current.revision + 1 }));
+      toast.success(`🪵 +${branches} galho(s) guardado(s)`);
+    } else {
+      const total = era.resources.filter((item) => next.has(item.id)).length;
+      toast.success(`${resource.icon} ${resource.name} coletado (${total}/${era.resources.length})`);
+    }
     if (eraReady(era, next)) revealDiscovery();
   }
   function revealDiscovery() {
     setDiscovered((ids) => ids.includes(era.id) ? ids : [...ids, era.id]);
+    if (era.id === "fogo") {
+      setSurvival((current) => applySurvivalAction(current, "discover-fire"));
+      toast.success("🔥 Você reuniu os materiais e acendeu a fogueira! Ela aquece e afasta predadores.");
+    }
     setDiscoveryOpen(true);
+  }
+  function survivalAction(action: SurvivalAction) {
+    if (action !== "discover-fire" && survival.wood < 1) {
+      toast.error("Procure e colete um galho antes.");
+      return;
+    }
+    setSurvival((current) => applySurvivalAction(current, action));
+    toast.success(action === "feed-fire" ? "🔥 Galho adicionado: mais 1 minuto de fogueira." : "🔦 Tocha acesa por 1 minuto.");
   }
   function answer(index: number) {
     if (selected !== null) return;
@@ -99,7 +121,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
         <div className="text-6xl">🗿</div>
         <h2 className="text-2xl font-black text-foreground">Aventura dos Elementos</h2>
         <p className="text-muted-foreground">Explore um mundo 3D com seu herói de corpo inteiro. Reúna os recursos, faça descobertas e avance cronologicamente da Pré-História ao núcleo atômico.</p>
-        <p className="text-sm text-foreground">Use <b>WASD ou as setas</b>; no celular, use o controle na tela. Aproxime-se dos recursos para coletá-los.</p>
+        <p className="text-sm text-foreground">Use <b>WASD ou as setas</b>; no celular, use o controle em oito direções. Descubra o fogo, guarde galhos, acenda tochas e proteja-se dos predadores à noite.</p>
         <p className="text-sm font-semibold text-foreground">Quantas descobertas nesta jornada?</p>
         <div className="flex flex-wrap justify-center gap-2">{QUESTION_COUNTS.map((value) => <Button key={value} variant={count === value ? "default" : "outline"} onClick={() => setCount(value)}>{value}</Button>)}</div>
         <Button size="lg" disabled={loading || study.loading} onClick={start}>{loading ? "Construindo o mundo…" : "Entrar na aventura"}</Button>
@@ -127,20 +149,33 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
         </div>
         <div className="text-right"><p className="text-sm font-bold text-primary">{era.element.symbol} · {era.element.name}</p><p className="text-xs text-muted-foreground">{era.element.when}</p></div>
       </Card>
-      <AdventureWorld era={era} eraIndex={eraIndex} avatar={avatar} direction={direction} paused={discoveryOpen} onCollect={collect} collectedIds={collected} position={position} onPosition={setPosition} />
+      <PeriodicDiscoveries discoveredIds={discovered} />
+      <Card className="space-y-3 p-3">
+        <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-5">
+          <div className="rounded-md bg-muted p-2"><b>{isNight(survival.worldTime) ? "🌙 Noite" : "🌞 Dia"}</b><p className="text-xs text-muted-foreground">O ciclo muda durante a exploração</p></div>
+          <div className="rounded-md bg-muted p-2"><b>🪵 {survival.wood}/12</b><p className="text-xs text-muted-foreground">Galhos guardados</p></div>
+          <div className="rounded-md bg-muted p-2"><b>🔥 {survival.fireFuel > 0 ? formatFuel(survival.fireFuel) : "Apagada"}</b><p className="text-xs text-muted-foreground">Fogueira</p></div>
+          <div className="rounded-md bg-muted p-2"><b>🔦 {survival.torchLit ? formatFuel(survival.torchFuel) : "Apagada"}</b><p className="text-xs text-muted-foreground">Tocha</p></div>
+          <div className="col-span-2 rounded-md bg-muted p-2 sm:col-span-1"><b>{survival.warm ? "🧡 Aquecido" : "🥶 Com frio"}</b><p className="text-xs text-muted-foreground">{survival.predatorThreat ? "Predadores próximos: busque a luz" : "A luz afasta predadores"}</p></div>
+        </div>
+        {survival.fireDiscovered && <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={survival.wood < 1 || survival.fireFuel >= 360} onClick={() => survivalAction("feed-fire")}>Adicionar galho à fogueira</Button><Button size="sm" variant="secondary" disabled={survival.wood < 1 || survival.torchLit} onClick={() => survivalAction("light-torch")}>{survival.torchLit ? "Tocha acesa" : "Acender tocha (1 galho)"}</Button></div>}
+        {eraIndex === 0 && !survival.fireDiscovered && <p className="text-sm text-muted-foreground">Colete galhos, sílex e capim. Ao reunir tudo, seu personagem monta e acende a fogueira.</p>}
+      </Card>
+      <AdventureWorld era={era} eraIndex={eraIndex} avatar={avatar} direction={direction} paused={discoveryOpen} onCollect={collect} collectedIds={collected} position={position} onPosition={setPosition} survival={survival} onSurvival={setSurvival} />
       <div className="grid gap-4 md:grid-cols-[1fr_auto]">
         <Card className="p-4">
           <h3 className="font-bold text-foreground">Recursos para: {era.discovery}</h3>
           <div className="mt-2 grid gap-2 sm:grid-cols-3">
             {era.resources.map((resource) => <div key={resource.id} className={`rounded-md border p-2 text-sm ${collected.has(resource.id) ? "border-primary bg-primary/10 text-primary" : "border-border text-foreground"}`}>{collected.has(resource.id) ? "✅" : resource.icon} {resource.name}</div>)}
           </div>
-          <Button className="mt-3 w-full" disabled={!eraReady(era, collected)} onClick={revealDiscovery}>{eraReady(era, collected) ? `💡 Realizar: ${era.discovery}` : `Explore e colete ${era.resources.length - collected.size} recurso(s)`}</Button>
+          <Button className="mt-3 w-full" disabled={!eraReady(era, collected)} onClick={revealDiscovery}>{eraReady(era, collected) ? `💡 Realizar: ${era.discovery}` : `Explore e colete ${era.resources.filter((item) => !collected.has(item.id)).length} recurso(s)`}</Button>
         </Card>
         <Card className="p-3 text-center">
-          <p className="mb-2 text-xs font-semibold text-muted-foreground">Controle de movimento</p>
-          <div className="grid grid-cols-3 gap-1" aria-label="Controle de movimento">
-            <span /><MoveButton label="↑" direction={{ x: 0, z: -1 }} setDirection={setDirection} /><span />
-            <MoveButton label="←" direction={{ x: -1, z: 0 }} setDirection={setDirection} /><MoveButton label="↓" direction={{ x: 0, z: 1 }} setDirection={setDirection} /><MoveButton label="→" direction={{ x: 1, z: 0 }} setDirection={setDirection} />
+          <p className="mb-2 text-xs font-semibold text-muted-foreground">Setas seguem a câmera</p>
+          <div className="grid grid-cols-3 gap-1" aria-label="Controle de movimento em oito direções">
+            <MoveButton label="↖" direction={{ x: -1, z: -1 }} setDirection={setDirection} /><MoveButton label="↑" direction={{ x: 0, z: -1 }} setDirection={setDirection} /><MoveButton label="↗" direction={{ x: 1, z: -1 }} setDirection={setDirection} />
+            <MoveButton label="←" direction={{ x: -1, z: 0 }} setDirection={setDirection} /><Button type="button" variant="ghost" className="h-16 w-16" aria-label="Parar" onClick={() => setDirection(ZERO)}>●</Button><MoveButton label="→" direction={{ x: 1, z: 0 }} setDirection={setDirection} />
+            <MoveButton label="↙" direction={{ x: -1, z: 1 }} setDirection={setDirection} /><MoveButton label="↓" direction={{ x: 0, z: 1 }} setDirection={setDirection} /><MoveButton label="↘" direction={{ x: 1, z: 1 }} setDirection={setDirection} />
           </div>
         </Card>
       </div>
@@ -177,5 +212,5 @@ function DiscoveryJournal({ ids }: { ids: string[] }) {
 }
 
 function MoveButton({ label, direction, setDirection }: { label: string; direction: AdventureDirection; setDirection: (value: AdventureDirection) => void }) {
-  return <Button type="button" variant="secondary" className="h-12 w-12 touch-none p-0 text-xl" aria-label={`Mover ${label}`} onPointerDown={() => setDirection(direction)} onPointerUp={() => setDirection(ZERO)} onPointerCancel={() => setDirection(ZERO)} onPointerLeave={() => setDirection(ZERO)}>{label}</Button>;
+  return <Button type="button" variant="secondary" className="h-16 w-16 touch-none p-0 text-xl" aria-label={`Mover ${label}`} onPointerDown={() => setDirection(direction)} onPointerUp={() => setDirection(ZERO)} onPointerCancel={() => setDirection(ZERO)} onPointerLeave={() => setDirection(ZERO)}>{label}</Button>;
 }
