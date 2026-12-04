@@ -1,3 +1,5 @@
+import { useGameLoad } from "@/components/game/GameCheckpoint";
+import { useGameState } from "@/components/game/GameCheckpoint";
 import { loadAnsweredQuestions, unansweredFirst, logGameQuestion } from "@/components/game/QuestionLog";
 import { gameOrFilter } from "@/lib/linkedBank";
 import { topicOrFilter } from "@/lib/questionTopics";
@@ -11,12 +13,12 @@ type Q = { id: string; question: string; options: string[]; correct_index: numbe
 
 /** Uma pergunta de nível (dificuldade) aleatório que libera a fase do jogo. Errou = não passa. */
 export function QuestionGate({ area, level, phase, onPass, topic }: { area: string; level?: string; topic?: string; phase: number; onPass: () => void }) {
-  const [q, setQ] = useState<Q | null>(null);
+  const [q, setQ] = useGameState<Q | null>("QuestionGate.QuestionGate.q", null);
   const [loading, setLoading] = useState(true);
-  const [picked, setPicked] = useState<number | null>(null);
-  const [nonce, setNonce] = useState(0);
+  const [picked, setPicked] = useGameState<number | null>("QuestionGate.QuestionGate.picked", null);
+  const [nonce, setNonce] = useGameState("QuestionGate.QuestionGate.nonce", 0);
 
-  useEffect(() => {
+  useGameLoad("gate.question", [area, level, topic, phase, nonce], !!q, () => {
     let alive = true;
     (async () => {
       setLoading(true); setPicked(null); setQ(null);
@@ -31,7 +33,7 @@ export function QuestionGate({ area, level, phase, onPass, topic }: { area: stri
       setLoading(false);
     })();
     return () => { alive = false; };
-  }, [area, level, topic, nonce]);
+  }, () => setLoading(false));
 
   if (loading) return <Card className="p-6 text-sm text-muted-foreground">Sorteando pergunta…</Card>;
   if (!q) return (

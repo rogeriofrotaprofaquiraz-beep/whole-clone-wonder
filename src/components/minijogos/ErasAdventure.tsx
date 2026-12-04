@@ -1,3 +1,4 @@
+import { useGameState, useGameFinish } from "@/components/game/GameCheckpoint";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
@@ -12,23 +13,30 @@ import type { RaceQuestion } from "@/lib/teamRace";
 import { StudyFiltersPanel, useStudyFilters } from "@/components/game/StudyFiltersPanel";
 import { HeroPortrait } from "@/components/game/HeroPortrait";
 import AdventureWorld, { type AdventureAvatar, type AdventureDirection } from "./AdventureWorld";
+import { ELEMENT_EXPLANATIONS, discoveryTimeline, resourceClues } from "@/lib/adventureDiscoveries";
+import { Textarea } from "@/components/ui/textarea";
 
 const ZERO: AdventureDirection = { x: 0, z: 0 };
 
 export default function ErasAdventure({ onFinish }: { onFinish: (right: number, wrong: number) => void }) {
+  const finishGame = useGameFinish(onFinish);
   const study = useStudyFilters();
-  const [count, setCount] = useState(5);
-  const [questions, setQuestions] = useState<RaceQuestion[]>([]);
+  const [count, setCount] = useGameState("ErasAdventure.ErasAdventure.count", 5);
+  const [questions, setQuestions] = useGameState<RaceQuestion[]>("ErasAdventure.ErasAdventure.questions", []);
   const [avatar, setAvatar] = useState<AdventureAvatar & { generated_url?: string | null }>({});
-  const [started, setStarted] = useState(false);
+  const [started, setStarted] = useGameState("ErasAdventure.ErasAdventure.started", false);
   const [loading, setLoading] = useState(false);
-  const [eraIndex, setEraIndex] = useState(0);
-  const [collected, setCollected] = useState<Set<string>>(new Set());
+  const [eraIndex, setEraIndex] = useGameState("ErasAdventure.ErasAdventure.eraIndex", 0);
+  const [collected, setCollected] = useGameState<Set<string>>("ErasAdventure.ErasAdventure.collected", new Set());
   const [direction, setDirection] = useState<AdventureDirection>(ZERO);
-  const [discoveryOpen, setDiscoveryOpen] = useState(false);
-  const [selected, setSelected] = useState<number | null>(null);
-  const [score, setScore] = useState({ right: 0, wrong: 0 });
-  const [done, setDone] = useState(false);
+  const [discoveryOpen, setDiscoveryOpen] = useGameState("ErasAdventure.ErasAdventure.discoveryOpen", false);
+  const [selected, setSelected] = useGameState<number | null>("ErasAdventure.ErasAdventure.selected", null);
+  const [score, setScore] = useGameState("ErasAdventure.ErasAdventure.score", { right: 0, wrong: 0 });
+  const [done, setDone] = useGameState("ErasAdventure.ErasAdventure.done", false);
+  const [discovered, setDiscovered] = useGameState<string[]>("adventure.discoveries", []);
+  const [position, setPosition] = useGameState<AdventureDirection>("adventure.position", ZERO);
+  const [notes, setNotes] = useGameState("adventure.notes", "");
+  const [showClues, setShowClues] = useGameState("adventure.showClues", false);
   const era = CHEMISTRY_ERAS[eraIndex];
   const question = questions[eraIndex] ?? era.question;
 
@@ -39,7 +47,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
     });
   }, []);
   useEffect(() => {
-    if (done) onFinish(score.right, score.wrong);
+    if (done) finishGame(score.right, score.wrong);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [done]);
 
@@ -47,6 +55,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
     setLoading(true);
     setQuestions(CHEMISTRY_ERAS.slice(0, count).map((item) => item.question));
     setEraIndex(0); setCollected(new Set()); setScore({ right: 0, wrong: 0 });
+    setPosition(ZERO); setDiscovered([]); setShowClues(false);
     setDone(false); setDiscoveryOpen(false); setSelected(null); setStarted(true); setLoading(false);
     void selectGameQuestions({ ...study.filters, count, game: "Aventura dos Elementos" }).then((bank) => {
       const converted: RaceQuestion[] = bank.map((item) => ({
@@ -60,12 +69,15 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
     }).catch(() => toast.info("A jornada usará os desafios históricos."));
   }
   function collect(resource: EraResource) {
-    setCollected((current) => {
-      if (current.has(resource.id)) return current;
-      const next = new Set(current).add(resource.id);
-      toast.success(`${resource.icon} ${resource.name} coletado (${next.size}/${era.resources.length})`);
-      return next;
-    });
+    if (collected.has(resource.id)) return;
+    const next = new Set(collected).add(resource.id);
+    setCollected(next);
+    toast.success(`${resource.icon} ${resource.name} coletado (${next.size}/${era.resources.length})`);
+    if (eraReady(era, next)) revealDiscovery();
+  }
+  function revealDiscovery() {
+    setDiscovered((ids) => ids.includes(era.id) ? ids : [...ids, era.id]);
+    setDiscoveryOpen(true);
   }
   function answer(index: number) {
     if (selected !== null) return;
@@ -76,6 +88,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
   function advance() {
     if (eraIndex + 1 >= count) { setDone(true); return; }
     setEraIndex((value) => value + 1); setCollected(new Set());
+    setPosition(ZERO); setShowClues(false);
     setDiscoveryOpen(false); setSelected(null); setDirection(ZERO);
   }
 
@@ -100,6 +113,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
       <h2 className="text-2xl font-black text-foreground">Jornada concluída!</h2>
       <p className="text-foreground">Você realizou {count} descobertas e chegou a <b>{era.name}</b>.</p>
       <p className="text-foreground">✅ {score.right} acertos · ❌ {score.wrong} erros · +{coinsFor(score.right, score.wrong)}⚛</p>
+      <DiscoveryJournal ids={discovered} />
       <Button onClick={() => setStarted(false)}>Nova jornada</Button>
     </Card>
   );
@@ -113,14 +127,14 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
         </div>
         <div className="text-right"><p className="text-sm font-bold text-primary">{era.element.symbol} · {era.element.name}</p><p className="text-xs text-muted-foreground">{era.element.when}</p></div>
       </Card>
-      <AdventureWorld era={era} eraIndex={eraIndex} avatar={avatar} direction={direction} paused={discoveryOpen} onCollect={collect} />
+      <AdventureWorld era={era} eraIndex={eraIndex} avatar={avatar} direction={direction} paused={discoveryOpen} onCollect={collect} collectedIds={collected} position={position} onPosition={setPosition} />
       <div className="grid gap-4 md:grid-cols-[1fr_auto]">
         <Card className="p-4">
           <h3 className="font-bold text-foreground">Recursos para: {era.discovery}</h3>
           <div className="mt-2 grid gap-2 sm:grid-cols-3">
             {era.resources.map((resource) => <div key={resource.id} className={`rounded-md border p-2 text-sm ${collected.has(resource.id) ? "border-primary bg-primary/10 text-primary" : "border-border text-foreground"}`}>{collected.has(resource.id) ? "✅" : resource.icon} {resource.name}</div>)}
           </div>
-          <Button className="mt-3 w-full" disabled={!eraReady(era, collected)} onClick={() => { setDiscoveryOpen(true); setSelected(null); }}>{eraReady(era, collected) ? `💡 Realizar: ${era.discovery}` : `Explore e colete ${era.resources.length - collected.size} recurso(s)`}</Button>
+          <Button className="mt-3 w-full" disabled={!eraReady(era, collected)} onClick={revealDiscovery}>{eraReady(era, collected) ? `💡 Realizar: ${era.discovery}` : `Explore e colete ${era.resources.length - collected.size} recurso(s)`}</Button>
         </Card>
         <Card className="p-3 text-center">
           <p className="mb-2 text-xs font-semibold text-muted-foreground">Controle de movimento</p>
@@ -133,6 +147,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
       {discoveryOpen && (
         <Card className="space-y-4 border-primary p-5">
           <div><Badge>💡 {era.discovery}</Badge><h3 className="mt-2 text-xl font-black text-foreground">Uma nova descoberta!</h3><p className="text-muted-foreground">{era.description}</p></div>
+          <section className="border-l-4 border-primary pl-4"><h4 className="font-bold text-primary">{era.element.symbol} · {era.element.name}</h4><p className="mt-1 text-sm text-foreground">{ELEMENT_EXPLANATIONS[era.element.symbol]}</p><p className="mt-2 text-xs text-muted-foreground">{era.element.when}</p></section>
           <h4 className="font-bold text-foreground">{question.question}</h4>
           <div className="grid gap-2 sm:grid-cols-2">
             {question.options.map((option, index) => {
@@ -143,8 +158,22 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
           {selected !== null && <div className="space-y-2" role="status"><p className={selected === question.answer ? "font-bold text-primary" : "font-bold text-destructive"}>{selected === question.answer ? "✅ Acertou! +4⚛" : `❌ Errou. Resposta: ${question.options[question.answer]}. +1⚛`}</p><p className="text-sm text-muted-foreground">{question.why}</p><Button onClick={advance}>{eraIndex + 1 >= count ? "Concluir jornada" : `Viajar para ${CHEMISTRY_ERAS[eraIndex + 1].name} →`}</Button></div>}
         </Card>
       )}
+      <section className="space-y-3 border-t border-border pt-4">
+        <div className="flex items-center justify-between gap-2"><h3 className="font-bold text-foreground">🔎 Caderno de pistas</h3><Button variant="outline" onClick={() => setShowClues((value) => !value)}>{showClues ? "Recolher pistas" : "Ver pistas"}</Button></div>
+        {showClues && <ul className="space-y-2 text-sm text-muted-foreground">{resourceClues(era, collected).map((clue) => <li key={clue}>{clue}</li>)}<li>💡 {era.description}</li></ul>}
+        <Textarea aria-label="Minhas pistas e anotações" placeholder="Minhas pistas e anotações…" value={notes} onChange={(event) => setNotes(event.target.value)} />
+      </section>
+      <DiscoveryJournal ids={discovered} />
     </div>
   );
+}
+
+function DiscoveryJournal({ ids }: { ids: string[] }) {
+  const timeline = discoveryTimeline(ids);
+  return <section className="space-y-4 border-t border-border pt-4 text-left">
+    <h3 className="text-lg font-bold text-foreground">📅 Linha do tempo das minhas descobertas <span className="text-sm font-normal text-muted-foreground">({timeline.length})</span></h3>
+    {!timeline.length ? <p className="text-sm text-muted-foreground">Nenhuma descoberta ainda.</p> : <ol className="space-y-5 border-l-2 border-primary pl-4">{timeline.map((item) => <li key={item.id} className="space-y-1"><p className="text-xs font-semibold text-primary">{item.period} · {item.name}</p><h4 className="font-bold text-foreground">{item.discovery} · {item.element.symbol}</h4><p className="text-sm text-muted-foreground">{item.description}</p><details className="text-sm text-foreground"><summary className="cursor-pointer font-semibold">Sobre {item.element.name}</summary><p className="mt-2">{ELEMENT_EXPLANATIONS[item.element.symbol]}</p><p className="mt-1 text-xs text-muted-foreground">{item.element.when}</p></details></li>)}</ol>}
+  </section>;
 }
 
 function MoveButton({ label, direction, setDirection }: { label: string; direction: AdventureDirection; setDirection: (value: AdventureDirection) => void }) {

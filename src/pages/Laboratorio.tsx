@@ -1,3 +1,4 @@
+import { useGameState } from "@/components/game/GameCheckpoint";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Card } from "@/components/ui/card";
@@ -8,15 +9,15 @@ import { supabase } from "@/integrations/supabase/client";
 import { addCoins } from "@/lib/playerEconomy";
 import { REAGENTS, REACTIONS, mix, type Reaction } from "@/lib/labReactions";
 
-const STORE = "lab_discoveries";
+
 
 export default function Laboratorio() {
-  const [filter, setFilter] = useState<"todos" | "elemento" | "substancia">("todos");
-  const [beaker, setBeaker] = useState<string[]>([]);
-  const [result, setResult] = useState<Reaction | null | "nada">(null);
-  const [found, setFound] = useState<string[]>(() => JSON.parse(localStorage.getItem(STORE) || "[]"));
+  const [filter, setFilter] = useGameState<"todos" | "elemento" | "substancia">("Laboratorio.Laboratorio.filter", "todos");
+  const [beaker, setBeaker] = useGameState<string[]>("Laboratorio.Laboratorio.beaker", []);
+  const [result, setResult] = useGameState<Reaction | null | "nada">("Laboratorio.Laboratorio.result", null);
+  const [found, setFound] = useGameState<string[]>("Laboratorio.Laboratorio.found", []);
 
-  useEffect(() => localStorage.setItem(STORE, JSON.stringify(found)), [found]);
+
 
   const add = (id: string) => {
     setResult(null);

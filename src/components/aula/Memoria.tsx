@@ -1,3 +1,5 @@
+import { useGameLoad } from "@/components/game/GameCheckpoint";
+import { useGameState } from "@/components/game/GameCheckpoint";
 import { claimQuestions, submitGameAnswer } from "@/lib/studentQuestions";
 import { loadLinkedTerms } from "@/lib/linkedBank";
 import { recordHit, recordMiss } from "@/lib/gameStats";
@@ -15,9 +17,9 @@ type Tile = { questionId?: string; clue?: string; term?: string; id: number; key
 
 export function Memoria({ area, topic }: { area: AreaValue; topic?: string }) {
   const meta = areaMeta(area);
-  const [tiles, setTiles] = useState<Tile[]>([]);
-  const [flipped, setFlipped] = useState<number[]>([]);
-  const [moves, setMoves] = useState(0);
+  const [tiles, setTiles] = useGameState<Tile[]>("Memoria.Memoria.tiles", []);
+  const [flipped, setFlipped] = useGameState<number[]>("Memoria.Memoria.flipped", []);
+  const [moves, setMoves] = useGameState("Memoria.Memoria.moves", 0);
   const [busy, setBusy] = useState(false);
 
   const load = async () => {
@@ -34,10 +36,10 @@ export function Memoria({ area, topic }: { area: AreaValue; topic?: string }) {
     setTiles(pairs.sort(() => Math.random() - 0.5));
     setFlipped([]); setMoves(0);
   };
-  useEffect(() => { load(); }, [area, topic]);
+  useGameLoad("memory.deck", [area, topic], tiles.length > 0, () => { void load(); });
 
   const click = (idx: number) => {
-    if (busy) return;
+    if (busy || flipped.length >= 2) return;
     const t = tiles[idx];
     if (t.matched || t.flipped) return;
     const next = tiles.map((x, i) => i === idx ? { ...x, flipped: true } : x);
@@ -47,25 +49,26 @@ export function Memoria({ area, topic }: { area: AreaValue; topic?: string }) {
     if (nf.length === 2) {
       setBusy(true);
       setMoves((m) => m + 1);
-      const [a, b] = nf;
-      if (next[a].key === next[b].key) {
-        if (next[a].questionId) submitGameAnswer(String(next[a].questionId), next[a].term ?? "").catch(() => {});
-        setTimeout(() => {
-          setTiles((cur) => cur.map((x, i) => i === a || i === b ? { ...x, matched: true } : x));
-          setFlipped([]); setBusy(false);
-          toast.success("Par! +2 ⚛");
-          recordHit(2, "memoria");
-          supabase.auth.getUser().then(({ data }) => { if (data.user) addCoins(data.user.id, 2).catch(() => {}); });
-        }, 350);
-      } else {
-        recordMiss("memoria");
-        setTimeout(() => {
-          setTiles((cur) => cur.map((x, i) => i === a || i === b ? { ...x, flipped: false } : x));
-          setFlipped([]); setBusy(false);
-        }, 900);
-      }
     }
   };
+
+  useEffect(() => {
+    if (flipped.length !== 2) return;
+    const [a, b] = flipped;
+    if (!tiles[a] || !tiles[b]) return;
+    setBusy(true);
+    const match = tiles[a].key === tiles[b].key;
+    const timer = setTimeout(() => {
+      setTiles((cur) => cur.map((x, i) => i === a || i === b ? { ...x, matched: match, flipped: match } : x));
+      setFlipped([]); setBusy(false);
+      if (match) {
+        if (tiles[a].questionId) submitGameAnswer(String(tiles[a].questionId), tiles[a].term ?? "").catch(() => {});
+        toast.success("Par! +2 ⚛"); recordHit(2, "memoria");
+        supabase.auth.getUser().then(({ data }) => { if (data.user) addCoins(data.user.id, 2).catch(() => {}); });
+      } else recordMiss("memoria");
+    }, match ? 350 : 900);
+    return () => clearTimeout(timer);
+  }, [flipped]);
 
   if (!tiles.length) return <Card className="p-6 text-center">Sem termos. Gere no painel do professor.</Card>;
   const won = tiles.every((t) => t.matched);

@@ -1,3 +1,4 @@
+import { useGameState, useGameMemo, useGameFinish, GameScope } from "@/components/game/GameCheckpoint";
 import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -8,11 +9,11 @@ import { QUESTION_COUNTS, coinsFor, rounds } from "@/lib/miniGames";
 import { RACE_TEAM_NAMES } from "@/lib/teamRace";
 
 function Setup({ onStart }: { onStart: (pairs: ConnectionPair[], names: string[], explain: boolean) => void }) {
-  const [text, setText] = useState(CONNECTION_SAMPLE);
-  const [teams, setTeams] = useState(2);
-  const [names, setNames] = useState(RACE_TEAM_NAMES);
-  const [explain, setExplain] = useState(false);
-  const pairs = useMemo(() => parseConnectionPairs(text), [text]);
+  const [text, setText] = useGameState("ConnectionMemory.Setup.text", CONNECTION_SAMPLE);
+  const [teams, setTeams] = useGameState("ConnectionMemory.Setup.teams", 2);
+  const [names, setNames] = useGameState("ConnectionMemory.Setup.names", RACE_TEAM_NAMES);
+  const [explain, setExplain] = useGameState("ConnectionMemory.Setup.explain", false);
+  const pairs = useGameMemo("ConnectionMemory.Setup.pairs", () => parseConnectionPairs(text), [text]);
   return (
     <Card className="space-y-4 p-5">
       <h2 className="text-xl font-bold text-foreground">🧠 Memória das Conexões</h2>
@@ -30,16 +31,17 @@ function Setup({ onStart }: { onStart: (pairs: ConnectionPair[], names: string[]
 function Game({ source, names, explain, onFinish, onExit }: {
   source: ConnectionPair[]; names: string[]; explain: boolean; onFinish: (right: number, wrong: number) => void; onExit: () => void;
 }) {
-  const pairs = useMemo(() => rounds(source, source.length), [source]);
-  const deck = useMemo(() => buildConnectionDeck(pairs), [pairs]);
-  const [flipped, setFlipped] = useState<number[]>([]);
-  const [matched, setMatched] = useState<Set<string>>(new Set());
-  const [pending, setPending] = useState<string | null>(null);
-  const [lock, setLock] = useState(false);
-  const [turn, setTurn] = useState(0);
-  const [teamScores, setTeamScores] = useState(() => names.map(() => 0));
-  const [score, setScore] = useState({ right: 0, wrong: 0 });
-  const [done, setDone] = useState(false);
+  const finishGame = useGameFinish(onFinish);
+  const pairs = useGameMemo("ConnectionMemory.Game.pairs", () => rounds(source, source.length), [source]);
+  const deck = useGameMemo("ConnectionMemory.Game.deck", () => buildConnectionDeck(pairs), [pairs]);
+  const [flipped, setFlipped] = useGameState<number[]>("ConnectionMemory.Game.flipped", []);
+  const [matched, setMatched] = useGameState<Set<string>>("ConnectionMemory.Game.matched", new Set());
+  const [pending, setPending] = useGameState<string | null>("ConnectionMemory.Game.pending", null);
+  const [lock, setLock] = useGameState("ConnectionMemory.Game.lock", false);
+  const [turn, setTurn] = useGameState("ConnectionMemory.Game.turn", 0);
+  const [teamScores, setTeamScores] = useGameState("ConnectionMemory.Game.teamScores", () => names.map(() => 0));
+  const [score, setScore] = useGameState("ConnectionMemory.Game.score", { right: 0, wrong: 0 });
+  const [done, setDone] = useGameState("ConnectionMemory.Game.done", false);
 
   const settleMatch = (pairId: string, explained: boolean) => {
     const nextMatched = explained ? new Set(matched).add(pairId) : matched;
@@ -67,11 +69,15 @@ function Game({ source, names, explain, onFinish, onExit }: {
       else settleMatch(card.pairId, true);
     } else {
       setScore((all) => ({ ...all, wrong: all.wrong + 1 }));
-      window.setTimeout(() => { setFlipped([]); setLock(false); setTurn((value) => (value + 1) % names.length); }, 750);
     }
   };
   useEffect(() => {
-    if (done) onFinish(score.right, score.wrong);
+    if (flipped.length !== 2 || pending || deck[flipped[0]].pairId === deck[flipped[1]].pairId) return;
+    const timer = window.setTimeout(() => { setFlipped([]); setLock(false); setTurn((value) => (value + 1) % names.length); }, 750);
+    return () => window.clearTimeout(timer);
+  }, [flipped, pending]);
+  useEffect(() => {
+    if (done) finishGame(score.right, score.wrong);
     // paga uma única vez, ao completar todos os pares
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [done]);
@@ -104,7 +110,7 @@ function Game({ source, names, explain, onFinish, onExit }: {
 }
 
 export default function ConnectionMemory({ onFinish }: { onFinish: (right: number, wrong: number) => void }) {
-  const [game, setGame] = useState<{ pairs: ConnectionPair[]; names: string[]; explain: boolean; id: number } | null>(null);
+  const [game, setGame] = useGameState<{ pairs: ConnectionPair[]; names: string[]; explain: boolean; id: number } | null>("ConnectionMemory.ConnectionMemory.game", null);
   if (!game) return <Setup onStart={(pairs, names, explain) => setGame({ pairs, names, explain, id: Date.now() })} />;
-  return <Game key={game.id} source={game.pairs} names={game.names} explain={game.explain} onFinish={onFinish} onExit={() => setGame(null)} />;
+  return <GameScope id={game.id}><Game key={game.id} source={game.pairs} names={game.names} explain={game.explain} onFinish={onFinish} onExit={() => setGame(null)} /></GameScope>;
 }

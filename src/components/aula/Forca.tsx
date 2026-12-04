@@ -1,3 +1,5 @@
+import { useGameLoad } from "@/components/game/GameCheckpoint";
+import { useGameState } from "@/components/game/GameCheckpoint";
 import { loadLinkedTerms } from "@/lib/linkedBank";
 import { claimQuestions, submitGameAnswer } from "@/lib/studentQuestions";
 import { recordHit, recordMiss } from "@/lib/gameStats";
@@ -16,23 +18,23 @@ const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 const MAX_ERRORS = 6;
 
 export function Forca({ area, level, difficulty }: { area: AreaValue; level: LevelValue; difficulty: number }) {
-  const [pool, setPool] = useState<any[]>([]);
-  const [current, setCurrent] = useState<any | null>(null);
-  const [guessed, setGuessed] = useState<string[]>([]); // ordem de tentativa
-  const [errors, setErrors] = useState(0);
-  const [consecutiveWrong, setConsecutiveWrong] = useState(0);
-  const [hintRevealed, setHintRevealed] = useState(false);
-  const [wins, setWins] = useState(0);
-  const [score, setScore] = useState(0);
-  const [startedAt, setStartedAt] = useState<number>(Date.now());
+  const [pool, setPool] = useGameState<any[]>("Forca.Forca.pool", []);
+  const [current, setCurrent] = useGameState<any | null>("Forca.Forca.current", null);
+  const [guessed, setGuessed] = useGameState<string[]>("Forca.Forca.guessed", []); // ordem de tentativa
+  const [errors, setErrors] = useGameState("Forca.Forca.errors", 0);
+  const [consecutiveWrong, setConsecutiveWrong] = useGameState("Forca.Forca.consecutiveWrong", 0);
+  const [hintRevealed, setHintRevealed] = useGameState("Forca.Forca.hintRevealed", false);
+  const [wins, setWins] = useGameState("Forca.Forca.wins", 0);
+  const [score, setScore] = useGameState("Forca.Forca.score", 0);
+  const [startedAt, setStartedAt] = useGameState<number>("Forca.Forca.startedAt", Date.now());
   const [now, setNow] = useState<number>(Date.now());
   const meta = areaMeta(area);
 
-  useEffect(() => {
+  useGameLoad("forca.pool", [area, level, difficulty], pool.length > 0, () => {
     loadLinkedTerms(area, undefined, "forca").then(data => setPool(data.filter(q => q.difficulty === difficulty)));
-  }, [area, level, difficulty]);
+  });
 
-  useEffect(() => { if (pool.length) pickNext(pool); }, [pool]);
+  useEffect(() => { if (pool.length && !current) pickNext(pool); }, [pool]);
 
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 250);

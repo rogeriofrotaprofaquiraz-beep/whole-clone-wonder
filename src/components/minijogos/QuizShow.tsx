@@ -1,3 +1,4 @@
+import { useGameState, useGameFinish, GameScope } from "@/components/game/GameCheckpoint";
 import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -10,14 +11,15 @@ type ActiveCell = { category: number; value: number };
 function Game({ names, perTeam, onFinish, onExit }: {
   names: string[]; perTeam: number; onFinish: (right: number, wrong: number) => void; onExit: () => void;
 }) {
+  const finishGame = useGameFinish(onFinish);
   const totalTurns = perTeam * names.length;
-  const [turn, setTurn] = useState(0);
-  const [active, setActive] = useState<ActiveCell | null>(null);
-  const [used, setUsed] = useState<Set<string>>(new Set());
-  const [picked, setPicked] = useState<number | null>(null);
-  const [points, setPoints] = useState(() => names.map(() => 0));
-  const [score, setScore] = useState({ right: 0, wrong: 0 });
-  const [done, setDone] = useState(false);
+  const [turn, setTurn] = useGameState("QuizShow.Game.turn", 0);
+  const [active, setActive] = useGameState<ActiveCell | null>("QuizShow.Game.active", null);
+  const [used, setUsed] = useGameState<Set<string>>("QuizShow.Game.used", new Set());
+  const [picked, setPicked] = useGameState<number | null>("QuizShow.Game.picked", null);
+  const [points, setPoints] = useGameState("QuizShow.Game.points", () => names.map(() => 0));
+  const [score, setScore] = useGameState("QuizShow.Game.score", { right: 0, wrong: 0 });
+  const [done, setDone] = useGameState("QuizShow.Game.done", false);
   const team = turn % names.length;
   const question = useMemo(() => active ? QUIZ_SHOW_CATEGORIES[active.category].questions[QUIZ_VALUES.indexOf(active.value as typeof QUIZ_VALUES[number])] : null, [active]);
 
@@ -40,7 +42,7 @@ function Game({ names, perTeam, onFinish, onExit }: {
     else { setTurn((value) => value + 1); setActive(null); setPicked(null); }
   };
   useEffect(() => {
-    if (done) onFinish(score.right, score.wrong);
+    if (done) finishGame(score.right, score.wrong);
     // paga uma única vez, ao abrir o resultado
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [done]);
@@ -98,7 +100,7 @@ function Game({ names, perTeam, onFinish, onExit }: {
 }
 
 export default function QuizShow({ onFinish }: { onFinish: (right: number, wrong: number) => void }) {
-  const [game, setGame] = useState<{ names: string[]; perTeam: number; id: number } | null>(null);
+  const [game, setGame] = useGameState<{ names: string[]; perTeam: number; id: number } | null>("QuizShow.QuizShow.game", null);
   if (!game) return <TeamGameSetup title="Quiz Show" emoji="🎛️" description="Escolham uma categoria e um valor de 100 a 500. Cada acerto soma os pontos da casa." onStart={(names, perTeam) => setGame({ names, perTeam, id: Date.now() })} />;
-  return <Game key={game.id} names={game.names} perTeam={game.perTeam} onFinish={onFinish} onExit={() => setGame(null)} />;
+  return <GameScope id={game.id}><Game key={game.id} names={game.names} perTeam={game.perTeam} onFinish={onFinish} onExit={() => setGame(null)} /></GameScope>;
 }

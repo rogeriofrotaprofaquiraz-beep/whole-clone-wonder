@@ -1,3 +1,5 @@
+import { GameScope, useChangedEffect } from "@/components/game/GameCheckpoint";
+import { useGameState } from "@/components/game/GameCheckpoint";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
@@ -26,25 +28,25 @@ type L = { id: string; title: string; content: string | null };
 export default function Treino() {
   const navigate = useNavigate();
   const study = useStudyFilters();
-  const [area, setArea] = useState<AreaValue>("geral");
+  const [area, setArea] = useGameState<AreaValue>("Treino.Treino.area", "geral");
   const level = (study.filters.level ?? "medio") as LevelValue;
   const difficulty = study.filters.difficulty ?? 2;
   const { can } = useFeatureAccess();
   const games = GAMES.filter((g) => g.id === "assunto" || can(`jogo_${g.id}`));
-  const [game, setGame] = useState<typeof GAMES[number]["id"]>("assunto");
-  const [courses, setCourses] = useState<C[]>([]);
-  const [courseId, setCourseId] = useState("");
-  const [lessons, setLessons] = useState<L[]>([]);
-  const [topic, setTopic] = useState("");
+  const [game, setGame] = useGameState<typeof GAMES[number]["id"]>("Treino.Treino.game", "assunto");
+  const [courses, setCourses] = useGameState<C[]>("Treino.Treino.courses", []);
+  const [courseId, setCourseId] = useGameState("Treino.Treino.courseId", "");
+  const [lessons, setLessons] = useGameState<L[]>("Treino.Treino.lessons", []);
+  const [topic, setTopic] = useGameState("Treino.Treino.topic", "");
 
   useEffect(() => {
     supabase.from("courses").select("id,title,area,level").eq("published", true)
       .then(({ data }) => setCourses(((data ?? []) as C[]).sort((a, b) => a.title.localeCompare(b.title, "pt-BR", { numeric: true }))));
   }, []);
   const levelCourses = courses.filter((c) => c.level === level);
-  useEffect(() => { setCourseId(""); setTopic(""); }, [level]);
+  useChangedEffect(() => { setCourseId(""); setTopic(""); }, [level]);
   useEffect(() => {
-    setLessons([]); setTopic("");
+    setLessons([]);
     if (!courseId) return;
     const c = courses.find((x) => x.id === courseId);
     if (c && AREAS.some((a) => a.value === c.area)) setArea(c.area as AreaValue);
@@ -52,9 +54,9 @@ export default function Treino() {
       .then(({ data }) => setLessons((data ?? []) as L[]));
   }, [courseId]);
 
-  const [phase, setPhase] = useState(1);
-  const [unlocked, setUnlocked] = useState(false);
-  useEffect(() => { setPhase(1); setUnlocked(false); }, [game, area, level]);
+  const [phase, setPhase] = useGameState("Treino.Treino.phase", 1);
+  const [unlocked, setUnlocked] = useGameState("Treino.Treino.unlocked", false);
+  useChangedEffect(() => { setPhase(1); setUnlocked(false); }, [game, area, level]);
   const nextPhase = () => { setPhase((p) => p + 1); setUnlocked(false); };
 
   const termLevel = (level === "olimpiada" ? "fundamental" : level) as LevelValue;
@@ -111,7 +113,7 @@ export default function Treino() {
           </div>
         </Card>
 
-        {!unlocked ? <QuestionGate area={area} level={level} phase={phase} onPass={() => setUnlocked(true)} /> : (
+        <GameScope id={`${game}:${area}:${topic}:${level}:${phase}`}>        {!unlocked ? <QuestionGate area={area} level={level} phase={phase} onPass={() => setUnlocked(true)} /> : (
           <div key={phase} className="space-y-3">
             <div className="flex items-center justify-between">
               <span className="font-bold text-sm">🏁 Fase {phase}</span>
@@ -122,7 +124,7 @@ export default function Treino() {
         {game === "caca" && can("jogo_caca") && <CacaPalavras area={area} />}
         {game === "memoria" && can("jogo_memoria") && <Memoria area={area} />}
           </div>
-        )}
+        )}</GameScope>
       </div>
     </div>
   );

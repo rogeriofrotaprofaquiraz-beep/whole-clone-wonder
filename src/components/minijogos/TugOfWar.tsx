@@ -1,3 +1,4 @@
+import { useGameState, useGameMemo, useGameFinish, GameScope } from "@/components/game/GameCheckpoint";
 import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,14 +12,15 @@ import { StudyFiltersPanel, useStudyFilters } from "@/components/game/StudyFilte
 function Game({ names, perTeam, questionSet, onFinish, onExit }: {
   names: string[]; perTeam: number; questionSet: RaceQuestion[]; onFinish: (right: number, wrong: number) => void; onExit: () => void;
 }) {
-  const questions = useMemo(() => rounds(questionSet, perTeam * names.length), [questionSet, perTeam, names.length]);
-  const [turn, setTurn] = useState(0);
-  const [position, setPosition] = useState(0);
-  const [picked, setPicked] = useState<number | null>(null);
-  const [score, setScore] = useState({ right: 0, wrong: 0 });
-  const [pulls, setPulls] = useState(() => names.map(() => 0));
-  const [extra, setExtra] = useState(() => Math.random() < 0.22);
-  const [done, setDone] = useState(false);
+  const finishGame = useGameFinish(onFinish);
+  const questions = useGameMemo("TugOfWar.Game.questions", () => rounds(questionSet, perTeam * names.length), [questionSet, perTeam, names.length]);
+  const [turn, setTurn] = useGameState("TugOfWar.Game.turn", 0);
+  const [position, setPosition] = useGameState("TugOfWar.Game.position", 0);
+  const [picked, setPicked] = useGameState<number | null>("TugOfWar.Game.picked", null);
+  const [score, setScore] = useGameState("TugOfWar.Game.score", { right: 0, wrong: 0 });
+  const [pulls, setPulls] = useGameState("TugOfWar.Game.pulls", () => names.map(() => 0));
+  const [extra, setExtra] = useGameState("TugOfWar.Game.extra", () => Math.random() < 0.22);
+  const [done, setDone] = useGameState("TugOfWar.Game.done", false);
   const team = turn % names.length;
   const question = questions[turn];
 
@@ -38,7 +40,7 @@ function Game({ names, perTeam, questionSet, onFinish, onExit }: {
     else { setTurn((value) => value + 1); setPicked(null); setExtra(Math.random() < 0.22); }
   };
   useEffect(() => {
-    if (done) onFinish(score.right, score.wrong);
+    if (done) finishGame(score.right, score.wrong);
     // paga uma única vez, ao abrir o resultado
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [done]);
@@ -93,7 +95,7 @@ function Game({ names, perTeam, questionSet, onFinish, onExit }: {
 export default function TugOfWar({ onFinish }: { onFinish: (right: number, wrong: number) => void }) {
   const study = useStudyFilters();
   const [starting, setStarting] = useState(false);
-  const [game, setGame] = useState<{ names: string[]; perTeam: number; questionSet: RaceQuestion[]; id: number } | null>(null);
+  const [game, setGame] = useGameState<{ names: string[]; perTeam: number; questionSet: RaceQuestion[]; id: number } | null>("TugOfWar.TugOfWar.game", null);
   async function start(names: string[], perTeam: number) {
     if (starting) return;
     setStarting(true);
@@ -105,5 +107,5 @@ export default function TugOfWar({ onFinish }: { onFinish: (right: number, wrong
     setStarting(false);
   }
   if (!game) return <div className="space-y-4"><StudyFiltersPanel value={study.filters} onChange={study.setFilters} disciplines={study.disciplines} suggestion={study.suggestion} /><TeamGameSetup title="Cabo de Guerra Escolar" emoji="🪢" description={`Duas equipes, uma corda. Perguntas extras valem 2 casas; ${TUG_WIN_PULLS} puxadas de vantagem vencem.`} onStart={start} />{starting && <Card className="p-4 text-center">Preparando as perguntas…</Card>}</div>;
-  return <Game key={game.id} names={game.names} perTeam={game.perTeam} questionSet={game.questionSet} onFinish={onFinish} onExit={() => setGame(null)} />;
+  return <GameScope id={game.id}><Game key={game.id} names={game.names} perTeam={game.perTeam} questionSet={game.questionSet} onFinish={onFinish} onExit={() => setGame(null)} /></GameScope>;
 }

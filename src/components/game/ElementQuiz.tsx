@@ -1,6 +1,7 @@
+import { useGameState } from "@/components/game/GameCheckpoint";
 import { gameOrFilter } from "@/lib/linkedBank";
 import { recordHit, recordMiss } from "@/lib/gameStats";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, XCircle, Trophy, Zap } from "lucide-react";
@@ -20,13 +21,13 @@ const levelLabel = (d: number) => DIFFICULTIES.find((x) => x.value === d)?.label
 
 export const ElementQuiz = () => {
   const study = useStudyFilters();
-  const [count, setCount] = useState(10);
-  const [state, setState] = useState<"setup" | "loading" | "playing" | "end" | "empty">("setup");
-  const [questions, setQuestions] = useState<Q[]>([]);
-  const [idx, setIdx] = useState(0);
-  const [coins, setCoins] = useState(0);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [report, setReport] = useState<ReportRow[]>([]);
+  const [count, setCount] = useGameState("ElementQuiz.component.count", 10);
+  const [state, setState] = useGameState<"setup" | "loading" | "playing" | "end" | "empty">("ElementQuiz.component.state", "setup");
+  const [questions, setQuestions] = useGameState<Q[]>("ElementQuiz.component.questions", []);
+  const [idx, setIdx] = useGameState("ElementQuiz.component.idx", 0);
+  const [coins, setCoins] = useGameState("ElementQuiz.component.coins", 0);
+  const [selected, setSelected] = useGameState<string | null>("ElementQuiz.component.selected", null);
+  const [report, setReport] = useGameState<ReportRow[]>("ElementQuiz.component.report", []);
 
   const start = async () => {
     setState("loading");
@@ -59,11 +60,19 @@ export const ElementQuiz = () => {
       setCoins(x => x + 1); recordMiss();
       supabase.auth.getUser().then(({ data }) => { if (data.user) addCoins(data.user.id, 1).catch(() => {}); });
     }
-    setTimeout(() => {
+  };
+
+  useEffect(() => {
+    if (state === "loading") { setState("setup"); return; }
+  }, []);
+  useEffect(() => {
+    if (!selected || state !== "playing") return;
+    const timer = setTimeout(() => {
       if (idx + 1 < questions.length) { setIdx((i) => i + 1); setSelected(null); }
       else setState("end");
     }, 2200);
-  };
+    return () => clearTimeout(timer);
+  }, [selected, idx, state]);
 
   const shell = "relative overflow-hidden rounded-3xl border border-primary/30 bg-card/80 backdrop-blur-xl shadow-[0_0_40px_hsl(var(--primary)/0.15)]";
 

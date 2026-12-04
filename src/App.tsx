@@ -1,3 +1,4 @@
+import GameCheckpoint from "@/components/game/GameCheckpoint";
 import Olimpiadas from "./pages/Olimpiadas";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
@@ -51,12 +52,12 @@ const App = () => (
           <Route path="/aula" element={<FeatureGuard feature="pagina_aula"><Aula /></FeatureGuard>} />
           <Route path="/partidas-ao-vivo" element={<Aula view="partidas" />} />
           <Route path="/aula/sala/:code" element={<Aula />} />
-          <Route path="/aula/treino" element={<FeatureGuard feature="pagina_aula"><Treino /></FeatureGuard>} />
+          <Route path="/aula/treino" element={<FeatureGuard feature="pagina_aula"><GameCheckpoint gameKey="treino"><Treino /></GameCheckpoint></FeatureGuard>} />
           <Route path="/perfil" element={<FeatureGuard feature="pagina_perfil"><Perfil /></FeatureGuard>} />
           <Route path="/carteira" element={<FeatureGuard feature="pagina_carteira"><Carteira /></FeatureGuard>} />
           <Route path="/progresso" element={<FeatureGuard feature="pagina_progresso"><Progresso /></FeatureGuard>} />
           <Route path="/escola" element={<Escola />} />
-          <Route path="/laboratorio" element={<Laboratorio />} />
+          <Route path="/laboratorio" element={<GameCheckpoint gameKey="laboratorio"><Laboratorio /></GameCheckpoint>} />
           <Route path="/minijogos" element={<Minijogos />} />
           <Route path="/sala-virtual" element={<SalaVirtual />} />
           <Route path="/sala-equipes" element={<SalaEquipes />} />

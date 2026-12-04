@@ -1,3 +1,5 @@
+import GameCheckpoint, { GameScope, useChangedEffect } from "@/components/game/GameCheckpoint";
+import { useGameState } from "@/components/game/GameCheckpoint";
 import { topicNames } from "@/lib/questionTopics";
 import { setCurrentGame, PENDING_GAME_KEY } from "@/lib/gameStats";
 import { useEffect } from "react";
@@ -38,23 +40,27 @@ export const GAME_MODES: { id: string; label: string; desc: string; emoji: strin
 ];
 
 export function CampeonatoJogos() {
+  const [selectedGame, onSelect] = useState<string | null>(null);
+  const content = <CampeonatoContent game={selectedGame} setGame={onSelect} />;
+  return selectedGame ? <GameCheckpoint key={selectedGame} gameKey={`campeonato:${selectedGame}`}>{content}</GameCheckpoint> : content;
+}
+
+function CampeonatoContent({ game, setGame }: { game: string | null; setGame: (game: string | null) => void }) {
   const { can } = useFeatureAccess();
-  const [game, setGame] = useState<string | null>(null);
-  const [filter, setFilter] = useState<"todos" | Lvl>("todos");
-  const [area, setArea] = useState<AreaValue>("geral");
-  const [difficulty, setDifficulty] = useState(2);
+  const [filter, setFilter] = useGameState<"todos" | Lvl>("CampeonatoJogos.CampeonatoJogos.filter", "todos");
+  const [area, setArea] = useGameState<AreaValue>("CampeonatoJogos.CampeonatoJogos.area", "geral");
+  const [difficulty, setDifficulty] = useGameState("CampeonatoJogos.CampeonatoJogos.difficulty", 2);
   const games = GAME_MODES.filter((g) => g.id === "quiz" || can(`jogo_${g.id}`));
   const shown = games.filter((g) => filter === "todos" || g.level === filter);
   const mode = GAME_MODES.find((g) => g.id === game);
-  const [assigned, setAssigned] = useState<any[]>([]);
-  const [topics, setTopics] = useState<string[]>([]);
-  const [topic, setTopic] = useState("");
-  const [topicSearch, setTopicSearch] = useState("");
-  const [phase, setPhase] = useState(1);
-  const [unlocked, setUnlocked] = useState(false);
-  useEffect(() => { setPhase(1); setUnlocked(false); }, [game, area, topic]);
+  const [assigned, setAssigned] = useGameState<any[]>("CampeonatoJogos.CampeonatoJogos.assigned", []);
+  const [topics, setTopics] = useGameState<string[]>("CampeonatoJogos.CampeonatoJogos.topics", []);
+  const [topic, setTopic] = useGameState("CampeonatoJogos.CampeonatoJogos.topic", "");
+  const [topicSearch, setTopicSearch] = useGameState("CampeonatoJogos.CampeonatoJogos.topicSearch", "");
+  const [phase, setPhase] = useGameState("CampeonatoJogos.CampeonatoJogos.phase", 1);
+  const [unlocked, setUnlocked] = useGameState("CampeonatoJogos.CampeonatoJogos.unlocked", false);
+  useChangedEffect(() => { setPhase(1); setUnlocked(false); }, [game, area, topic]);
   useEffect(() => {
-    setTopic("");
     supabase.from("chem_questions").select("topic,lesson").eq("area", area as never).limit(1000).then(({ data }) => setTopics(topicNames(data ?? [])));
   }, [area]);
   const shownTopics = topics.filter((t) => t.toLowerCase().includes(topicSearch.toLowerCase()));
@@ -140,7 +146,7 @@ export function CampeonatoJogos() {
           </select>
         </div>
       </Card>
-      {game === "quiz" ? <ElementQuiz /> : game === "forca" ? <ForcaDuelo area={area} level="medio" difficulty={difficulty} /> : !unlocked ? <QuestionGate area={area} topic={topic || undefined} phase={phase} onPass={() => setUnlocked(true)} /> : (<div key={phase} className="space-y-3">
+      <GameScope id={`${area}:${topic}:${phase}`}>      {game === "quiz" ? <ElementQuiz /> : game === "forca" ? <ForcaDuelo area={area} level="medio" difficulty={difficulty} /> : !unlocked ? <QuestionGate area={area} topic={topic || undefined} phase={phase} onPass={() => setUnlocked(true)} /> : (<div key={phase} className="space-y-3">
       <div className="flex items-center justify-between"><span className="font-bold text-sm">🏁 Fase {phase}</span><Button size="sm" onClick={() => { setPhase((p) => p + 1); setUnlocked(false); }}>Próxima fase →</Button></div>
       {game === "caca" && <CacaPalavras area={area} topic={topic || undefined} />}
       {game === "cruzada" && <PalavrasCruzadas area={area} topic={topic || undefined} />}
@@ -150,7 +156,7 @@ export function CampeonatoJogos() {
       {game === "stop" && <StopQuimico />}
       {game === "bingo" && <BingoQuimico />}
       {game === "tangram" && <TangramMolecular />}
-      </div>)}
+      </div>)}</GameScope>
     </div>
   );
 }

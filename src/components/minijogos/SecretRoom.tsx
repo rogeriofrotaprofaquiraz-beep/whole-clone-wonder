@@ -1,3 +1,4 @@
+import { useGameState, useGameFinish, GameScope } from "@/components/game/GameCheckpoint";
 import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -19,17 +20,18 @@ function Locks({ answers, total }: { answers: boolean[]; total: number }) {
 }
 
 function Room({ puzzles, onFinish, onExit }: { puzzles: Puzzle[]; onFinish: (right: number, wrong: number) => void; onExit: () => void }) {
-  const [index, setIndex] = useState(0);
-  const [value, setValue] = useState("");
-  const [answers, setAnswers] = useState<boolean[]>([]);
-  const [feedback, setFeedback] = useState<boolean | null>(null);
-  const [done, setDone] = useState(false);
+  const finishGame = useGameFinish(onFinish);
+  const [index, setIndex] = useGameState("SecretRoom.Room.index", 0);
+  const [value, setValue] = useGameState("SecretRoom.Room.value", "");
+  const [answers, setAnswers] = useGameState<boolean[]>("SecretRoom.Room.answers", []);
+  const [feedback, setFeedback] = useGameState<boolean | null>("SecretRoom.Room.feedback", null);
+  const [done, setDone] = useGameState("SecretRoom.Room.done", false);
   const right = answers.filter(Boolean).length;
   const wrong = answers.length - right;
   const puzzle = puzzles[index];
 
   useEffect(() => {
-    if (done) onFinish(right, wrong);
+    if (done) finishGame(right, wrong);
     // paga somente quando a sala termina
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [done]);
@@ -88,7 +90,7 @@ function Room({ puzzles, onFinish, onExit }: { puzzles: Puzzle[]; onFinish: (rig
 }
 
 export default function SecretRoom({ onFinish }: { onFinish: (right: number, wrong: number) => void }) {
-  const [game, setGame] = useState<{ puzzles: Puzzle[]; id: number } | null>(null);
+  const [game, setGame] = useGameState<{ puzzles: Puzzle[]; id: number } | null>("SecretRoom.SecretRoom.game", null);
   if (!game) return (
     <Card className="space-y-4 p-6 text-center">
       <div className="text-5xl">🔐</div>
@@ -99,5 +101,5 @@ export default function SecretRoom({ onFinish }: { onFinish: (right: number, wro
       </div>
     </Card>
   );
-  return <Room key={game.id} puzzles={game.puzzles} onFinish={onFinish} onExit={() => setGame(null)} />;
+  return <GameScope id={game.id}><Room key={game.id} puzzles={game.puzzles} onFinish={onFinish} onExit={() => setGame(null)} /></GameScope>;
 }

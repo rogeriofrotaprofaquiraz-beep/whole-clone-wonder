@@ -1,3 +1,4 @@
+import { useGameState, useGameMemo, useGameFinish, GameScope } from "@/components/game/GameCheckpoint";
 import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -49,8 +50,8 @@ function Board({ positions, names }: { positions: number[]; names: string[] }) {
 }
 
 function Setup({ onStart }: { onStart: (names: string[], perTeam: number) => void }) {
-  const [teams, setTeams] = useState(2);
-  const [names, setNames] = useState(RACE_TEAM_NAMES);
+  const [teams, setTeams] = useGameState("TeamRace.Setup.teams", 2);
+  const [names, setNames] = useGameState("TeamRace.Setup.names", RACE_TEAM_NAMES);
   return (
     <Card className="space-y-4 p-6 text-center">
       <h2 className="text-xl font-bold text-foreground">🏁 Corrida das Equipes</h2>
@@ -78,15 +79,16 @@ function Setup({ onStart }: { onStart: (names: string[], perTeam: number) => voi
 }
 
 function Race({ names, perTeam, onFinish, onExit }: { names: string[]; perTeam: number; onFinish: (right: number, wrong: number) => void; onExit: () => void }) {
-  const questions = useMemo<RaceQuestion[]>(() => rounds(RACE_QUESTIONS, perTeam * names.length), [perTeam, names.length]);
-  const [positions, setPositions] = useState(() => names.map(() => 0));
-  const [turn, setTurn] = useState(0);
-  const [phase, setPhase] = useState<Phase>("answer");
-  const [picked, setPicked] = useState<number | null>(null);
-  const [die, setDie] = useState<number | null>(null);
-  const [message, setMessage] = useState("");
-  const [score, setScore] = useState({ right: 0, wrong: 0 });
-  const [over, setOver] = useState(false);
+  const finishGame = useGameFinish(onFinish);
+  const questions = useGameMemo<RaceQuestion[]>("TeamRace.Race.questions", () => rounds(RACE_QUESTIONS, perTeam * names.length), [perTeam, names.length]);
+  const [positions, setPositions] = useGameState("TeamRace.Race.positions", () => names.map(() => 0));
+  const [turn, setTurn] = useGameState("TeamRace.Race.turn", 0);
+  const [phase, setPhase] = useGameState<Phase>("TeamRace.Race.phase", "answer");
+  const [picked, setPicked] = useGameState<number | null>("TeamRace.Race.picked", null);
+  const [die, setDie] = useGameState<number | null>("TeamRace.Race.die", null);
+  const [message, setMessage] = useGameState("TeamRace.Race.message", "");
+  const [score, setScore] = useGameState("TeamRace.Race.score", { right: 0, wrong: 0 });
+  const [over, setOver] = useGameState("TeamRace.Race.over", false);
 
   const team = turn % names.length;
   const q = questions[turn];
@@ -118,7 +120,7 @@ function Race({ names, perTeam, onFinish, onExit }: { names: string[]; perTeam: 
   };
 
   useEffect(() => {
-    if (over) onFinish(score.right, score.wrong);
+    if (over) finishGame(score.right, score.wrong);
     // paga uma vez, quando a corrida termina
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [over]);
@@ -173,7 +175,7 @@ function Race({ names, perTeam, onFinish, onExit }: { names: string[]; perTeam: 
 }
 
 export default function TeamRace({ onFinish }: { onFinish: (right: number, wrong: number) => void }) {
-  const [game, setGame] = useState<{ names: string[]; perTeam: number; id: number } | null>(null);
+  const [game, setGame] = useGameState<{ names: string[]; perTeam: number; id: number } | null>("TeamRace.TeamRace.game", null);
   if (!game) return <Setup onStart={(names, perTeam) => setGame({ names, perTeam, id: Date.now() })} />;
-  return <Race key={game.id} names={game.names} perTeam={game.perTeam} onFinish={onFinish} onExit={() => setGame(null)} />;
+  return <GameScope id={game.id}><Race key={game.id} names={game.names} perTeam={game.perTeam} onFinish={onFinish} onExit={() => setGame(null)} /></GameScope>;
 }

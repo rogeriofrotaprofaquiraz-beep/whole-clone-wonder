@@ -1,3 +1,4 @@
+import { useGameState } from "@/components/game/GameCheckpoint";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { remainingSuspects, type DetectiveCase } from "@/lib/classroomGames";
@@ -5,11 +6,11 @@ import { remainingSuspects, type DetectiveCase } from "@/lib/classroomGames";
 type Status = "locked" | "won" | "lost";
 
 export default function Detective({ data, onDone }: { data: DetectiveCase; onDone: (ok: boolean, why?: string) => void }) {
-  const [status, setStatus] = useState<Status[]>(data.clues.map(() => "locked"));
-  const [open, setOpen] = useState<number | null>(0);
-  const [crossed, setCrossed] = useState<Set<string>>(new Set());
-  const [accused, setAccused] = useState<string | null>(null);
-  const [over, setOver] = useState(false);
+  const [status, setStatus] = useGameState<Status[]>("Detective.Detective.status", data.clues.map(() => "locked"));
+  const [open, setOpen] = useGameState<number | null>("Detective.Detective.open", 0);
+  const [crossed, setCrossed] = useGameState<Set<string>>("Detective.Detective.crossed", new Set());
+  const [accused, setAccused] = useGameState<string | null>("Detective.Detective.accused", null);
+  const [over, setOver] = useGameState("Detective.Detective.over", false);
   const revealed = status.flatMap((s, i) => (s === "won" ? [i] : []));
   const challengesDone = status.every((s) => s !== "locked");
 

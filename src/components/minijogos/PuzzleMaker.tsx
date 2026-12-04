@@ -1,3 +1,4 @@
+import { useGameState, useGameMemo } from "@/components/game/GameCheckpoint";
 import { useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -58,13 +59,13 @@ function CrossGrid({ data, answers }: { data: CwLayout<PuzzleWord>; answers: boo
 }
 
 export default function PuzzleMaker() {
-  const [title, setTitle] = useState("Atividade de Química");
-  const [text, setText] = useState(SAMPLE_PUZZLE_WORDS);
-  const [seed, setSeed] = useState(0);
-  const [show, setShow] = useState<Show>("ambos");
-  const [answers, setAnswers] = useState(false);
+  const [title, setTitle] = useGameState("PuzzleMaker.PuzzleMaker.title", "Atividade de Química");
+  const [text, setText] = useGameState("PuzzleMaker.PuzzleMaker.text", SAMPLE_PUZZLE_WORDS);
+  const [seed, setSeed] = useGameState("PuzzleMaker.PuzzleMaker.seed", 0);
+  const [show, setShow] = useGameState<Show>("PuzzleMaker.PuzzleMaker.show", "ambos");
+  const [answers, setAnswers] = useGameState("PuzzleMaker.PuzzleMaker.answers", false);
   const { words, skipped } = useMemo(() => parsePuzzleWords(text), [text]);
-  const puzzles = useMemo(() => {
+  const puzzles = useGameMemo("puzzles.layout", () => {
     if (words.length === 0) return null;
     const search = buildWordSearch(words.map((w) => w.answer));
     const cross = buildCrossword(words, (w) => w.answer, words.length);

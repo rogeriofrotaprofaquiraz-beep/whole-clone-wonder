@@ -32,6 +32,8 @@ import KnowledgeNaval from "@/components/minijogos/KnowledgeNaval";
 import WheelGame from "@/components/minijogos/WheelGame";
 import MillionShow from "@/components/minijogos/MillionShow";
 import ErasAdventure from "@/components/minijogos/ErasAdventure";
+import GameCheckpoint, { GameScope, useGameState, useGameMemo, useGameFinish } from "@/components/game/GameCheckpoint";
+import { seededRandom, shuffleWith } from "@/lib/gameCheckpoint";
 
 type GameKey = "moleculas" | "biologicas" | "caca" | "planeta" | "escape" | "pilhas" | "temperatura"
   | "stop" | "baloes" | "quemsou" | "linha" | "detetive" | "kids" | "placar" | "corrida" | "atividades"
@@ -94,11 +96,18 @@ function GameCard({ g, onClick }: { g: GameInfo; onClick: () => void }) {
 }
 
 export default function Minijogos() {
+  const [params] = useSearchParams();
+  const game = params.get("jogo");
+  return game ? <GameCheckpoint key={game} gameKey={`minijogos:${game}`}><MinijogosContent /></GameCheckpoint> : <MinijogosContent />;
+}
+
+function MinijogosContent() {
   const [params, setParams] = useSearchParams();
   const info = ALL_GAMES.find((g) => g.key === params.get("jogo"));
   const game = info?.key ?? null;
-  const [count, setCount] = useState<number | null>(null);
-  const [detectiveCases, setDetectiveCases] = useState<DetectiveCase[]>(DETECTIVE_CASES);
+  const [count, setCount] = useGameState<number | null>("setup.count", null);
+  const [match, setMatch] = useGameState("setup.match", 0);
+  const [detectiveCases, setDetectiveCases] = useGameState<DetectiveCase[]>("setup.detectiveCases", DETECTIVE_CASES);
   const setGame = (key: GameKey | null) => setParams((p) => { const n = new URLSearchParams(p); key ? n.set("jogo", key) : n.delete("jogo"); return n; });
 
   return (
@@ -106,7 +115,7 @@ export default function Minijogos() {
       <div className="max-w-4xl mx-auto space-y-6">
         <div className="flex items-center justify-between">
           <h1 className="text-3xl font-bold text-foreground">🎮 {info ? `${info.emoji} ${info.title}` : "Minijogos de Química"}</h1>
-          {game ? <Button variant="outline" onClick={() => { setGame(null); setCount(null); }}>← Minijogos</Button>
+          {game ? <Button variant="outline" onClick={() => setGame(null)}>← Minijogos</Button>
             : <Link to="/" className="text-sm text-muted-foreground underline">Voltar</Link>}
         </div>
         {!game && (
@@ -143,11 +152,11 @@ export default function Minijogos() {
             <h2 className="text-xl font-bold text-foreground">{info?.emoji} {info?.title}</h2>
             <p className="text-muted-foreground">Quantas perguntas?</p>
             <div className="flex justify-center gap-3">
-              {QUESTION_COUNTS.map((n) => <Button key={n} size="lg" disabled={game === "detetive" && detectiveCases.length === 0} onClick={() => setCount(n)}>{n}</Button>)}
+              {QUESTION_COUNTS.map((n) => <Button key={n} size="lg" disabled={game === "detetive" && detectiveCases.length === 0} onClick={() => { setMatch(Date.now()); setCount(n); }}>{n}</Button>)}
             </div>
           </Card>
         )}
-        {game && count && <Runner key={game + count} game={game} count={count} detectiveCases={detectiveCases} onExit={() => setCount(null)} />}
+        {game && count && <GameScope id={match}><Runner key={game + match} game={game} count={count} detectiveCases={detectiveCases} onExit={() => setCount(null)} /></GameScope>}
       </div>
     </div>
   );
@@ -157,7 +166,16 @@ type Q = { prompt: string; render: (answer: (ok: boolean, why?: string) => void)
 
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 
-function buildQuestions(game: GameKey, n: number, detectiveCases: DetectiveCase[]): Q[] {
+function buildQuestions(game: GameKey, n: number, detectiveCases: DetectiveCase[], seed: number): Q[] {
+  const random = seededRandom(seed);
+  const shuffle = <T,>(items: T[]) => shuffleWith(items, random);
+  const rounds = <T,>(items: T[], count: number): T[] => {
+    if (!items.length) return [];
+    const out: T[] = [];
+    while (out.length < count) out.push(...shuffle(items));
+    return out.slice(0, count);
+  };
+  const pick = <T,>(items: T[]) => items[Math.floor(random() * items.length)];
   if (game === "stop") {
     return rounds(stopLetters(), n).map((l) => ({ prompt: `Letra ${l}: complete as categorias`, render: (ans) => <StopRound letter={l} onDone={ans} /> }));
   }
@@ -169,7 +187,7 @@ function buildQuestions(game: GameKey, n: number, detectiveCases: DetectiveCase[
   }
   if (game === "linha") {
     return rounds(TIMELINES, n).map((t) => {
-      const events = pickTimeline(t);
+      const events = pickTimeline(t, 5, random);
       return { prompt: `📅 ${t.title}`, render: (ans) => <TimelineOrder title={t.title} events={events} onDone={ans} /> };
     });
   }
@@ -236,8 +254,8 @@ function buildQuestions(game: GameKey, n: number, detectiveCases: DetectiveCase[
   }
   // temperatura: m1*T1 + m2*T2 = (m1+m2)*Tf
   return Array.from({ length: n }, () => {
-    const m1 = [100, 200, 300][Math.floor(Math.random() * 3)], m2 = [100, 200, 300][Math.floor(Math.random() * 3)];
-    const t1 = 10 + Math.floor(Math.random() * 3) * 10, t2 = 60 + Math.floor(Math.random() * 3) * 10;
+    const m1 = [100, 200, 300][Math.floor(random() * 3)], m2 = [100, 200, 300][Math.floor(random() * 3)];
+    const t1 = 10 + Math.floor(random() * 3) * 10, t2 = 60 + Math.floor(random() * 3) * 10;
     const tf = Math.round((m1 * t1 + m2 * t2) / (m1 + m2));
     const opts = shuffle([tf, tf + 10, tf - 10, Math.round((t1 + t2) / 2) === tf ? tf + 5 : Math.round((t1 + t2) / 2)]);
     return {
@@ -248,11 +266,13 @@ function buildQuestions(game: GameKey, n: number, detectiveCases: DetectiveCase[
 }
 
 function Runner({ game, count, detectiveCases, onExit }: { game: GameKey; count: number; detectiveCases: DetectiveCase[]; onExit: () => void }) {
-  const qs = useMemo(() => buildQuestions(game, count, detectiveCases), [game, count, detectiveCases]);
-  const [i, setI] = useState(0);
-  const [right, setRight] = useState(0);
-  const [wrong, setWrong] = useState(0);
-  const [fb, setFb] = useState<{ ok: boolean; why?: string } | null>(null);
+  const [seed] = useGameState("runner.seed", () => Math.floor(Math.random() * 4294967296));
+  const finish = useGameFinish(payout);
+  const qs = useMemo(() => buildQuestions(game, count, detectiveCases, seed), [game, count, detectiveCases, seed]);
+  const [i, setI] = useGameState("runner.i", 0);
+  const [right, setRight] = useGameState("runner.right", 0);
+  const [wrong, setWrong] = useGameState("runner.wrong", 0);
+  const [fb, setFb] = useGameState<{ ok: boolean; why?: string } | null>("runner.feedback", null);
   const done = i >= qs.length;
 
   const answer = (ok: boolean, why?: string) => {
@@ -262,7 +282,7 @@ function Runner({ game, count, detectiveCases, onExit }: { game: GameKey; count:
   };
   const next = () => {
     setFb(null);
-    if (i + 1 >= qs.length) payout(right, wrong);
+    if (i + 1 >= qs.length) finish(right, wrong);
     setI(i + 1);
   };
 
@@ -278,7 +298,7 @@ function Runner({ game, count, detectiveCases, onExit }: { game: GameKey; count:
     <Card className="p-6 space-y-4">
       <p className="text-sm text-muted-foreground">Pergunta {i + 1} de {qs.length}</p>
       <h2 className="text-lg font-bold text-foreground">{q.prompt}</h2>
-      <div key={i} className={fb ? "pointer-events-none opacity-70" : ""}>{q.render(answer)}</div>
+      <GameScope id={i}><div key={i} className={fb ? "pointer-events-none opacity-70" : ""}>{q.render(answer)}</div></GameScope>
       {fb && (
         <div className="space-y-2">
           <p className={`font-semibold ${fb.ok ? "text-primary" : "text-destructive"}`}>{fb.ok ? "✅ Acertou! +4⚛" : "❌ Errou. +1⚛"}</p>
@@ -291,11 +311,12 @@ function Runner({ game, count, detectiveCases, onExit }: { game: GameKey; count:
 }
 
 function Hunt({ family, onDone }: { family: string; onDone: (ok: boolean, why?: string) => void }) {
-  const cells = useMemo(() => shuffle(HUNT_ELEMENTS).slice(0, 12), []);
-  const [picked, setPicked] = useState<(typeof HUNT_ELEMENTS)[0] | null>(null);
-  const [group, setGroup] = useState("");
-  const [period, setPeriod] = useState("");
-  const pool = cells.some((c) => c.family === family) ? cells : [...cells.slice(0, 11), HUNT_ELEMENTS.find((h) => h.family === family)!];
+  const cells = useGameMemo("hunt.cells", () => shuffle(HUNT_ELEMENTS).slice(0, 12), []);
+  const [picked, setPicked] = useGameState<(typeof HUNT_ELEMENTS)[0] | null>("hunt.picked", null);
+  const [group, setGroup] = useGameState("hunt.group", "");
+  const [period, setPeriod] = useGameState("hunt.period", "");
+  const target = HUNT_ELEMENTS.find((h) => h.family === family);
+  const pool = cells.some((c) => c.family === family) || !target ? cells : [...cells.slice(0, 11), target];
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-4 gap-2">
@@ -322,7 +343,7 @@ function Hunt({ family, onDone }: { family: string; onDone: (ok: boolean, why?: 
 }
 
 function TextAnswer({ onSubmit }: { onSubmit: (v: string) => void }) {
-  const [v, setV] = useState("");
+  const [v, setV] = useGameState("textAnswer.value", "");
   return (
     <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); onSubmit(v); }}>
       <Input value={v} onChange={(e) => setV(e.target.value)} placeholder="Sua resposta" />

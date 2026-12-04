@@ -1,3 +1,5 @@
+import { useGameLoad } from "@/components/game/GameCheckpoint";
+import { useGameState } from "@/components/game/GameCheckpoint";
 import { gamePool, claimQuestions, selectGameQuestions, submitGameAnswer } from "@/lib/studentQuestions";
 import { loadLinkedTerms } from "@/lib/linkedBank";
 import { gameOrFilter } from "@/lib/linkedBank";
@@ -23,17 +25,17 @@ const shuffle = <T,>(a: T[]) => [...a].sort(() => Math.random() - 0.5);
 
 export function ForcaDuelo({ area, level, difficulty }: { area: AreaValue; level: LevelValue; difficulty: number }) {
   const meta = areaMeta(area);
-  const [term, setTerm] = useState<any | null>(null);
-  const [qPool, setQPool] = useState<any[]>([]);
-  const [q, setQ] = useState<any | null>(null);
-  const [locked, setLocked] = useState<P[]>([]);
-  const [turn, setTurn] = useState<P | null>(null); // quem dá o palpite
-  const [guessed, setGuessed] = useState<string[]>([]);
-  const [errors, setErrors] = useState(0);
-  const [pot, setPot] = useState<[number, number]>([0, 0]);
-  const [winner, setWinner] = useState<P | null>(null);
-  const [word, setWord] = useState("");
-  const [empty, setEmpty] = useState(false);
+  const [term, setTerm] = useGameState<any | null>("ForcaDuelo.ForcaDuelo.term", null);
+  const [qPool, setQPool] = useGameState<any[]>("ForcaDuelo.ForcaDuelo.qPool", []);
+  const [q, setQ] = useGameState<any | null>("ForcaDuelo.ForcaDuelo.q", null);
+  const [locked, setLocked] = useGameState<P[]>("ForcaDuelo.ForcaDuelo.locked", []);
+  const [turn, setTurn] = useGameState<P | null>("ForcaDuelo.ForcaDuelo.turn", null); // quem dá o palpite
+  const [guessed, setGuessed] = useGameState<string[]>("ForcaDuelo.ForcaDuelo.guessed", []);
+  const [errors, setErrors] = useGameState("ForcaDuelo.ForcaDuelo.errors", 0);
+  const [pot, setPot] = useGameState<[number, number]>("ForcaDuelo.ForcaDuelo.pot", [0, 0]);
+  const [winner, setWinner] = useGameState<P | null>("ForcaDuelo.ForcaDuelo.winner", null);
+  const [word, setWord] = useGameState("ForcaDuelo.ForcaDuelo.word", "");
+  const [empty, setEmpty] = useGameState("ForcaDuelo.ForcaDuelo.empty", false);
 
   const scope = async () => (await supabase.auth.getUser()).data.user?.id ?? "anon";
 
@@ -61,7 +63,7 @@ export function ForcaDuelo({ area, level, difficulty }: { area: AreaValue; level
     setLocked([]); setTurn(null);
   };
 
-  useEffect(() => { newRound(); }, [area, level, difficulty]);
+  useGameLoad("duelo.round", [area, level, difficulty], !!term && !!q, () => { void newRound(); });
 
   if (empty) return <Card className="p-6 text-center">Sem palavras ou perguntas para essa combinação. Peça ao professor para gerar.</Card>;
   if (!term || !q) return <Card className="p-6 text-center">Carregando…</Card>;

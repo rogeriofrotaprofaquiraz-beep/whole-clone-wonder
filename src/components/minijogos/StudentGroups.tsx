@@ -1,3 +1,4 @@
+import { useGameState } from "@/components/game/GameCheckpoint";
 import { useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -22,13 +23,13 @@ Thiago
 Valentina`;
 
 export default function StudentGroups() {
-  const [text, setText] = useState(SAMPLE);
-  const [absent, setAbsent] = useState<Set<string>>(new Set());
-  const [drawn, setDrawn] = useState<Set<string>>(new Set());
-  const [selected, setSelected] = useState<string | null>(null);
-  const [groupCount, setGroupCount] = useState(4);
-  const [groups, setGroups] = useState<string[][]>([]);
-  const [message, setMessage] = useState("");
+  const [text, setText] = useGameState("StudentGroups.StudentGroups.text", SAMPLE);
+  const [absent, setAbsent] = useGameState<Set<string>>("StudentGroups.StudentGroups.absent", new Set());
+  const [drawn, setDrawn] = useGameState<Set<string>>("StudentGroups.StudentGroups.drawn", new Set());
+  const [selected, setSelected] = useGameState<string | null>("StudentGroups.StudentGroups.selected", null);
+  const [groupCount, setGroupCount] = useGameState("StudentGroups.StudentGroups.groupCount", 4);
+  const [groups, setGroups] = useGameState<string[][]>("StudentGroups.StudentGroups.groups", []);
+  const [message, setMessage] = useGameState("StudentGroups.StudentGroups.message", "");
   const names = useMemo(() => parseStudentNames(text), [text]);
   const present = names.filter((name) => !absent.has(name));
   const remaining = present.filter((name) => !drawn.has(name));

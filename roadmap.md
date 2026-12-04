@@ -117,3 +117,8 @@
 - [x] Cabo de Guerra: perguntas extras aleatórias valem duas casas.
 - [x] Criar Aventura dos Elementos (nome escolhido pelo professor): mundo 3D explorável, herói de corpo inteiro personalizado, coleta de recursos e 15 descobertas cronológicas.
 - [x] Testar regras e fluxos no navegador: partidas concluídas na Roda (+6⚛), Milhão (+12⚛) e três eras (+12⚛); nova recompensa de +3⚛ confirmada na carteira (12→15), celular sem transbordamento e 226 testes aprovados.
+
+# Roadmap (prompt-98)
+- [x] Salvar partidas individuais por conta e jogo (Minijogos, Campeonato, Treino, batalha e Laboratório), retomando perguntas, respostas e placares; salas ao vivo mantêm estado e autorização no servidor.
+- [x] Aventura: guardar recursos e posição, explicar elementos descobertos, montar linha do tempo e oferecer pistas e anotações.
+- [x] 236 testes aprovados; aventura retomada em sessão independente e celular, recursos/posição/resposta/linha do tempo/anotações preservados, gravação para outro jogador bloqueada; Quem Sou Eu e Corrida retomados e outras telas conferidas sem erros.

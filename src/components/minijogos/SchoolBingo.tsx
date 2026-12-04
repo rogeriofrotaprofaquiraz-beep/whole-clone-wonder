@@ -1,3 +1,4 @@
+import { useGameState, useGameMemo } from "@/components/game/GameCheckpoint";
 import { useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -34,22 +35,22 @@ function BingoCard({ card, number, called, marked, onMark }: {
 }
 
 export default function SchoolBingo() {
-  const [text, setText] = useState(SECRET_WORD_SAMPLE);
-  const [amount, setAmount] = useState(4);
-  const [seed, setSeed] = useState(0);
-  const [started, setStarted] = useState(false);
-  const [sound, setSound] = useState(true);
+  const [text, setText] = useGameState("SchoolBingo.SchoolBingo.text", SECRET_WORD_SAMPLE);
+  const [amount, setAmount] = useGameState("SchoolBingo.SchoolBingo.amount", 4);
+  const [seed, setSeed] = useGameState("SchoolBingo.SchoolBingo.seed", 0);
+  const [started, setStarted] = useGameState("SchoolBingo.SchoolBingo.started", false);
+  const [sound, setSound] = useGameState("SchoolBingo.SchoolBingo.sound", true);
   const entries = useMemo(() => bingoEntries(parseSecretWords(text)), [text]);
-  const cards = useMemo(() => {
+  const cards = useGameMemo("SchoolBingo.SchoolBingo.cards", () => {
     if (!started || entries.length < BINGO_CELLS) return [];
     return generateBingoCards(entries, amount);
     // seed cria cartelas novas somente quando solicitado
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [started, amount, seed]);
-  const [deck, setDeck] = useState<BingoEntry[]>([]);
-  const [called, setCalled] = useState<BingoEntry[]>([]);
-  const [revealed, setRevealed] = useState(false);
-  const [marks, setMarks] = useState<Record<number, Set<number>>>({});
+  const [deck, setDeck] = useGameState<BingoEntry[]>("SchoolBingo.SchoolBingo.deck", []);
+  const [called, setCalled] = useGameState<BingoEntry[]>("SchoolBingo.SchoolBingo.called", []);
+  const [revealed, setRevealed] = useGameState("SchoolBingo.SchoolBingo.revealed", false);
+  const [marks, setMarks] = useGameState<Record<number, Set<number>>>("SchoolBingo.SchoolBingo.marks", {});
   const calledWords = new Set(called.map((x) => x.word));
   const current = called.at(-1);
   const remaining = deck.filter((entry) => !calledWords.has(entry.word));

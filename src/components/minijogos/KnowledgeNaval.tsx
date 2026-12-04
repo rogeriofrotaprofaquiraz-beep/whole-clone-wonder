@@ -1,3 +1,4 @@
+import { useGameState, useGameMemo, useGameFinish, GameScope } from "@/components/game/GameCheckpoint";
 import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -13,16 +14,17 @@ type Shot = { hit: boolean; team: number };
 function Game({ names, perTeam, onFinish, onExit }: {
   names: string[]; perTeam: number; onFinish: (right: number, wrong: number) => void; onExit: () => void;
 }) {
-  const questions = useMemo(() => rounds(RACE_QUESTIONS, perTeam * names.length), [perTeam, names.length]);
-  const fleet = useMemo(() => generateNavalFleet(BOARD_SIZE), []);
-  const [turn, setTurn] = useState(0);
-  const [picked, setPicked] = useState<number | null>(null);
-  const [canShoot, setCanShoot] = useState(false);
-  const [shots, setShots] = useState<Map<number, Shot>>(new Map());
-  const [message, setMessage] = useState("");
-  const [points, setPoints] = useState(() => names.map(() => 0));
-  const [score, setScore] = useState({ right: 0, wrong: 0 });
-  const [done, setDone] = useState(false);
+  const finishGame = useGameFinish(onFinish);
+  const questions = useGameMemo("KnowledgeNaval.Game.questions", () => rounds(RACE_QUESTIONS, perTeam * names.length), [perTeam, names.length]);
+  const fleet = useGameMemo("KnowledgeNaval.Game.fleet", () => generateNavalFleet(BOARD_SIZE), []);
+  const [turn, setTurn] = useGameState("KnowledgeNaval.Game.turn", 0);
+  const [picked, setPicked] = useGameState<number | null>("KnowledgeNaval.Game.picked", null);
+  const [canShoot, setCanShoot] = useGameState("KnowledgeNaval.Game.canShoot", false);
+  const [shots, setShots] = useGameState<Map<number, Shot>>("KnowledgeNaval.Game.shots", new Map());
+  const [message, setMessage] = useGameState("KnowledgeNaval.Game.message", "");
+  const [points, setPoints] = useGameState("KnowledgeNaval.Game.points", () => names.map(() => 0));
+  const [score, setScore] = useGameState("KnowledgeNaval.Game.score", { right: 0, wrong: 0 });
+  const [done, setDone] = useGameState("KnowledgeNaval.Game.done", false);
   const team = turn % names.length;
   const question = questions[turn];
   const hits = useMemo(() => new Set([...shots].filter(([, shot]) => shot.hit).map(([cell]) => cell)), [shots]);
@@ -54,7 +56,7 @@ function Game({ names, perTeam, onFinish, onExit }: {
     else { setTurn((value) => value + 1); setPicked(null); setCanShoot(false); setMessage(""); }
   };
   useEffect(() => {
-    if (done) onFinish(score.right, score.wrong);
+    if (done) finishGame(score.right, score.wrong);
     // paga uma única vez, ao abrir o resultado
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [done]);
@@ -112,7 +114,7 @@ function Game({ names, perTeam, onFinish, onExit }: {
 }
 
 export default function KnowledgeNaval({ onFinish }: { onFinish: (right: number, wrong: number) => void }) {
-  const [game, setGame] = useState<{ names: string[]; perTeam: number; id: number } | null>(null);
+  const [game, setGame] = useGameState<{ names: string[]; perTeam: number; id: number } | null>("KnowledgeNaval.KnowledgeNaval.game", null);
   if (!game) return <TeamGameSetup title="Batalha Naval do Conhecimento" emoji="🚢" description="Acertou a pergunta? Escolha a coordenada. A frota muda a cada partida e afundar um navio rende bônus." onStart={(names, perTeam) => setGame({ names, perTeam, id: Date.now() })} />;
-  return <Game key={game.id} names={game.names} perTeam={game.perTeam} onFinish={onFinish} onExit={() => setGame(null)} />;
+  return <GameScope id={game.id}><Game key={game.id} names={game.names} perTeam={game.perTeam} onFinish={onFinish} onExit={() => setGame(null)} /></GameScope>;
 }

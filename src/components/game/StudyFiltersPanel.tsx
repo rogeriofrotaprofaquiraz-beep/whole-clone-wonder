@@ -1,3 +1,4 @@
+import { useGameState, useHasGameValue } from "@/components/game/GameCheckpoint";
 import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,8 @@ import {
 export type DisciplineOption = { key: string; label: string };
 
 export function useStudyFilters() {
-  const [filters, setFilters] = useState<StudyFilters>(EMPTY_STUDY_FILTERS);
+  const restored = useHasGameValue("study.filters");
+  const [filters, setFilters] = useGameState<StudyFilters>("study.filters", EMPTY_STUDY_FILTERS);
   const [disciplines, setDisciplines] = useState<DisciplineOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [suggestion, setSuggestion] = useState("");
@@ -41,7 +43,7 @@ const list = (disciplineData ?? []) as DisciplineOption[];
       const classGrade = grade;
       grade ??= gradeFromBirth(profile?.birth_date);
       if (!active) return;
-      setFilters({ disciplines: [], gradeYear: grade, level: levelForGrade(grade) });
+      if (!restored) setFilters({ disciplines: [], gradeYear: grade, level: levelForGrade(grade) });
       setSuggestion(classGrade
         ? `Sugestão da sua turma: ${GRADE_OPTIONS.find((item) => item.value === grade)?.label}.`
         : grade ? `Sugestão pela idade cadastrada: ${GRADE_OPTIONS.find((item) => item.value === grade)?.label}.`

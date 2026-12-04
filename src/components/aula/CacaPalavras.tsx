@@ -1,3 +1,5 @@
+import { useGameLoad } from "@/components/game/GameCheckpoint";
+import { useGameState } from "@/components/game/GameCheckpoint";
 import { claimQuestions, submitGameAnswer } from "@/lib/studentQuestions";
 import { loadLinkedTerms } from "@/lib/linkedBank";
 import { recordHit } from "@/lib/gameStats";
@@ -50,18 +52,14 @@ function buildGrid(words: string[]): Grid {
 
 export function CacaPalavras({ area, topic }: { area: AreaValue; topic?: string }) {
   const meta = areaMeta(area);
-  const [terms, setTerms] = useState<any[]>([]);
-  const [grid, setGrid] = useState<Grid | null>(null);
-  const [found, setFound] = useState<Set<string>>(new Set());
-  const [sel, setSel] = useState<[number, number][]>([]);
-  const [mouseDown, setMouseDown] = useState(false);
-  const [count, setCount] = useState(5);
+  const [terms, setTerms] = useGameState<any[]>("CacaPalavras.CacaPalavras.terms", []);
+  const [grid, setGrid] = useGameState<Grid | null>("CacaPalavras.CacaPalavras.grid", null);
+  const [found, setFound] = useGameState<Set<string>>("CacaPalavras.CacaPalavras.found", new Set());
+  const [sel, setSel] = useGameState<[number, number][]>("CacaPalavras.CacaPalavras.sel", []);
+  const [mouseDown, setMouseDown] = useGameState("CacaPalavras.CacaPalavras.mouseDown", false);
+  const [count, setCount] = useGameState("CacaPalavras.CacaPalavras.count", 5);
 
-  useEffect(() => {
-    loadLinkedTerms(area, topic, "caca_palavras").then(setTerms);
-  }, [area, topic]);
-
-  useEffect(() => { reset(); }, [area, topic, count]);
+  useGameLoad("search.grid", [area, topic, count], !!grid, () => { void reset(); });
 
   const reset = async () => {
     const latest = await loadLinkedTerms(area, topic, "caca_palavras");
@@ -127,7 +125,7 @@ export function CacaPalavras({ area, topic }: { area: AreaValue; topic?: string 
       </Card>
 
       <Card className="p-3 select-none" onMouseLeave={onUp}>
-        <div className="grid gap-0.5 mx-auto" style={{ gridTemplateColumns: `repeat(${SIZE}, 1fr)`, maxWidth: 560 }}>
+        <div className="grid gap-0.5 mx-auto" style={{ gridTemplateColumns: `repeat(${grid.letters.length}, 1fr)`, maxWidth: 560 }}>
           {grid.letters.map((row, r) =>
             row.map((ch, c) => {
               const k = `${r},${c}`;

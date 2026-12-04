@@ -1,3 +1,4 @@
+import { useGameState, useGameFinish } from "@/components/game/GameCheckpoint";
 import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -9,19 +10,20 @@ import { eliminateTwo, millionPrizes, millionPrizeLabel } from "@/lib/millionGam
 import { StudyFiltersPanel, useStudyFilters } from "@/components/game/StudyFiltersPanel";
 
 export default function MillionShow({ onFinish }: { onFinish: (right: number, wrong: number) => void }) {
+  const finishGame = useGameFinish(onFinish);
   const study = useStudyFilters();
-  const [count, setCount] = useState(15);
-  const [questions, setQuestions] = useState<StudentQuestion[]>([]);
+  const [count, setCount] = useGameState("MillionShow.MillionShow.count", 15);
+  const [questions, setQuestions] = useGameState<StudentQuestion[]>("MillionShow.MillionShow.questions", []);
   const [loading, setLoading] = useState(false);
-  const [started, setStarted] = useState(false);
-  const [round, setRound] = useState(0);
-  const [questionIndex, setQuestionIndex] = useState(0);
-  const [selected, setSelected] = useState<number | null>(null);
-  const [removed, setRemoved] = useState<Set<number>>(new Set());
-  const [skips, setSkips] = useState(1);
-  const [eliminations, setEliminations] = useState(1);
-  const [score, setScore] = useState({ right: 0, wrong: 0 });
-  const [done, setDone] = useState(false);
+  const [started, setStarted] = useGameState("MillionShow.MillionShow.started", false);
+  const [round, setRound] = useGameState("MillionShow.MillionShow.round", 0);
+  const [questionIndex, setQuestionIndex] = useGameState("MillionShow.MillionShow.questionIndex", 0);
+  const [selected, setSelected] = useGameState<number | null>("MillionShow.MillionShow.selected", null);
+  const [removed, setRemoved] = useGameState<Set<number>>("MillionShow.MillionShow.removed", new Set());
+  const [skips, setSkips] = useGameState("MillionShow.MillionShow.skips", 1);
+  const [eliminations, setEliminations] = useGameState("MillionShow.MillionShow.eliminations", 1);
+  const [score, setScore] = useGameState("MillionShow.MillionShow.score", { right: 0, wrong: 0 });
+  const [done, setDone] = useGameState("MillionShow.MillionShow.done", false);
   const prizes = millionPrizes(count);
   const question = questions[questionIndex];
   const options = question && Array.isArray(question.options) ? question.options.map(String) : [];
@@ -52,7 +54,7 @@ export default function MillionShow({ onFinish }: { onFinish: (right: number, wr
   }
 
   useEffect(() => {
-    if (done) onFinish(score.right, score.wrong);
+    if (done) finishGame(score.right, score.wrong);
     // pagamento único ao abrir o resultado
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [done]);

@@ -1,3 +1,4 @@
+import { useGameState, useGameMemo, useGameFinish, GameScope } from "@/components/game/GameCheckpoint";
 import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -8,12 +9,13 @@ import { coinsFor, rounds } from "@/lib/miniGames";
 function Game({ names, perTeam, onFinish, onExit }: {
   names: string[]; perTeam: number; onFinish: (right: number, wrong: number) => void; onExit: () => void;
 }) {
-  const statements = useMemo(() => rounds(TRUE_FALSE_STATEMENTS, perTeam * names.length), [perTeam, names.length]);
-  const [turn, setTurn] = useState(0);
-  const [picked, setPicked] = useState<boolean | null>(null);
-  const [score, setScore] = useState({ right: 0, wrong: 0 });
-  const [teamScores, setTeamScores] = useState(() => names.map(() => 0));
-  const [done, setDone] = useState(false);
+  const finishGame = useGameFinish(onFinish);
+  const statements = useGameMemo("TrueFalseGame.Game.statements", () => rounds(TRUE_FALSE_STATEMENTS, perTeam * names.length), [perTeam, names.length]);
+  const [turn, setTurn] = useGameState("TrueFalseGame.Game.turn", 0);
+  const [picked, setPicked] = useGameState<boolean | null>("TrueFalseGame.Game.picked", null);
+  const [score, setScore] = useGameState("TrueFalseGame.Game.score", { right: 0, wrong: 0 });
+  const [teamScores, setTeamScores] = useGameState("TrueFalseGame.Game.teamScores", () => names.map(() => 0));
+  const [done, setDone] = useGameState("TrueFalseGame.Game.done", false);
   const team = turn % names.length;
   const current = statements[turn];
 
@@ -29,7 +31,7 @@ function Game({ names, perTeam, onFinish, onExit }: {
     else { setTurn((value) => value + 1); setPicked(null); }
   };
   useEffect(() => {
-    if (done) onFinish(score.right, score.wrong);
+    if (done) finishGame(score.right, score.wrong);
     // paga uma única vez, ao abrir o resultado
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [done]);
@@ -74,7 +76,7 @@ function Game({ names, perTeam, onFinish, onExit }: {
 }
 
 export default function TrueFalseGame({ onFinish }: { onFinish: (right: number, wrong: number) => void }) {
-  const [game, setGame] = useState<{ names: string[]; perTeam: number; id: number } | null>(null);
+  const [game, setGame] = useGameState<{ names: string[]; perTeam: number; id: number } | null>("TrueFalseGame.TrueFalseGame.game", null);
   if (!game) return <TeamGameSetup title="Verdadeiro ou Falso" emoji="⚖️" description="A turma decide em ritmo rápido. Cada resposta vem com explicação." onStart={(names, perTeam) => setGame({ names, perTeam, id: Date.now() })} />;
-  return <Game key={game.id} names={game.names} perTeam={game.perTeam} onFinish={onFinish} onExit={() => setGame(null)} />;
+  return <GameScope id={game.id}><Game key={game.id} names={game.names} perTeam={game.perTeam} onFinish={onFinish} onExit={() => setGame(null)} /></GameScope>;
 }

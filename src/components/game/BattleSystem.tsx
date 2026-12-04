@@ -1,3 +1,5 @@
+import GameCheckpoint from "@/components/game/GameCheckpoint";
+import { useGameState } from "@/components/game/GameCheckpoint";
 import React, { useState, useEffect } from 'react';
 import { supabase } from "@/integrations/supabase/client";
 import { ELEMENTS_DATA, PeriodicElement } from '@/data/elements';
@@ -9,17 +11,19 @@ import { toast } from "sonner";
 import { addCoins } from "@/lib/playerEconomy";
 import { battleCoins, explainBattle } from "@/lib/battleRules";
 
-export const BattleSystem = () => {
+export const BattleSystem = () => <GameCheckpoint gameKey="batalha"><BattleContent /></GameCheckpoint>;
+
+const BattleContent = () => {
   const [session, setSession] = useState<any>(null);
-  const [playerCard, setPlayerCard] = useState<PeriodicElement | null>(null);
-  const [cpuCard, setCpuCard] = useState<PeriodicElement | null>(null);
-  const [gameState, setGameState] = useState<'selecting' | 'waiting' | 'battle' | 'result' | 'gameOver'>('selecting');
-  const [winner, setWinner] = useState<'player' | 'cpu' | 'draw' | null>(null);
-  const [selectedAttr, setSelectedAttr] = useState<string | null>(null);
-  const [score, setScore] = useState({ player: 0, cpu: 0 });
-  const [round, setRound] = useState(1);
-  const [roomCode, setRoomCode] = useState("");
-  const [isMultiplayer, setIsMultiplayer] = useState(false);
+  const [playerCard, setPlayerCard] = useGameState<PeriodicElement | null>("BattleSystem.component.playerCard", null);
+  const [cpuCard, setCpuCard] = useGameState<PeriodicElement | null>("BattleSystem.component.cpuCard", null);
+  const [gameState, setGameState] = useGameState<'selecting' | 'waiting' | 'battle' | 'result' | 'gameOver'>("BattleSystem.component.gameState", 'selecting');
+  const [winner, setWinner] = useGameState<'player' | 'cpu' | 'draw' | null>("BattleSystem.component.winner", null);
+  const [selectedAttr, setSelectedAttr] = useGameState<string | null>("BattleSystem.component.selectedAttr", null);
+  const [score, setScore] = useGameState("BattleSystem.component.score", { player: 0, cpu: 0 });
+  const [round, setRound] = useGameState("BattleSystem.component.round", 1);
+  const [roomCode, setRoomCode] = useGameState("BattleSystem.component.roomCode", "");
+  const [isMultiplayer, setIsMultiplayer] = useGameState("BattleSystem.component.isMultiplayer", false);
 
   const allSymbols = Object.keys(ELEMENTS_DATA);
 

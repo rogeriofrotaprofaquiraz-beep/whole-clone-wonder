@@ -1,3 +1,4 @@
+import { useGameState } from "@/components/game/GameCheckpoint";
 import { useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { analyzeStructure, atomLabels, cycleBond, VALENCE, type Bond, type PlacedAtom } from "@/lib/miniGames";
@@ -23,10 +24,10 @@ type Props = { target: Record<string, number>; onDone: (ok: boolean, why?: strin
 
 /** Monta a fórmula estrutural: átomos + ligações simples/duplas/triplas com alerta de valência. */
 export default function MoleculeStructureBuilder({ target, onDone }: Props) {
-  const [atoms, setAtoms] = useState<PlacedAtom[]>([]);
-  const [bonds, setBonds] = useState<Bond[]>([]);
-  const [selected, setSelected] = useState<number | null>(null);
-  const nextId = useRef(1);
+  const [atoms, setAtoms] = useGameState<PlacedAtom[]>("MoleculeStructureBuilder.MoleculeStructureBuilder.atoms", []);
+  const [bonds, setBonds] = useGameState<Bond[]>("MoleculeStructureBuilder.MoleculeStructureBuilder.bonds", []);
+  const [selected, setSelected] = useGameState<number | null>("MoleculeStructureBuilder.MoleculeStructureBuilder.selected", null);
+  const nextId = useRef(Math.max(0, ...atoms.map((atom) => atom.id)) + 1);
   const svgRef = useRef<SVGSVGElement>(null);
   const drag = useRef<{ id: number; sx: number; sy: number; moved: boolean } | null>(null);
 

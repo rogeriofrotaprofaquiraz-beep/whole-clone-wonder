@@ -1,3 +1,5 @@
+import { useGameLoad, useGameFinish } from "@/components/game/GameCheckpoint";
+import { useGameState } from "@/components/game/GameCheckpoint";
 import { claimQuestions, gamePool, submitGameAnswer } from "@/lib/studentQuestions";
 import { loadLinkedTerms, loadLinkedQuestions } from "@/lib/linkedBank";
 import { QUESTION_COUNTS } from "@/lib/miniGames";
@@ -43,7 +45,7 @@ function Win({ text, onAgain }: { text: string; onAgain: () => void }) {
   );
 }
 function useTerms(area: AreaValue) {
-  const [terms, setTerms] = useState<{ term: string; clue: string }[] | null>(null);
+  const [terms, setTerms] = useGameState<{ term: string; clue: string }[] | null>("NovosJogos.useTerms.terms", null);
   useEffect(() => {
     supabase.from("chem_terms").select("term,clue").eq("area", area).limit(80).then(({ data }) => setTerms(data ?? []));
   }, [area]);
@@ -55,16 +57,16 @@ const CROSS_COINS = [4, 4, 4, 4, 4]; // Átomos por palavra conforme dificuldade
 type CTerm = { term: string; clue: string; difficulty: number; id?: string };
 export function PalavrasCruzadas({ area, topic }: { area: AreaValue; topic?: string }) {
   const meta = areaMeta(area);
-  const [terms, setTerms] = useState<CTerm[] | null>(null);
-  const [size, setSize] = useState(5);
-  useEffect(() => {
+  const [terms, setTerms] = useGameState<CTerm[] | null>("NovosJogos.PalavrasCruzadas.terms", null);
+  const [size, setSize] = useGameState("NovosJogos.PalavrasCruzadas.size", 5);
+  useGameLoad("crossword.terms", [area, topic], terms !== null, () => {
     setTerms(null);
     loadLinkedTerms(area, topic, "cruzada").then(setTerms);
-  }, [area, topic]);
-  const [layout, setLayout] = useState<CwLayout<CTerm>>({ rows: 0, cols: 0, words: [] });
-  const [letters, setLetters] = useState<Record<string, string>>({});
-  const [done, setDone] = useState<boolean[]>([]);
-  const [active, setActive] = useState(0);
+  });
+  const [layout, setLayout] = useGameState<CwLayout<CTerm>>("NovosJogos.PalavrasCruzadas.layout", { rows: 0, cols: 0, words: [] });
+  const [letters, setLetters] = useGameState<Record<string, string>>("NovosJogos.PalavrasCruzadas.letters", {});
+  const [done, setDone] = useGameState<boolean[]>("NovosJogos.PalavrasCruzadas.done", []);
+  const [active, setActive] = useGameState("NovosJogos.PalavrasCruzadas.active", 0);
   const reset = async () => {
     const latest = await loadLinkedTerms(area, topic, "cruzada");
     const pool = latest.filter((t) => cwClean(t.term).length >= 3 && cwClean(t.term).length <= 14);
@@ -74,7 +76,7 @@ export function PalavrasCruzadas({ area, topic }: { area: AreaValue; topic?: str
     if (l.words.some(w => !w.item.id || !allowed.has(w.item.id))) return;
     setLayout(l); setLetters({}); setDone(l.words.map(() => false)); setActive(0);
   };
-  useEffect(() => { if (terms) reset(); /* eslint-disable-next-line */ }, [terms, size]);
+  useGameLoad("crossword.layout", [area, topic, terms, size], layout.words.length > 0, () => { if (terms) void reset(); });
   const cellsOf = (i: number) => {
     const w = layout.words[i];
     return w.answer.split("").map((_, k) => `${w.row + (w.dir === "down" ? k : 0)},${w.col + (w.dir === "across" ? k : 0)}`);
@@ -196,11 +198,11 @@ export function PalavrasCruzadas({ area, topic }: { area: AreaValue; topic?: str
 type Q = { id: string; question: string; options: any; correct_index: number };
 export function TabuleiroQuimico({ area = "geral", topic }: { area?: AreaValue; topic?: string }) {
   const SIZE = 20;
-  const [qs, setQs] = useState<Q[]>([]);
-  const [pos, setPos] = useState(0);
-  const [q, setQ] = useState<Q | null>(null);
-  const [dice, setDice] = useState<number | null>(null);
-  const [turns, setTurns] = useState(0);
+  const [qs, setQs] = useGameState<Q[]>("NovosJogos.TabuleiroQuimico.qs", []);
+  const [pos, setPos] = useGameState("NovosJogos.TabuleiroQuimico.pos", 0);
+  const [q, setQ] = useGameState<Q | null>("NovosJogos.TabuleiroQuimico.q", null);
+  const [dice, setDice] = useGameState<number | null>("NovosJogos.TabuleiroQuimico.dice", null);
+  const [turns, setTurns] = useGameState("NovosJogos.TabuleiroQuimico.turns", 0);
   useEffect(() => {
     loadLinkedQuestions(area, topic, "tabuleiro").then((d) => setQs(d as Q[]));
   }, [area, topic]);
@@ -271,12 +273,12 @@ export function BatalhaNaval({ area = "geral", topic }: { area?: string; topic?:
     }
     return ships;
   };
-  const [ships, setShips] = useState(make);
-  const [shots, setShots] = useState<Map<number, boolean>>(new Map());
-  const [ask, setAsk] = useState<{ idx: number; q: string; opts: string[]; right: string } | null>(null);
-  const [bank, setBank] = useState<{ question: string; options: string[]; correct_index: number }[]>([]);
+  const [ships, setShips] = useGameState("NovosJogos.BatalhaNaval.ships", make);
+  const [shots, setShots] = useGameState<Map<number, boolean>>("NovosJogos.BatalhaNaval.shots", new Map());
+  const [ask, setAsk] = useGameState<{ idx: number; q: string; opts: string[]; right: string } | null>("NovosJogos.BatalhaNaval.ask", null);
+  const [bank, setBank] = useGameState<{ question: string; options: string[]; correct_index: number }[]>("NovosJogos.BatalhaNaval.bank", []);
   useEffect(() => { loadLinkedQuestions(area, topic, "batalha_naval").then((d) => setBank(d as never)); }, [area, topic]);
-  const [ammo, setAmmo] = useState(30);
+  const [ammo, setAmmo] = useGameState("NovosJogos.BatalhaNaval.ammo", 30);
   const reset = () => { setShips(make()); setShots(new Map()); setAsk(null); setAmmo(30); };
   const click = async (idx: number) => {
     if (ask || shots.has(idx) || ammo <= 0) return;
@@ -333,10 +335,10 @@ export function BatalhaNaval({ area = "geral", topic }: { area?: string; topic?:
 const STOP_CATS = ["Elemento químico", "Substância/composto", "Vidraria/equipamento", "Cientista", "Fenômeno/processo"];
 const LETTERS = "ABCDEFGHILMNOPRSTUVZ";
 export function StopQuimico() {
-  const [letter, setLetter] = useState("");
-  const [vals, setVals] = useState<string[]>(STOP_CATS.map(() => ""));
-  const [time, setTime] = useState(0);
-  const [result, setResult] = useState<boolean[] | null>(null);
+  const [letter, setLetter] = useGameState("NovosJogos.StopQuimico.letter", "");
+  const [vals, setVals] = useGameState<string[]>("NovosJogos.StopQuimico.vals", STOP_CATS.map(() => ""));
+  const [time, setTime] = useGameState("NovosJogos.StopQuimico.time", 0);
+  const [result, setResult] = useGameState<boolean[] | null>("NovosJogos.StopQuimico.result", null);
   const start = () => { setLetter(LETTERS[Math.floor(Math.random() * LETTERS.length)]); setVals(STOP_CATS.map(() => "")); setResult(null); setTime(60); };
   const stop = () => {
     const r = vals.map((v, i) => {
@@ -380,13 +382,14 @@ export function StopQuimico() {
 
 /* ---------------- Bingo Químico ---------------- */
 export function BingoQuimico() {
+  const [bingoPaid, setBingoPaid] = useGameState("bingo.over", false);
   const pool = ELEMENTS.slice(0, 36);
   const make = () => shuffle(pool).slice(0, 16);
-  const [card, setCard] = useState(make);
-  const [marked, setMarked] = useState<Set<string>>(new Set());
-  const [calls, setCalls] = useState<string[]>([]);
-  const [current, setCurrent] = useState<typeof pool[number] | null>(null);
-  const reset = () => { setCard(make()); setMarked(new Set()); setCalls([]); setCurrent(null); };
+  const [card, setCard] = useGameState("NovosJogos.BingoQuimico.card", make);
+  const [marked, setMarked] = useGameState<Set<string>>("NovosJogos.BingoQuimico.marked", new Set());
+  const [calls, setCalls] = useGameState<string[]>("NovosJogos.BingoQuimico.calls", []);
+  const [current, setCurrent] = useGameState<typeof pool[number] | null>("NovosJogos.BingoQuimico.current", null);
+  const reset = () => { setBingoPaid(false); setCard(make()); setMarked(new Set()); setCalls([]); setCurrent(null); };
   const call = () => {
     const left = pool.filter((e) => !calls.includes(e.symbol));
     if (!left.length) return;
@@ -403,7 +406,8 @@ export function BingoQuimico() {
     L.push([0, 5, 10, 15], [3, 6, 9, 12]); return L;
   }, []);
   const bingo = lines.some((l) => l.every((i) => marked.has(card[i].symbol)));
-  useEffect(() => { if (bingo) reward(8, "BINGO!"); }, [bingo]);
+  const finishBingo = useGameFinish(reward);
+  useEffect(() => { if (bingo) finishBingo(8, "BINGO!"); }, [bingo]);
   return (
     <div className="space-y-4">
       <Header title="Bingo Químico" sub={`${calls.length} chamados · marque o símbolo do elemento chamado`} onReset={reset} />
@@ -436,9 +440,9 @@ const MOLECULES: { name: string; formula: Record<string, number> }[] = [
 ];
 const PIECES = ["H", "C", "N", "O", "Na", "Cl", "S", "Ca"];
 export function TangramMolecular() {
-  const [order, setOrder] = useState(() => shuffle(MOLECULES));
-  const [i, setI] = useState(0);
-  const [built, setBuilt] = useState<Record<string, number>>({});
+  const [order, setOrder] = useGameState("NovosJogos.TangramMolecular.order", () => shuffle(MOLECULES));
+  const [i, setI] = useGameState("NovosJogos.TangramMolecular.i", 0);
+  const [built, setBuilt] = useGameState<Record<string, number>>("NovosJogos.TangramMolecular.built", {});
   const reset = () => { setOrder(shuffle(MOLECULES)); setI(0); setBuilt({}); };
   const m = order[i];
   const fmt = (f: Record<string, number>) => Object.entries(f).filter(([, n]) => n > 0).map(([s, n]) => `${s}${n > 1 ? n : ""}`).join("") || "—";

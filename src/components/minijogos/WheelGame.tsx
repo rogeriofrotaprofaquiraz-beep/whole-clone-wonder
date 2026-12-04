@@ -1,3 +1,4 @@
+import { useGameState, useGameFinish, GameScope } from "@/components/game/GameCheckpoint";
 import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -21,22 +22,23 @@ function Game({ phrases, names, onFinish, onExit }: {
   onFinish: (right: number, wrong: number) => void;
   onExit: () => void;
 }) {
-  const [round, setRound] = useState(0);
-  const [team, setTeam] = useState(0);
-  const [scores, setScores] = useState(() => names.map(() => 0));
-  const [guessed, setGuessed] = useState<Set<string>>(new Set());
-  const [wheel, setWheel] = useState<number | null>(null);
+  const finishGame = useGameFinish(onFinish);
+  const [round, setRound] = useGameState("WheelGame.Game.round", 0);
+  const [team, setTeam] = useGameState("WheelGame.Game.team", 0);
+  const [scores, setScores] = useGameState("WheelGame.Game.scores", () => names.map(() => 0));
+  const [guessed, setGuessed] = useGameState<Set<string>>("WheelGame.Game.guessed", new Set());
+  const [wheel, setWheel] = useGameState<number | null>("WheelGame.Game.wheel", null);
   const [spinning, setSpinning] = useState(false);
-  const [rotation, setRotation] = useState(0);
-  const [guess, setGuess] = useState("");
-  const [message, setMessage] = useState("Gire a roda e escolha uma consoante.");
-  const [roundResult, setRoundResult] = useState<boolean | null>(null);
-  const [score, setScore] = useState({ right: 0, wrong: 0 });
-  const [done, setDone] = useState(false);
+  const [rotation, setRotation] = useGameState("WheelGame.Game.rotation", 0);
+  const [guess, setGuess] = useGameState("WheelGame.Game.guess", "");
+  const [message, setMessage] = useGameState("WheelGame.Game.message", "Gire a roda e escolha uma consoante.");
+  const [roundResult, setRoundResult] = useGameState<boolean | null>("WheelGame.Game.roundResult", null);
+  const [score, setScore] = useGameState("WheelGame.Game.score", { right: 0, wrong: 0 });
+  const [done, setDone] = useGameState("WheelGame.Game.done", false);
   const current = phrases[round];
 
   useEffect(() => {
-    if (done) onFinish(score.right, score.wrong);
+    if (done) finishGame(score.right, score.wrong);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [done]);
 
@@ -151,13 +153,13 @@ function Game({ phrases, names, onFinish, onExit }: {
 }
 
 export default function WheelGame({ onFinish }: { onFinish: (right: number, wrong: number) => void }) {
-  const [text, setText] = useState(WHEEL_SAMPLE);
-  const [teams, setTeams] = useState(2);
-  const [names, setNames] = useState(RACE_TEAM_NAMES);
-  const [count, setCount] = useState(5);
-  const [game, setGame] = useState<{ phrases: WheelPhrase[]; id: number } | null>(null);
+  const [text, setText] = useGameState("WheelGame.WheelGame.text", WHEEL_SAMPLE);
+  const [teams, setTeams] = useGameState("WheelGame.WheelGame.teams", 2);
+  const [names, setNames] = useGameState("WheelGame.WheelGame.names", RACE_TEAM_NAMES);
+  const [count, setCount] = useGameState("WheelGame.WheelGame.count", 5);
+  const [game, setGame] = useGameState<{ phrases: WheelPhrase[]; id: number } | null>("WheelGame.WheelGame.game", null);
   const phrases = useMemo(() => parseWheelPhrases(text), [text]);
-  if (game) return <Game key={game.id} phrases={game.phrases} names={names.slice(0, teams)} onFinish={onFinish} onExit={() => setGame(null)} />;
+  if (game) return <GameScope id={game.id}><Game key={game.id} phrases={game.phrases} names={names.slice(0, teams)} onFinish={onFinish} onExit={() => setGame(null)} /></GameScope>;
   return (
     <Card className="space-y-4 p-6">
       <div className="text-center"><div className="text-5xl">🎡</div><h2 className="text-xl font-bold text-foreground">Roda a Roda Escolar</h2><p className="text-muted-foreground">Gire, escolha letras, compre vogais e descubra frases secretas. Você pode escrever suas próprias frases.</p></div>

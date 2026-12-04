@@ -1,3 +1,4 @@
+import { useGameState } from "@/components/game/GameCheckpoint";
 import { useEffect, useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -31,9 +32,9 @@ function Team({ color, name, setName, score, setScore }: { color: string; name: 
 }
 
 function Timer() {
-  const [total, setTotal] = useState(300);
-  const [left, setLeft] = useState(300);
-  const [running, setRunning] = useState(false);
+  const [total, setTotal] = useGameState("ClassroomTools.Timer.total", 300);
+  const [left, setLeft] = useGameState("ClassroomTools.Timer.left", 300);
+  const [running, setRunning] = useGameState("ClassroomTools.Timer.running", false);
   useEffect(() => {
     if (!running) return;
     if (left <= 0) { setRunning(false); beep(); return; }
@@ -58,7 +59,7 @@ function Timer() {
 
 const DICE = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
 function Dice() {
-  const [v, setV] = useState(1);
+  const [v, setV] = useGameState("ClassroomTools.Dice.v", 1);
   const [rolling, setRolling] = useState(false);
   const roll = () => {
     setRolling(true);
@@ -79,7 +80,7 @@ function Dice() {
 }
 
 function Coin() {
-  const [side, setSide] = useState<"Cara" | "Coroa" | null>(null);
+  const [side, setSide] = useGameState<"Cara" | "Coroa" | null>("ClassroomTools.Coin.side", null);
   const [spin, setSpin] = useState(false);
   const flip = () => {
     setSpin(true);
@@ -104,8 +105,8 @@ type Light = (typeof LIGHTS)[number]["key"];
 
 function NoiseLight() {
   const [level, setLevel] = useState(0);
-  const [limit, setLimit] = useState(50);
-  const [manual, setManual] = useState<Light | null>("ok");
+  const [limit, setLimit] = useGameState("ClassroomTools.NoiseLight.limit", 50);
+  const [manual, setManual] = useGameState<Light | null>("ClassroomTools.NoiseLight.manual", "ok");
   const [listening, setListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const stop = useRef<() => void>();
@@ -165,10 +166,10 @@ function NoiseLight() {
 }
 
 export default function ClassroomTools() {
-  const [a, setA] = useState(0);
-  const [b, setB] = useState(0);
-  const [nameA, setNameA] = useState("Equipe A");
-  const [nameB, setNameB] = useState("Equipe B");
+  const [a, setA] = useGameState("ClassroomTools.ClassroomTools.a", 0);
+  const [b, setB] = useGameState("ClassroomTools.ClassroomTools.b", 0);
+  const [nameA, setNameA] = useGameState("ClassroomTools.ClassroomTools.nameA", "Equipe A");
+  const [nameB, setNameB] = useGameState("ClassroomTools.ClassroomTools.nameB", "Equipe B");
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">Ferramentas para o professor conduzir qualquer jogo em sala: placar das equipes, cronômetro, dado, moeda e semáforo de barulho.</p>

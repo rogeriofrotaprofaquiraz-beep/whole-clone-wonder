@@ -1,3 +1,4 @@
+import { useGameState, useGameMemo } from "@/components/game/GameCheckpoint";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { KID_ATOMS, KID_PICTURES, initialLetter, memoryOk, type KidPicture } from "@/lib/classroomGames";
@@ -31,30 +32,36 @@ const BigChoice = ({ children, onClick, label }: { children: React.ReactNode; on
 
 // Memória visual: figura ↔ nome
 export function KidMemory({ pairs, onDone }: { pairs: KidPicture[]; onDone: Answer }) {
-  const cards = useMemo(() => shuffle(pairs.flatMap((p) => [{ id: `${p.word}-f`, key: p.word, face: p.emoji }, { id: `${p.word}-n`, key: p.word, face: p.word }])), [pairs]);
-  const [flipped, setFlipped] = useState<string[]>([]);
-  const [found, setFound] = useState<Set<string>>(new Set());
-  const [attempts, setAttempts] = useState(0);
+  const cards = useGameMemo("KidsKit.KidMemory.cards", () => shuffle(pairs.flatMap((p) => [{ id: `${p.word}-f`, key: p.word, face: p.emoji }, { id: `${p.word}-n`, key: p.word, face: p.word }])), [pairs]);
+  const [flipped, setFlipped] = useGameState<string[]>("KidsKit.KidMemory.flipped", []);
+  const [found, setFound] = useGameState<Set<string>>("KidsKit.KidMemory.found", new Set());
+  const [attempts, setAttempts] = useGameState("KidsKit.KidMemory.attempts", 0);
 
   const flip = (id: string) => {
     if (flipped.length === 2 || flipped.includes(id)) return;
-    const card = cards.find((c) => c.id === id)!;
-    if (found.has(card.key)) return;
+    const card = cards.find((c) => c.id === id);
+    if (!card || found.has(card.key)) return;
     const now = [...flipped, id];
     setFlipped(now);
     if (now.length < 2) return;
-    const [a, b] = now.map((x) => cards.find((c) => c.id === x)!);
     const tries = attempts + 1;
     setAttempts(tries);
-    setTimeout(() => {
+  };
+
+  useEffect(() => {
+    if (flipped.length !== 2) return;
+    const [a, b] = flipped.map((id) => cards.find((card) => card.id === id));
+    if (!a || !b) return;
+    const timer = setTimeout(() => {
       setFlipped([]);
       if (a.key !== b.key) return;
       speak(a.key);
       const done = new Set(found).add(a.key);
       setFound(done);
-      if (done.size === pairs.length) onDone(memoryOk(pairs.length, tries), `Você achou os ${pairs.length} pares em ${tries} tentativas.`);
+      if (done.size === pairs.length) onDone(memoryOk(pairs.length, attempts), `Você achou os ${pairs.length} pares em ${attempts} tentativas.`);
     }, 700);
-  };
+    return () => clearTimeout(timer);
+  }, [flipped]);
 
   return (
     <div className="space-y-2">
@@ -77,7 +84,7 @@ export function KidMemory({ pairs, onDone }: { pairs: KidPicture[]; onDone: Answ
 // Letra inicial
 export function KidInitial({ item, onDone }: { item: KidPicture; onDone: Answer }) {
   const right = initialLetter(item.word);
-  const options = useMemo(() => {
+  const options = useGameMemo("KidsKit.KidInitial.options", () => {
     const others = shuffle([...new Set(KID_PICTURES.map((p) => initialLetter(p.word)))].filter((l) => l !== right)).slice(0, 2);
     return shuffle([right, ...others]);
   }, [right]);
@@ -96,7 +103,7 @@ export function KidInitial({ item, onDone }: { item: KidPicture; onDone: Answer 
 export function KidCount({ molecule, symbol, onDone }: { molecule: { name: string; atoms: Record<string, number> }; symbol: string; onDone: Answer }) {
   const atom = KID_ATOMS[symbol];
   const total = molecule.atoms[symbol];
-  const balls = useMemo(() => shuffle(Object.entries(molecule.atoms).flatMap(([el, n]) => Array.from({ length: n }, () => el))), [molecule]);
+  const balls = useGameMemo("KidsKit.KidCount.balls", () => shuffle(Object.entries(molecule.atoms).flatMap(([el, n]) => Array.from({ length: n }, () => el))), [molecule]);
   const choices = [total, total + 1, total > 1 ? total - 1 : total + 2].sort((a, b) => a - b);
   const question = `Quantas bolinhas de ${atom.name} tem a molécula de ${molecule.name}?`;
   return (
@@ -118,7 +125,7 @@ export function KidCount({ molecule, symbol, onDone }: { molecule: { name: strin
 
 // Leitura com imagens e voz
 export function KidRead({ item, onDone }: { item: KidPicture; onDone: Answer }) {
-  const options = useMemo(() => shuffle([item, ...shuffle(KID_PICTURES.filter((p) => p.word !== item.word)).slice(0, 2)]), [item]);
+  const options = useGameMemo("KidsKit.KidRead.options", () => shuffle([item, ...shuffle(KID_PICTURES.filter((p) => p.word !== item.word)).slice(0, 2)]), [item]);
   return (
     <div className="space-y-3 text-center">
       <p className="text-5xl font-black tracking-widest text-foreground">{item.word.toUpperCase()}</p>

@@ -29,7 +29,8 @@ function mesh(geometry: THREE.BufferGeometry, color: THREE.Color) {
 function labelSprite(text: string) {
   const canvas = document.createElement("canvas");
   canvas.width = 512; canvas.height = 128;
-  const context = canvas.getContext("2d")!;
+  const context = canvas.getContext("2d");
+  if (!context) return new THREE.Sprite();
   context.fillStyle = tokenColor("--world-label-bg").getStyle();
   context.fillRect(8, 8, 496, 112);
   context.fillStyle = tokenColor("--world-label").getStyle();
@@ -81,18 +82,24 @@ function makeAvatar(avatar: AdventureAvatar, eraIndex: number) {
   return group;
 }
 
-export default function AdventureWorld({ era, eraIndex, avatar, direction, paused, onCollect }: {
+export default function AdventureWorld({ era, eraIndex, avatar, direction, paused, onCollect, collectedIds, position, onPosition }: {
   era: ChemistryEra;
   eraIndex: number;
   avatar: AdventureAvatar;
   direction: AdventureDirection;
   paused: boolean;
   onCollect: (resource: EraResource) => void;
+  collectedIds: Set<string>;
+  position: AdventureDirection;
+  onPosition: (position: AdventureDirection) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const directionRef = useRef(direction);
   const pausedRef = useRef(paused);
   const collectRef = useRef(onCollect);
+  const savedRef = useRef({ collectedIds, position, eraId: era.id });
+  const positionRef = useRef(onPosition);
+  savedRef.current = { collectedIds, position, eraId: era.id }; positionRef.current = onPosition;
   directionRef.current = direction; pausedRef.current = paused; collectRef.current = onCollect;
 
   useEffect(() => {
@@ -133,15 +140,16 @@ export default function AdventureWorld({ era, eraIndex, avatar, direction, pause
       }
     }
 
-    const collected = new Set<string>();
+    const collected = new Set(savedRef.current.collectedIds);
     const resources = era.resources.map((item, index) => {
       const object = resourceMesh(item);
       object.position.set([-6, 6, 0][index], 0, [-4, -5, 7][index]);
       object.userData.resource = item;
-      scene.add(object);
+      if (!collected.has(item.id)) scene.add(object);
       return object;
     });
     const player = makeAvatar(avatar, eraIndex); scene.add(player);
+    player.position.set(savedRef.current.position.x, 0, savedRef.current.position.z);
     const keys = new Set<string>();
     const down = (event: KeyboardEvent) => { if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(event.key)) event.preventDefault(); keys.add(event.key.toLowerCase()); };
     const up = (event: KeyboardEvent) => keys.delete(event.key.toLowerCase());
@@ -153,6 +161,7 @@ export default function AdventureWorld({ era, eraIndex, avatar, direction, pause
     const observer = new ResizeObserver(resize); observer.observe(container); resize();
     const clock = new THREE.Clock();
     let frame = 0;
+    let lastPositionSave = 0;
     const animate = () => {
       frame = requestAnimationFrame(animate);
       const delta = Math.min(clock.getDelta(), 0.05);
@@ -166,6 +175,10 @@ export default function AdventureWorld({ era, eraIndex, avatar, direction, pause
           player.position.x = THREE.MathUtils.clamp(player.position.x + x * delta * 5, -25, 25);
           player.position.z = THREE.MathUtils.clamp(player.position.z + z * delta * 5, -25, 25);
           player.rotation.y = Math.atan2(x, z);
+          if (elapsed - lastPositionSave >= 0.5) {
+            positionRef.current({ x: player.position.x, z: player.position.z });
+            lastPositionSave = elapsed;
+          }
           const limbs = player.userData.limbs as THREE.Mesh[];
           limbs.forEach((limb, index) => { limb.rotation.x = Math.sin(elapsed * 10 + index * Math.PI) * 0.55; });
         }
@@ -184,6 +197,7 @@ export default function AdventureWorld({ era, eraIndex, avatar, direction, pause
     };
     animate();
     return () => {
+      if (savedRef.current.eraId === era.id) positionRef.current({ x: player.position.x, z: player.position.z });
       cancelAnimationFrame(frame); observer.disconnect();
       window.removeEventListener("keydown", down); window.removeEventListener("keyup", up);
       scene.traverse((object) => {

@@ -1,3 +1,4 @@
+import { useGameState } from "@/components/game/GameCheckpoint";
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -12,8 +13,8 @@ export default function TeamGameSetup({ title, emoji, description, teamOptions =
   teamOptions?: number[];
   onStart: (names: string[], perTeam: number) => void;
 }) {
-  const [teams, setTeams] = useState(teamOptions[0]);
-  const [names, setNames] = useState(RACE_TEAM_NAMES);
+  const [teams, setTeams] = useGameState("TeamGameSetup.TeamGameSetup.teams", teamOptions[0]);
+  const [names, setNames] = useGameState("TeamGameSetup.TeamGameSetup.names", RACE_TEAM_NAMES);
   return (
     <Card className="space-y-4 p-6 text-center">
       <h2 className="text-xl font-bold text-foreground">{emoji} {title}</h2>

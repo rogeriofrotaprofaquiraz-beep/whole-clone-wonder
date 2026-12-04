@@ -1085,6 +1085,28 @@ export type Database = {
         }
         Relationships: []
       }
+      game_checkpoints: {
+        Row: {
+          game_key: string
+          state: NonNullable<Json>
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          game_key: string
+          state?: NonNullable<Json>
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          game_key?: string
+          state?: NonNullable<Json>
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       game_question_log: {
         Row: {
           answer: string | null

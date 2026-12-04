@@ -1,3 +1,5 @@
+import { useGameLoad } from "@/components/game/GameCheckpoint";
+import { useGameState } from "@/components/game/GameCheckpoint";
 import { loadAnsweredQuestions, unansweredFirst, logGameQuestion } from "@/components/game/QuestionLog";
 import { gameOrFilter } from "@/lib/linkedBank";
 import { useEffect, useState } from "react";
@@ -24,23 +26,23 @@ function summaryOf(content: string | null) {
 
 /** Resumo do assunto → perguntas do mais fácil ao mais difícil, valendo Átomos. */
 export function CursoQuiz({ topic, content, level, filters }: { topic: string; content?: string | null; level?: string; filters?: StudyFilters }) {
-  const [qs, setQs] = useState<Q[]>([]);
-  const [i, setI] = useState(0);
-  const [pick, setPick] = useState<number | null>(null);
-  const [score, setScore] = useState(0);
-  const [earned, setEarned] = useState(0);
+  const [qs, setQs] = useGameState<Q[]>("CursoQuiz.CursoQuiz.qs", []);
+  const [i, setI] = useGameState("CursoQuiz.CursoQuiz.i", 0);
+  const [pick, setPick] = useGameState<number | null>("CursoQuiz.CursoQuiz.pick", null);
+  const [score, setScore] = useGameState("CursoQuiz.CursoQuiz.score", 0);
+  const [earned, setEarned] = useGameState("CursoQuiz.CursoQuiz.earned", 0);
   const [loading, setLoading] = useState(true);
-  const [started, setStarted] = useState(false);
-  const [slideSeen, setSlideSeen] = useState<string | null>(null);
-  const [round, setRound] = useState(0);
+  const [started, setStarted] = useGameState("CursoQuiz.CursoQuiz.started", false);
+  const [slideSeen, setSlideSeen] = useGameState<string | null>("CursoQuiz.CursoQuiz.slideSeen", null);
+  const [round, setRound] = useGameState("CursoQuiz.CursoQuiz.round", 0);
 
-  useEffect(() => {
+  useGameLoad("course.questions", [topic, level, round, filters], qs.length > 0, () => {
     setLoading(true); setI(0); setPick(null); setScore(0); setEarned(0); setStarted(false);
     selectGameQuestions({ ...filters, topic, level: filters?.level ?? level, game: "Quiz do curso", count: 10 }).then(data => {
       const list = (data as Q[]).sort((a, b) => a.difficulty - b.difficulty);
       setQs(list); setLoading(false);
     }).catch(() => { setQs([]); setLoading(false); });
-  }, [topic, level, round, filters]);
+  }, () => setLoading(false));
 
   const answer = async (k: number) => {
     if (pick !== null) return;

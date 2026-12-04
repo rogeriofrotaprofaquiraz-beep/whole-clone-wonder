@@ -1,3 +1,4 @@
+import { useGameState, useGameMemo, useGameFinish, GameScope } from "@/components/game/GameCheckpoint";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -9,9 +10,9 @@ import { playGameTone } from "@/lib/gameSound";
 type Result = { ok: boolean; reason: string };
 
 function Setup({ onStart }: { onStart: (words: SecretWord[], count: number, seconds: number) => void }) {
-  const [text, setText] = useState(SECRET_WORD_SAMPLE);
-  const [seconds, setSeconds] = useState(60);
-  const words = useMemo(() => parseSecretWords(text), [text]);
+  const [text, setText] = useGameState("SecretWord.Setup.text", SECRET_WORD_SAMPLE);
+  const [seconds, setSeconds] = useGameState("SecretWord.Setup.seconds", 60);
+  const words = useGameMemo("SecretWord.Setup.words", () => parseSecretWords(text), [text]);
   return (
     <Card className="space-y-4 p-5">
       <div>
@@ -41,14 +42,15 @@ function Game({ source, count, seconds, onFinish, onExit }: {
   source: SecretWord[]; count: number; seconds: number;
   onFinish: (right: number, wrong: number) => void; onExit: () => void;
 }) {
-  const words = useMemo(() => rounds(source, count), [source, count]);
-  const [index, setIndex] = useState(0);
-  const [left, setLeft] = useState(seconds);
-  const [result, setResult] = useState<Result | null>(null);
-  const [score, setScore] = useState({ right: 0, wrong: 0 });
-  const [done, setDone] = useState(false);
-  const [sound, setSound] = useState(true);
-  const resultRef = useRef<Result | null>(null);
+  const finishGame = useGameFinish(onFinish);
+  const words = useGameMemo("SecretWord.Game.words", () => rounds(source, count), [source, count]);
+  const [index, setIndex] = useGameState("SecretWord.Game.index", 0);
+  const [left, setLeft] = useGameState("SecretWord.Game.left", seconds);
+  const [result, setResult] = useGameState<Result | null>("SecretWord.Game.result", null);
+  const [score, setScore] = useGameState("SecretWord.Game.score", { right: 0, wrong: 0 });
+  const [done, setDone] = useGameState("SecretWord.Game.done", false);
+  const [sound, setSound] = useGameState("SecretWord.Game.sound", true);
+  const resultRef = useRef<Result | null>(result);
   const word = words[index];
 
   const settle = (ok: boolean, reason: string) => {
@@ -68,7 +70,7 @@ function Game({ source, count, seconds, onFinish, onExit }: {
   });
 
   useEffect(() => {
-    if (done) onFinish(score.right, score.wrong);
+    if (done) finishGame(score.right, score.wrong);
     // a recompensa é enviada uma única vez, ao abrir o resultado
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [done]);
@@ -126,7 +128,7 @@ function Game({ source, count, seconds, onFinish, onExit }: {
 }
 
 export default function SecretWordGame({ onFinish }: { onFinish: (right: number, wrong: number) => void }) {
-  const [game, setGame] = useState<{ words: SecretWord[]; count: number; seconds: number; id: number } | null>(null);
+  const [game, setGame] = useGameState<{ words: SecretWord[]; count: number; seconds: number; id: number } | null>("SecretWord.SecretWordGame.game", null);
   if (!game) return <Setup onStart={(words, count, seconds) => setGame({ words, count, seconds, id: Date.now() })} />;
-  return <Game key={game.id} source={game.words} count={game.count} seconds={game.seconds} onFinish={onFinish} onExit={() => setGame(null)} />;
+  return <GameScope id={game.id}><Game key={game.id} source={game.words} count={game.count} seconds={game.seconds} onFinish={onFinish} onExit={() => setGame(null)} /></GameScope>;
 }

@@ -1,3 +1,4 @@
+import { useGameState, useGameMemo } from "@/components/game/GameCheckpoint";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,9 +14,9 @@ type Answer = (ok: boolean, why?: string) => void;
 
 // ───────── Stop · Adedonha ─────────
 export function StopRound({ letter, onDone }: { letter: string; onDone: Answer }) {
-  const [left, setLeft] = useState(STOP_SECONDS);
-  const [values, setValues] = useState<Record<string, string>>({});
-  const [result, setResult] = useState<string[] | null>(null);
+  const [left, setLeft] = useGameState("ClassGames.StopRound.left", STOP_SECONDS);
+  const [values, setValues] = useGameState<Record<string, string>>("ClassGames.StopRound.values", {});
+  const [result, setResult] = useGameState<string[] | null>("ClassGames.StopRound.result", null);
   const valuesRef = useRef(values);
   valuesRef.current = values;
 
@@ -66,8 +67,8 @@ const BALLOON_COLORS = ["#3b82f6", "#f97316", "#22c55e", "#ef4444", "#a855f7", "
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
 export function BalloonHangman({ item, onDone }: { item: HangWord; onDone: Answer }) {
-  const [guessed, setGuessed] = useState<Set<string>>(new Set());
-  const [over, setOver] = useState(false);
+  const [guessed, setGuessed] = useGameState<Set<string>>("ClassGames.BalloonHangman.guessed", new Set());
+  const [over, setOver] = useGameState("ClassGames.BalloonHangman.over", false);
   const wrong = hangWrong(item.word, guessed);
 
   const guess = (l: string) => {
@@ -115,10 +116,10 @@ export function BalloonHangman({ item, onDone }: { item: HangWord; onDone: Answe
 
 // ───────── Quem Sou Eu? ─────────
 export function WhoAmI({ item, onDone }: { item: WhoItem; onDone: Answer }) {
-  const [shown, setShown] = useState(1);
-  const [guess, setGuess] = useState("");
-  const [miss, setMiss] = useState<string | null>(null);
-  const [over, setOver] = useState(false);
+  const [shown, setShown] = useGameState("ClassGames.WhoAmI.shown", 1);
+  const [guess, setGuess] = useGameState("ClassGames.WhoAmI.guess", "");
+  const [miss, setMiss] = useGameState<string | null>("ClassGames.WhoAmI.miss", null);
+  const [over, setOver] = useGameState("ClassGames.WhoAmI.over", false);
 
   const lose = () => { setOver(true); onDone(false, `Eu sou ${item.answer}.`); };
   const submit = () => {
@@ -159,13 +160,13 @@ export function WhoAmI({ item, onDone }: { item: WhoItem; onDone: Answer }) {
 
 // ───────── Linha do Tempo ─────────
 export function TimelineOrder({ title, events, onDone }: { title: string; events: TimelineEvent[]; onDone: Answer }) {
-  const start = useMemo(() => {
+  const start = useGameMemo("ClassGames.TimelineOrder.start", () => {
     let s = shuffle(events);
     for (let k = 0; k < 5 && timelineCorrect(events, s); k++) s = shuffle(events);
     return s;
   }, [events]);
-  const [order, setOrder] = useState(start);
-  const [checked, setChecked] = useState(false);
+  const [order, setOrder] = useGameState("ClassGames.TimelineOrder.order", start);
+  const [checked, setChecked] = useGameState("ClassGames.TimelineOrder.checked", false);
   const move = (i: number, d: -1 | 1) => {
     const j = i + d;
     if (j < 0 || j >= order.length) return;
