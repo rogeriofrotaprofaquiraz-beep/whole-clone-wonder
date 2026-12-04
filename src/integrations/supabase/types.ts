@@ -2635,6 +2635,7 @@ export type Database = {
       }
       course_plain_title: { Args: { _t: string }; Returns: string }
       current_credit_bonus: { Args: { _user_id: string }; Returns: number }
+      detective_case_visible: { Args: { _author: string }; Returns: boolean }
       discipline_name_key: { Args: { _t: string }; Returns: string }
       ensure_current_user_access: {
         Args: Record<PropertyKey, never>
@@ -2802,11 +2803,19 @@ export type Database = {
           school_id: string
         }[]
       }
+      registration_schools: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          name: string
+        }[]
+      }
       reserve_team_question: {
         Args: { _question: string; _team: string }
         Returns: boolean
       }
       school_class_visible: { Args: { _class: string }; Returns: boolean }
+      school_visible: { Args: { _school: string }; Returns: boolean }
       set_course_question_disciplines: {
         Args: { _course: string; _disciplines: string[] }
         Returns: undefined

@@ -28,7 +28,7 @@ export function RegistrationGate({ children }: { children: ReactNode }) {
     if (!uid || prof?.registration_completed !== false) return;
     setOptionsLoading(true);
     Promise.all([
-      supabase.from("schools").select("id, name").order("name"),
+      supabase.rpc("registration_schools"),
       supabase.rpc("registration_classes"),
     ]).then(([s, c]) => {
       setSchools(s.data ?? []); setClasses(c.data ?? []);

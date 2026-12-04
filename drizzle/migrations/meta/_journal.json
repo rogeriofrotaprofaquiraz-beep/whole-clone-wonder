@@ -274,6 +274,13 @@
       "when": 1796410545226,
       "tag": "0038_individual_game_checkpoints",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796412832073,
+      "tag": "0039_scope_school_and_detective_reads",
+      "breakpoints": true
     }
   ]
 }
