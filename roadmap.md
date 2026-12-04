@@ -140,3 +140,7 @@
 - [x] Aventura: bancada para juntar os recursos coletados e pergunta sobre o que a combinação produz.
 - [x] Recursos coletáveis com modelos 3D detalhados, iguais no mundo e na bancada; mundo com sombras suaves, reflexos e texturas mais nítidas.
 - [x] Aplicar a mesma regra das alternativas nos importadores CSV/JSON, no editor de questões e nos geradores com IA (perguntas, aulas e olimpíadas).
+
+# Roadmap (prompt-103)
+- [x] Criar e ativar a habilidade deploy-prep com o conteúdo solicitado.
+- [x] Acrescentar a regra de limpeza a src/styles.css e carregar a folha de estilos na aplicação.
