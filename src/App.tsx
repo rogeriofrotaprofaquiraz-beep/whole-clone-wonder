@@ -33,6 +33,8 @@ import Pais from "./pages/Pais.tsx";
 import ControleAcesso from "./pages/ControleAcesso.tsx";
 import { FeatureGuard } from "./components/FeatureGuard";
 import { RegistrationGate } from "./components/RegistrationGate";
+import Multiplayer from "./pages/Multiplayer";
+import TeamRaceBar from "./components/game/TeamRaceBar";
 
 
 
@@ -47,6 +49,7 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <RegistrationGate>
+        <TeamRaceBar />
         <Routes>
           <Route path="/" element={<Index />} />
           <Route path="/aula" element={<FeatureGuard feature="pagina_aula"><Aula /></FeatureGuard>} />
@@ -59,6 +62,7 @@ const App = () => (
           <Route path="/escola" element={<Escola />} />
           <Route path="/laboratorio" element={<GameCheckpoint gameKey="laboratorio"><Laboratorio /></GameCheckpoint>} />
           <Route path="/minijogos" element={<Minijogos />} />
+          <Route path="/multiplayer" element={<Multiplayer />} />
           <Route path="/sala-virtual" element={<SalaVirtual />} />
           <Route path="/sala-equipes" element={<SalaEquipes />} />
           <Route path="/ranking" element={<FeatureGuard feature="pagina_ranking"><RankingPage /></FeatureGuard>} />

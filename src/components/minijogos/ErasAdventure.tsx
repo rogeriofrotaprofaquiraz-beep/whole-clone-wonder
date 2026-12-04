@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { QUESTION_COUNTS, coinsFor } from "@/lib/miniGames";
+import { QUESTION_COUNTS } from "@/lib/miniGames";
 import { CHEMISTRY_ERAS, combinationQuestion, eraProduct, eraReady, type EraResource } from "@/lib/chemistryEras";
 import { resourceThumbnails } from "@/game/render/adventureModels";
 import { loadAvatar } from "@/lib/playerEconomy";
@@ -15,11 +15,26 @@ import { ELEMENT_EXPLANATIONS, discoveryTimeline, resourceClues } from "@/lib/ad
 import { Textarea } from "@/components/ui/textarea";
 import PeriodicDiscoveries from "./PeriodicDiscoveries";
 import { INITIAL_SURVIVAL, addBranches, applySurvivalAction, formatFuel, isNight, type SurvivalAction } from "@/game/sim/adventureSurvival";
+import { historicalOutfit, equippedId } from "@/lib/adventureOutfits";
+import AdventureWardrobe from "./AdventureWardrobe";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 const ZERO: AdventureDirection = { x: 0, z: 0 };
 
 export default function ErasAdventure({ onFinish }: { onFinish: (right: number, wrong: number) => void }) {
-  const finishGame = useGameFinish(onFinish);
+  const finishGame = useGameFinish(() => onFinish(0, 0));
+  const [runId, setRunId] = useGameState<string | null>("adventure.runId", null);
+  const [earned, setEarned] = useGameState("adventure.earned", 0);
+  const [admin, setAdmin] = useState(false);
+  const [wallet, setWallet] = useState(0);
+  const [unlocked, setUnlocked] = useState<string[]>([]);
+  const [equipped, setEquipped] = useState<Record<string, unknown>>({});
+  const [wardrobeOpen, setWardrobeOpen] = useState(false);
+  const [resetTarget, setResetTarget] = useState<string | null>(null);
+  const [resetSequence, setResetSequence] = useState(0);
+  const [rewardMessage, setRewardMessage] = useState<string | null>(null);
+  const answerBusy = useRef(false);
   const [count, setCount] = useGameState("ErasAdventure.ErasAdventure.count", 5);
   const [combined, setCombined] = useGameState<string[]>("ErasAdventure.ErasAdventure.combined", []);
   const [thumbs, setThumbs] = useState<Record<string, string>>({});
@@ -44,19 +59,28 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
   const product = eraProduct(era);
   const joinedAll = era.resources.every((item) => combined.includes(item.id));
 
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      const uid = data.session?.user.id;
-      if (uid) loadAvatar(uid).then((saved) => { if (saved) setAvatar(saved); }).catch(() => {});
-    });
-  }, []);
+  async function refreshCharacter() {
+    const { data } = await supabase.auth.getSession();
+    const uid = data.session?.user.id;
+    if (!uid) return;
+    const [saved, balance, role] = await Promise.all([loadAvatar(uid), supabase.from("player_wallet").select("coins").eq("user_id", uid).maybeSingle(), supabase.rpc("has_role", { _user_id: uid, _role: "admin" })]);
+    setAdmin(!!role.data); setWallet(balance.data?.coins ?? 0);
+    if (saved) {
+      const eq = saved.equipped ?? {};
+      setEquipped(eq); setUnlocked(saved.unlocked ?? []);
+      const outfit = equippedId(eq.outfit) ?? saved.outfit;
+      const accessory = equippedId(eq.accessory);
+      setAvatar({ ...saved, outfit, accessories: [...(saved.accessories ?? []), ...(accessory ? [accessory] : [])] });
+    }
+  }
+  useEffect(() => { void refreshCharacter().catch(() => {}); }, []);
   useEffect(() => {
     if (!started) return;
     const frame = requestAnimationFrame(() => setThumbs(resourceThumbnails(era.resources)));
     return () => cancelAnimationFrame(frame);
   }, [started, era]);
   useEffect(() => {
-    if (done) finishGame(score.right, score.wrong);
+    if (done) finishGame();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [done]);
   useEffect(() => {
@@ -67,9 +91,15 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
     return () => cancelAnimationFrame(frame);
   }, [discoveryOpen, eraIndex]);
 
-  function start() {
+  async function start() {
     setLoading(true);
-    setEraIndex(0); setCollected(new Set()); setCombined([]); setScore({ right: 0, wrong: 0 });
+    const { data: session } = await supabase.auth.getSession();
+    if (session.session) {
+      const { data, error } = await supabase.rpc("start_adventure_run");
+      if (error) { setLoading(false); toast.error(error.message); return; }
+      setRunId(data);
+    }
+    setEraIndex(0); setCollected(new Set()); setCombined([]); setScore({ right: 0, wrong: 0 }); setEarned(0); setRewardMessage(null);
     setPosition(ZERO); setDiscovered([]); setShowClues(false); setSurvival(INITIAL_SURVIVAL);
     setDone(false); setDiscoveryOpen(false); setSelected(null); setStarted(true); setLoading(false);
   }
@@ -106,12 +136,39 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
     setSurvival((current) => applySurvivalAction(current, action));
     toast.success(action === "feed-fire" ? "🔥 Galho adicionado: mais 1 minuto de fogueira." : "🔦 Tocha acesa por 1 minuto.");
   }
-  function answer(index: number) {
-    if (selected !== null) return;
+  async function answer(index: number) {
+    if (selected !== null || answerBusy.current) return;
+    answerBusy.current = true;
+    let currentRun = runId;
+    if (!currentRun) {
+      const { data: session } = await supabase.auth.getSession();
+      if (session.session) {
+        const { data, error } = await supabase.rpc("start_adventure_run");
+        if (error) { answerBusy.current = false; toast.error(error.message); return; }
+        currentRun = data; setRunId(data);
+      }
+    }
+    if (currentRun) {
+      const { data, error } = await supabase.rpc("answer_adventure_era", { _run: currentRun, _era: eraIndex, _answer: index });
+      if (error) { answerBusy.current = false; toast.error(error.message); return; }
+      const result = data as { credited: number; coins: number };
+      setWallet(result.coins);
+      setEarned(value => value + result.credited);
+      setRewardMessage(result.credited === 0 ? "Esta era já foi premiada nesta jornada." : `+${result.credited}⚛ na carteira`);
+    }
     setSelected(index);
     const ok = index === question.answer;
     setScore((current) => ({ right: current.right + (ok ? 1 : 0), wrong: current.wrong + (ok ? 0 : 1) }));
+    answerBusy.current = false;
   }
+  function resetEra(target: number) {
+    if (!admin) return;
+    setEraIndex(target); setCount(v => Math.max(v, target + 1)); setCollected(new Set()); setCombined([]);
+    setDiscoveryOpen(false); setSelected(null); setDone(false); setStarted(true); setDirection(ZERO); setPosition(ZERO);
+    setRewardMessage(null); setResetSequence(v => v + 1); setResetTarget(null);
+  }
+  const wardrobe = <Dialog open={wardrobeOpen} onOpenChange={setWardrobeOpen}><DialogContent><DialogHeader><DialogTitle>Roupas e acessórios</DialogTitle></DialogHeader><AdventureWardrobe admin={admin} coins={wallet} unlocked={unlocked} equipped={equipped} onChange={refreshCharacter}/></DialogContent></Dialog>;
+  const adminControls = admin && <section className="flex flex-wrap gap-2 items-center border-y border-border py-3" aria-label="Controle do administrador"><Button variant="outline" onClick={() => setResetTarget(String(eraIndex))}>Reiniciar fase atual</Button><Select onValueChange={setResetTarget}><SelectTrigger className="w-60" aria-label="Reiniciar em outra era"><SelectValue placeholder="Reiniciar em outra era"/></SelectTrigger><SelectContent>{CHEMISTRY_ERAS.map((e,i) => <SelectItem key={e.id} value={String(i)}>{i+1}. {e.name}</SelectItem>)}</SelectContent></Select><Dialog open={resetTarget !== null} onOpenChange={open => { if (!open) setResetTarget(null); }}><DialogContent><DialogHeader><DialogTitle>Reiniciar {CHEMISTRY_ERAS[Number(resetTarget)]?.name}?</DialogTitle></DialogHeader><p>Os recursos desta fase serão limpos. As roupas, os Átomos e as descobertas serão mantidos.</p><Button onClick={() => resetEra(Number(resetTarget))}>Confirmar reinício</Button></DialogContent></Dialog></section>;
   function advance() {
     if (eraIndex + 1 >= count) { setDone(true); return; }
     setEraIndex((value) => value + 1); setCollected(new Set()); setCombined([]);
@@ -138,9 +195,11 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
       <div className="text-6xl">🏆</div>
       <h2 className="text-2xl font-black text-foreground">Jornada concluída!</h2>
       <p className="text-foreground">Você realizou {count} descobertas e chegou a <b>{era.name}</b>.</p>
-      <p className="text-foreground">✅ {score.right} acertos · ❌ {score.wrong} erros · +{coinsFor(score.right, score.wrong)}⚛</p>
+      <p className="text-foreground">✅ {score.right} acertos · ❌ {score.wrong} erros · {earned}⚛ recebidos</p>
       <DiscoveryJournal ids={discovered} />
       <Button onClick={() => setStarted(false)}>Nova jornada</Button>
+      {adminControls}
+      <Button variant="outline" onClick={() => setWardrobeOpen(true)}>Personalizar personagem</Button>{wardrobe}
     </Card>
   );
 
@@ -154,6 +213,8 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
         <div className="text-right"><p className="text-sm font-bold text-primary">{era.element.symbol} · {era.element.name}</p><p className="text-xs text-muted-foreground">{era.element.when}</p></div>
       </Card>
       <PeriodicDiscoveries discoveredIds={discovered} />
+      <div className="flex flex-wrap justify-between gap-2 items-center"><span className="text-sm text-muted-foreground">{historicalOutfit(eraIndex).label}</span><Button variant="outline" onClick={() => setWardrobeOpen(true)}>Personalizar personagem · {admin ? "∞" : wallet}⚛</Button></div>
+      {wardrobe}{adminControls}
       <Card className="space-y-3 p-3">
         <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-5">
           <div className="rounded-md bg-muted p-2"><b>{isNight(survival.worldTime) ? "🌙 Noite" : "🌞 Dia"}</b><p className="text-xs text-muted-foreground">O ciclo muda durante a exploração</p></div>
@@ -165,7 +226,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
         {survival.fireDiscovered && <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={survival.wood < 1 || survival.fireFuel >= 360} onClick={() => survivalAction("feed-fire")}>Adicionar galho à fogueira</Button><Button size="sm" variant="secondary" disabled={survival.wood < 1 || survival.torchLit} onClick={() => survivalAction("light-torch")}>{survival.torchLit ? "Tocha acesa" : "Acender tocha (1 galho)"}</Button></div>}
         {eraIndex === 0 && !survival.fireDiscovered && <p className="text-sm text-muted-foreground">Colete galhos, sílex e capim. Ao reunir tudo, seu personagem monta e acende a fogueira.</p>}
       </Card>
-      <AdventureWorld era={era} eraIndex={eraIndex} avatar={avatar} direction={direction} paused={discoveryOpen} onCollect={collect} collectedIds={collected} position={position} onPosition={setPosition} survival={survival} onSurvival={setSurvival} />
+      <AdventureWorld key={`${eraIndex}:${resetSequence}`} era={era} eraIndex={eraIndex} avatar={avatar} direction={direction} paused={discoveryOpen} onCollect={collect} collectedIds={collected} position={position} onPosition={setPosition} survival={survival} onSurvival={setSurvival} />
       <div className="grid gap-4 md:grid-cols-[1fr_auto]">
         <Card className="p-4">
           <h3 className="font-bold text-foreground">Recursos para: {era.discovery}</h3>
@@ -215,6 +276,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
           </>}
           {selected !== null && <div className="space-y-3" role="status">
             <p className={selected === question.answer ? "font-bold text-primary" : "font-bold text-destructive"}>{selected === question.answer ? "✅ Acertou! +4⚛" : `❌ Errou. Resposta: ${question.options[question.answer]}. +1⚛`}</p>
+            {rewardMessage && <p className="text-sm text-muted-foreground">{rewardMessage}</p>}
             <div><h3 className="text-lg font-black text-foreground">💡 Uma nova descoberta: {era.discovery}</h3><p className="text-sm text-muted-foreground">{question.why}</p></div>
             <section className="border-l-4 border-primary pl-4"><h4 className="font-bold text-primary">{era.element.symbol} · {era.element.name}</h4><p className="mt-1 text-sm text-foreground">{ELEMENT_EXPLANATIONS[era.element.symbol]}</p><p className="mt-2 text-xs text-muted-foreground">{era.element.when}</p></section>
             <Button onClick={advance}>{eraIndex + 1 >= count ? "Concluir jornada" : `Viajar para ${CHEMISTRY_ERAS[eraIndex + 1].name} →`}</Button>

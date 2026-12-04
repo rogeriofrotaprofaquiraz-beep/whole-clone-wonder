@@ -441,6 +441,7 @@ export default function Escola() {
                             </div>
                             {canTeach && <Button size="sm" variant="ghost" onClick={() => deleteTeam(t.id)}><Trash2 className="w-3 h-3 text-rose-400"/></Button>}
                           </div>
+                          {canTeach && <Button asChild size="sm" variant="outline" className="mb-2"><Link to={`/multiplayer?equipe=${t.id}`}>Criar disputa</Link></Button>}
                           <div className="space-y-1 max-h-32 overflow-y-auto">
                             {members.map(m => {
                               const inTeam = (teamMembers[t.id] ?? []).includes(m.user_id);

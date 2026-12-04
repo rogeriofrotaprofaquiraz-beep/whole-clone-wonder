@@ -3,6 +3,7 @@ import * as THREE from "three";
 import type { ChemistryEra, EraResource } from "@/lib/chemistryEras";
 import { applyStudioEnvironment, buildResourceModel, rockGeometry, surfaceTexture } from "@/game/render/adventureModels";
 import { cameraRelativeMovement, isNight, stepSurvival, survivalProtection, type AdventureDirection, type AdventureSurvival } from "@/game/sim/adventureSurvival";
+import { historicalOutfit } from "@/lib/adventureOutfits";
 
 export type { AdventureDirection } from "@/game/sim/adventureSurvival";
 export type AdventureAvatar = {
@@ -170,7 +171,9 @@ function makeAvatar(avatar: AdventureAvatar, eraIndex: number) {
   const group = new THREE.Group();
   const skin = customColor(avatar.skin_tone, "--world-skin");
   const hair = customColor(avatar.hair_color, "--world-hair");
-  const clothing = eraIndex < 1 ? tokenColor("--world-wood") : eraIndex < 7 ? tokenColor("--world-metal") : tokenColor("--primary");
+  const costume = historicalOutfit(eraIndex);
+  const clothing = tokenColor(avatar.outfit === "outfit_heroi" ? "--world-fire" : avatar.outfit === "outfit_futurista" ? "--world-water" : costume.kind === "hide" ? "--world-wood" : costume.kind === "armor" ? "--world-metal" : "--primary");
+  group.userData.costume = costume.kind;
   const torso = mesh(new THREE.CapsuleGeometry(0.36, 0.55, 8, 20), clothing); torso.position.y = 1.55; torso.scale.z = 0.7; group.add(torso);
   const neck = mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.2, 16), skin); neck.position.y = 2.1; group.add(neck);
   const head = mesh(new THREE.SphereGeometry(0.34, 32, 24), skin); head.position.y = 2.45; head.scale.set(0.92, 1.05, 0.95); group.add(head);
@@ -181,6 +184,7 @@ function makeAvatar(avatar: AdventureAvatar, eraIndex: number) {
   for (const x of [-0.5, 0.5]) {
     const pivot = new THREE.Group(); pivot.position.set(x, 1.95, 0);
     const arm = mesh(new THREE.CapsuleGeometry(0.1, 0.65, 6, 12), skin); arm.position.y = -0.42; pivot.add(arm);
+    if (avatar.accessories?.includes("acc_luvas")) { const glove = mesh(new THREE.SphereGeometry(0.12, 16, 12), tokenColor("--world-label")); glove.position.y = -0.82; pivot.add(glove); }
     group.add(pivot); limbs.push(pivot);
   }
   for (const x of [-0.2, 0.2]) {
@@ -189,7 +193,26 @@ function makeAvatar(avatar: AdventureAvatar, eraIndex: number) {
     const shoe = mesh(new THREE.CapsuleGeometry(0.1, 0.16, 4, 10), tokenColor("--world-label-bg")); shoe.rotation.x = Math.PI / 2; shoe.position.set(0, -0.92, 0.07); pivot.add(shoe);
     group.add(pivot); limbs.push(pivot);
   }
-  if (eraIndex >= 7) { const coat = mesh(new THREE.CylinderGeometry(0.4, 0.52, 0.95, 24, 1, true), tokenColor("--world-label")); coat.position.set(0, 1.35, 0); coat.scale.z = 0.75; group.add(coat); }
+  if (["hide", "tunic", "robe", "labcoat"].includes(costume.kind)) {
+    const length = costume.kind === "robe" ? 1.5 : costume.kind === "hide" ? 0.55 : 1.05;
+    const coat = mesh(new THREE.CylinderGeometry(0.39, 0.57, length, costume.kind === "hide" ? 8 : 24, 1, true), costume.kind === "labcoat" ? tokenColor("--world-label") : clothing);
+    coat.position.set(0, costume.kind === "robe" ? 1.0 : 1.3, 0); coat.scale.z = 0.75; group.add(coat);
+  }
+  if (costume.kind === "armor") {
+    const plate = mesh(new THREE.SphereGeometry(0.4, 24, 16), tokenColor("--world-metal")); plate.scale.set(1, 1.3, 0.45); plate.position.set(0, 1.65, 0.18); group.add(plate);
+    for (const x of [-0.43, 0.43]) { const shoulder = mesh(new THREE.SphereGeometry(0.2, 16, 12), tokenColor("--world-metal")); shoulder.position.set(x, 1.96, 0); group.add(shoulder); }
+  }
+  if (costume.kind === "waistcoat") {
+    const vest = mesh(new THREE.BoxGeometry(0.5, 0.65, 0.13), tokenColor("--world-label")); vest.position.set(0, 1.62, 0.27); group.add(vest);
+    for (const y of [1.45, 1.65, 1.85]) { const button = mesh(new THREE.SphereGeometry(0.025, 8, 8), tokenColor("--world-metal")); button.position.set(0, y, 0.35); group.add(button); }
+  }
+  if (costume.kind === "robe" && eraIndex === 6) {
+    const hood = mesh(new THREE.ConeGeometry(0.4, 0.8, 24), clothing); hood.position.set(0, 2.9, -0.05); group.add(hood);
+  }
+  if (avatar.outfit === "outfit_heroi") {
+    const cape = mesh(new THREE.PlaneGeometry(0.9, 1.3), clothing); (cape.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide; cape.position.set(0, 1.35, -0.4); cape.rotation.x = 0.15; group.add(cape);
+  }
+  if (avatar.accessories?.includes("acc_mochila")) { const pack = mesh(new THREE.BoxGeometry(0.5, 0.6, 0.25), tokenColor("--world-wood")); pack.position.set(0, 1.5, -0.4); group.add(pack); }
   if (avatar.accessories?.some((item) => item.includes("oculos"))) {
     for (const x of [-0.12, 0.12]) { const lens = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.015, 8, 24), eyeMaterial); lens.position.set(x, 2.48, 0.33); group.add(lens); }
   }

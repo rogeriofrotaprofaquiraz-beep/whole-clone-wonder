@@ -3,6 +3,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ChemistryEra, EraResource } from "@/lib/chemistryEras";
 import ErasAdventure from "./ErasAdventure";
 
+const account = vi.hoisted(() => ({ admin: false, signedIn: false, rpc: vi.fn() }));
+
 vi.mock("@/components/game/GameCheckpoint", async () => {
   const React = await import("react");
   return {
@@ -18,14 +20,21 @@ vi.mock("./AdventureWorld", () => ({
   ),
 }));
 vi.mock("@/game/render/adventureModels", () => ({ resourceThumbnails: () => ({}) }));
-vi.mock("@/lib/playerEconomy", () => ({ loadAvatar: async () => null }));
-vi.mock("@/integrations/supabase/client", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
+vi.mock("@/lib/playerEconomy", () => ({ loadAvatar: async () => null, SHOP_ITEMS: [] }));
+vi.mock("@/integrations/supabase/client", () => ({ supabase: {
+  auth: { getSession: async () => ({ data: { session: account.signedIn ? { user: { id: "tester" } } : null } }) },
+  from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { coins: 0 } }) }) }) }),
+  rpc: account.rpc,
+} }));
 vi.mock("sonner", () => ({ toast: { info: vi.fn(), success: vi.fn(), error: vi.fn() } }));
 
 const scrollIntoView = vi.fn();
 Object.defineProperty(Element.prototype, "scrollIntoView", { configurable: true, value: scrollIntoView });
 
-beforeEach(() => scrollIntoView.mockClear());
+beforeEach(() => {
+  scrollIntoView.mockClear(); account.admin = false; account.signedIn = false;
+  account.rpc.mockReset().mockImplementation(async (name: string) => ({ data: name === "has_role" ? account.admin : name === "start_adventure_run" ? "run-one" : { credited: 4, coins: 4 }, error: null }));
+});
 afterEach(cleanup);
 
 it("leva a tela ao desafio assim que os recursos são reunidos e bloqueia uma segunda abertura", async () => {
@@ -50,5 +59,36 @@ it("pede para juntar os recursos e pergunta o que a combinação produz", async 
 
   expect(screen.getByText("Juntando Galhos secos + Sílex + Capim seco, o que você obtém?")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Fogo (combustão)" }));
-  expect(screen.getByText("✅ Acertou! +4⚛")).toBeVisible();
+  await waitFor(() => expect(screen.getByText("✅ Acertou! +4⚛")).toBeVisible());
+});
+
+it("administrador reinicia a fase sem criar outra jornada nem pagar novamente", async () => {
+  account.admin = true; account.signedIn = true;
+  render(<ErasAdventure onFinish={vi.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: "Entrar na aventura" }));
+  fireEvent.click(await screen.findByRole("button", { name: "galho" }));
+  fireEvent.click(screen.getByRole("button", { name: "Reiniciar fase atual" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirmar reinício" }));
+  expect(account.rpc.mock.calls.filter(([name]) => name === "start_adventure_run")).toHaveLength(1);
+  expect(account.rpc.mock.calls.filter(([name]) => name === "answer_adventure_era")).toHaveLength(0);
+  expect(screen.getByRole("button", { name: "Explore e colete 3 recurso(s)" })).toBeDisabled();
+});
+
+it("aluno não recebe controles de reinício de fase", async () => {
+  account.signedIn = true;
+  render(<ErasAdventure onFinish={vi.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: "Entrar na aventura" }));
+  await screen.findByRole("button", { name: "galho" });
+  expect(screen.queryByRole("button", { name: "Reiniciar fase atual" })).toBeNull();
+});
+
+it("resposta correta credita quatro Átomos na era sem aguardar fim da jornada", async () => {
+  account.signedIn = true;
+  render(<ErasAdventure onFinish={vi.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: "Entrar na aventura" }));
+  for (const id of ["galho", "silex", "capim"]) fireEvent.click(await screen.findByRole("button", { name: id }));
+  for (const name of ["Galhos secos", "Sílex", "Capim seco"]) fireEvent.click(screen.getByRole("button", { name: `Juntar ${name}` }));
+  fireEvent.click(screen.getByRole("button", { name: "Fogo (combustão)" }));
+  await screen.findByText("+4⚛ na carteira");
+  expect(account.rpc).toHaveBeenCalledWith("answer_adventure_era", { _run: "run-one", _era: 0, _answer: 0 });
 });

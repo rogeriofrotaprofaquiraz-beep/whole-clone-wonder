@@ -281,6 +281,20 @@
       "when": 1796412832073,
       "tag": "0039_scope_school_and_detective_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796417248795,
+      "tag": "0040_team_objective_races",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796417554163,
+      "tag": "0041_adventure_era_rewards",
+      "breakpoints": true
     }
   ]
 }

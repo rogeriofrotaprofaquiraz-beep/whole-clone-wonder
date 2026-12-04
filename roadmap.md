@@ -147,4 +147,10 @@
 
 # Roadmap (prompt-104)
 - [x] Facilitar a montagem de equipes ao cadastrar ou selecionar uma turma; compilação aprovada, teste completo bloqueado pelo cadastro da conta temporária.
-- [ ] Disputa multiplayer dentro da equipe com pontuação por velocidade: aguardando a escolha do jogo pelo professor.
+- [x] Criar disputa por objetivos para todos os jogos, vinculada às equipes cadastradas, com início comum, classificação por velocidade e confirmação do professor; camada de objetivos, sem mundo 3D compartilhado.
+- [x] Testar pontuação, retomada e fluxo multiplayer autenticado com dois alunos: pedidos confirmados na ordem inversa mantiveram 1000/990 pontos, reenvio não mudou horário e aluno não conseguiu encerrar; leituras privadas conferidas.
+
+# Roadmap (prompt-105)
+- [x] Permitir ao administrador reiniciar a fase atual ou escolher qualquer era, preservando carteira, roupas e descobertas.
+- [x] Ajustar roupas por período histórico e manter personalização entre eras.
+- [x] Creditar 4⚛ por acerto e 1⚛ por erro imediatamente, uma vez por era/jornada; compra do aluno (54→14⚛) e equipamento preservados na viagem ao cobre e recarga; reinício administrativo sem segundo pagamento conferido. 260 testes aprovados.

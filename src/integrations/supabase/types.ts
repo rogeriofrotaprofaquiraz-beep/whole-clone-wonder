@@ -190,6 +190,58 @@ export type Database = {
           },
         ]
       }
+      adventure_era_rewards: {
+        Row: {
+          coins: number
+          correct: boolean
+          era: number
+          run_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          coins: number
+          correct: boolean
+          era: number
+          run_id: string
+          user_id: string
+        }
+        Update: {
+          coins?: number
+          correct?: boolean
+          era?: number
+          run_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "adventure_era_rewards_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "adventure_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      adventure_runs: {
+        Row: {
+          created_at: string
+          id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       app_blueprints: {
         Row: {
           app_name: string | null
@@ -2317,6 +2369,120 @@ export type Database = {
           },
         ]
       }
+      team_race_claims: {
+        Row: {
+          approved: boolean | null
+          evidence: string
+          objective: number
+          race_id: string
+          reviewed_at: string | null
+          submitted_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved?: boolean | null
+          evidence: string
+          objective: number
+          race_id: string
+          reviewed_at?: string | null
+          submitted_at?: string
+          user_id: string
+        }
+        Update: {
+          approved?: boolean | null
+          evidence?: string
+          objective?: number
+          race_id?: string
+          reviewed_at?: string | null
+          submitted_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_race_claims_race_id_user_id_fkey"
+            columns: ["race_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "team_race_players"
+            referencedColumns: ["race_id", "user_id"]
+          },
+        ]
+      }
+      team_race_players: {
+        Row: {
+          display_name: string
+          joined_at: string | null
+          race_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          display_name: string
+          joined_at?: string | null
+          race_id: string
+          user_id: string
+        }
+        Update: {
+          display_name?: string
+          joined_at?: string | null
+          race_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_race_players_race_id_fkey"
+            columns: ["race_id"]
+            isOneToOne: false
+            referencedRelation: "team_races"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      team_races: {
+        Row: {
+          created_at: string
+          game_path: string
+          id: string
+          objectives: NonNullable<Json>
+          started_at: string | null
+          status: string
+          teacher_id: string
+          team_id: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          game_path: string
+          id?: string
+          objectives: NonNullable<Json>
+          started_at?: string | null
+          status?: string
+          teacher_id: string
+          team_id: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          game_path?: string
+          id?: string
+          objectives?: NonNullable<Json>
+          started_at?: string | null
+          status?: string
+          teacher_id?: string
+          team_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_races_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "class_teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       topic_exercise_attempts: {
         Row: {
           answers: NonNullable<Json>
@@ -2572,6 +2738,11 @@ export type Database = {
         Args: { _class: string; _emails: string[] }
         Returns: number
       }
+      adventure_equip_item: { Args: { _item: string }; Returns: Json }
+      answer_adventure_era: {
+        Args: { _answer: number; _era: number; _run: string }
+        Returns: Json
+      }
       answer_game_question: {
         Args: { _answer: string; _question: string }
         Returns: Json
@@ -2634,6 +2805,15 @@ export type Database = {
         Returns: Database["public"]["Enums"]["chem_area"]
       }
       course_plain_title: { Args: { _t: string }; Returns: string }
+      create_team_race: {
+        Args: {
+          _objectives: Json
+          _path: string
+          _team: string
+          _title: string
+        }
+        Returns: string
+      }
       current_credit_bonus: { Args: { _user_id: string }; Returns: number }
       detective_case_visible: { Args: { _author: string }; Returns: boolean }
       discipline_name_key: { Args: { _t: string }; Returns: string }
@@ -2832,6 +3012,7 @@ export type Database = {
         Args: { _approved: boolean; _user_id: string }
         Returns: undefined
       }
+      start_adventure_run: { Args: Record<PropertyKey, never>; Returns: string }
       submit_assessment:
         | { Args: { _answers: Json; _course_id: string }; Returns: Json }
         | {
@@ -2848,6 +3029,17 @@ export type Database = {
         }
         Returns: undefined
       }
+      team_race_action: {
+        Args: {
+          _action: string
+          _evidence?: string
+          _objective?: number
+          _player?: string
+          _race: string
+        }
+        Returns: undefined
+      }
+      team_race_visible: { Args: { _race: string }; Returns: boolean }
       validate_certificate: {
         Args: { _code: string }
         Returns: {

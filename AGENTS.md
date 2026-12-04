@@ -1,5 +1,9 @@
 # Architecture
 
+- Team multiplayer races are an objective layer across all game routes: snapshot approved class-team members, use server receipt times and teacher-reviewed claims, derive speed standings from approved claims, and never convert speed points to wallet coins; this supports printable/manual games without trusting client completion flags.
+- Scope minigame checkpoints by race ID when the disputa URL parameter is present so race attempts never overwrite solo progress.
+- Adventure rewards are credited atomically per server-created journey and era through answer_adventure_era; resets reuse the journey so replaying an era cannot pay twice, and completion never pays again. Adventure wardrobe purchases use adventure_equip_item and shared saved avatar equipment; historical silhouettes adapt per era without clearing owned items.
+
 - Load deployment-specific CSS from src/styles.css through src/index.css so the requested stylesheet is included in the application.
 
 - Use dnd-kit with a dedicated drag handle for structure reordering; it supports pointer, touch, and keyboard interaction without interfering with editable fields.

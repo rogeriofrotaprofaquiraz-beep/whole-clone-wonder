@@ -98,7 +98,9 @@ function GameCard({ g, onClick }: { g: GameInfo; onClick: () => void }) {
 export default function Minijogos() {
   const [params] = useSearchParams();
   const game = params.get("jogo");
-  return game ? <GameCheckpoint key={game} gameKey={`minijogos:${game}`}><MinijogosContent /></GameCheckpoint> : <MinijogosContent />;
+  const race = params.get("disputa");
+  const gameKey = `minijogos:${game}${race ? `:disputa:${race}` : ""}`;
+  return game ? <GameCheckpoint key={gameKey} gameKey={gameKey}><MinijogosContent /></GameCheckpoint> : <MinijogosContent />;
 }
 
 function MinijogosContent() {
@@ -118,6 +120,7 @@ function MinijogosContent() {
           {game ? <Button variant="outline" onClick={() => setGame(null)}>← Minijogos</Button>
             : <Link to="/" className="text-sm text-muted-foreground underline">Voltar</Link>}
         </div>
+        {!params.get("disputa") && <Button asChild variant="outline"><Link to="/multiplayer">🏁 Multiplayer da equipe</Link></Button>}
         {!game && (
           <>
             <p className="text-muted-foreground">Cada acerto vale 4⚛ e cada erro 1⚛. Quer misturar reagentes? Vá ao <Link className="underline" to="/laboratorio">Laboratório Virtual</Link>.</p>
@@ -142,7 +145,7 @@ function MinijogosContent() {
         {game === "naval" && <KnowledgeNaval onFinish={payout} />}
         {game === "roda" && <WheelGame onFinish={payout} />}
         {game === "milhao" && <MillionShow onFinish={payout} />}
-        {game === "eras" && <ErasAdventure onFinish={payout} />}
+        {game === "eras" && <ErasAdventure onFinish={() => toast.success("Jornada concluída! Os Átomos das eras já estão na carteira.")} />}
         {game === "palavra" && <SecretWordGame onFinish={payout} />}
         {game === "sala" && <SecretRoom onFinish={payout} />}
         {game === "corrida" && <TeamRace onFinish={payout} />}

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { ELEMENTS_DATA, PeriodicElement } from '../data/elements';
 import { Card, CardContent } from "@/components/ui/card";
@@ -182,12 +182,13 @@ const ElementCard = ({ element }: { element: PeriodicElement }) => {
 };
 
 const Index = () => {
+  const [searchParams] = useSearchParams();
   const [selectedSymbol, setSelectedSymbol] = useState<string>("H");
   const [session, setSession] = useState<any>(null);
   const [userRole, setUserRole] = useState<string | null>(null);
   const [userProfile, setUserProfile] = useState<any>(null);
   const [showAuth, setShowAuth] = useState(false);
-  const [activeTab, setActiveTab] = useState("collection");
+  const [activeTab, setActiveTab] = useState(() => ["battle", "quiz"].includes(searchParams.get("tab") ?? "") ? searchParams.get("tab") ?? "collection" : "collection");
   const [authReady, setAuthReady] = useState(false);
   const [adminEditSymbol, setAdminEditSymbol] = useState<string | null>(null);
 
