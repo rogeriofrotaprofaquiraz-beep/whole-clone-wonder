@@ -44,6 +44,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
   const answerBusy = useRef(false);
   const [count, setCount] = useGameState("ErasAdventure.ErasAdventure.count", 5);
   const [combined, setCombined] = useGameState<string[]>("ErasAdventure.ErasAdventure.combined", []);
+  const [attempts, setAttempts] = useGameState<SequenceAttempt[]>("ErasAdventure.ErasAdventure.attempts", []);
   const [thumbs, setThumbs] = useState<Record<string, string>>({});
   const [avatar, setAvatar] = useState<AdventureAvatar & { generated_url?: string | null }>({});
   const [started, setStarted] = useGameState("ErasAdventure.ErasAdventure.started", false);
@@ -111,7 +112,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
   }, [sequenceChecked, experimentDone, eraIndex]);
 
   function clearExperiment() {
-    setCombined([]); setSequenceChecked(false); setExperimentStep(0); setExperimentDone(false); setSequenceMessage(null);
+    setCombined([]); setSequenceChecked(false); setExperimentStep(0); setExperimentDone(false); setSequenceMessage(null); setAttempts([]);
   }
   function scrollToWorld() {
     requestAnimationFrame(() => worldRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
@@ -136,6 +137,8 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
   }
   function testSequence() {
     if (!joinedAll || sequenceChecked) return;
+    const attempt: SequenceAttempt = { resourceIds: [...combined], ...sequenceClues(experiment, combined) };
+    setAttempts((current) => [...current, attempt]);
     if (!sequenceMatches(experiment, combined)) {
       const consumedId = consumedResourceId(experiment, combined);
       const consumed = era.resources.find((item) => item.id === consumedId);
@@ -268,6 +271,34 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
     setRewardMessage(null); setResetSequence(v => v + 1); setResetTarget(null);
   }
   const wardrobe = <Dialog open={wardrobeOpen} onOpenChange={setWardrobeOpen}><DialogContent><DialogHeader><DialogTitle>Roupas e acessórios</DialogTitle></DialogHeader><AdventureWardrobe admin={admin} coins={wallet} unlocked={unlocked} equipped={equipped} onChange={refreshCharacter}/></DialogContent></Dialog>;
+  const attemptBoard = attempts.length > 0 && <section aria-label="Tabuleiro de tentativas" className="mt-3 space-y-2 rounded-xl border border-border bg-card p-3">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h4 className="text-sm font-black text-foreground">🎯 Tabuleiro de tentativas</h4>
+      <p className="flex items-center gap-3 text-xs text-muted-foreground">
+        <span className="flex items-center gap-1"><span className="h-3 w-3 rounded-full bg-foreground" aria-hidden />lugar certo</span>
+        <span className="flex items-center gap-1"><span className="h-3 w-3 rounded-full border-2 border-foreground bg-background" aria-hidden />outra posição</span>
+      </p>
+    </div>
+    <ol className="space-y-1">
+      {attempts.map((attempt, index) => {
+        const names = attempt.resourceIds.map((id) => era.resources.find((item) => item.id === id)?.name ?? id);
+        const pins = [...Array(attempt.exact).fill("exact"), ...Array(attempt.misplaced).fill("misplaced")];
+        while (pins.length < experiment.steps.length) pins.push("empty");
+        return <li key={index} aria-label={`Tentativa ${index + 1}: ${names.join(", ")}. ${attempt.exact} no lugar certo e ${attempt.misplaced} em outra posição`} className="flex items-center gap-2 rounded-lg bg-muted/50 px-2 py-1">
+          <span className="w-6 text-xs font-bold text-muted-foreground">{index + 1}</span>
+          <span className="flex flex-1 flex-wrap items-center gap-1">
+            {attempt.resourceIds.map((id, slot) => {
+              const resource = era.resources.find((item) => item.id === id);
+              return resource ? <ResourceThumb key={slot} resource={resource} src={thumbs[resource.id]} className="h-10 w-10" /> : null;
+            })}
+          </span>
+          <span className="grid grid-cols-2 gap-1" aria-hidden>
+            {pins.map((pin, slot) => <span key={slot} className={`h-3 w-3 rounded-full ${pin === "exact" ? "bg-foreground" : pin === "misplaced" ? "border-2 border-foreground bg-background" : "bg-border"}`} />)}
+          </span>
+        </li>;
+      })}
+    </ol>
+  </section>;
   const adminControls = admin && <section className="flex flex-wrap gap-2 items-center border-y border-border py-3" aria-label="Controle do administrador"><Button variant="outline" onClick={() => setResetTarget(String(eraIndex))}>Reiniciar fase atual</Button><Select onValueChange={setResetTarget}><SelectTrigger className="w-60" aria-label="Reiniciar em outra era"><SelectValue placeholder="Reiniciar em outra era"/></SelectTrigger><SelectContent>{CHEMISTRY_ERAS.map((e,i) => <SelectItem key={e.id} value={String(i)}>{i+1}. {e.name}</SelectItem>)}</SelectContent></Select><Dialog open={resetTarget !== null} onOpenChange={open => { if (!open) setResetTarget(null); }}><DialogContent><DialogHeader><DialogTitle>Reiniciar {CHEMISTRY_ERAS[Number(resetTarget)]?.name}?</DialogTitle></DialogHeader><p>Os recursos desta fase serão limpos. As roupas, os Átomos e as descobertas serão mantidos.</p><Button onClick={() => resetEra(Number(resetTarget))}>Confirmar reinício</Button></DialogContent></Dialog></section>;
   function advance() {
     if (eraIndex + 1 >= count) { setDone(true); return; }
@@ -370,6 +401,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
             {era.resources.map((resource) => <div key={resource.id} className={`flex items-center gap-2 rounded-md border p-2 text-sm ${collected.has(resource.id) ? "border-primary bg-primary/10 text-primary" : "border-border text-foreground"}`}><ResourceThumb resource={resource} src={thumbs[resource.id]} className={`h-12 w-12 ${collected.has(resource.id) ? "" : "opacity-60 grayscale"}`} /><span>{collected.has(resource.id) && "✅ "}{resource.name}</span></div>)}
           </div>
           {sequenceMessage && <p role="alert" className="mt-3 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-foreground">{sequenceMessage}</p>}
+          {!discoveryOpen && attemptBoard}
           <Button className="mt-3 w-full" disabled={discoveryOpen || !eraReady(era, collected)} onClick={revealDiscovery}>{discoveryOpen ? "Conclua o experimento para continuar" : eraReady(era, collected) ? `🧪 Preparar experimento: ${era.discovery}` : `Explore e colete ${era.resources.filter((item) => !collected.has(item.id)).length} recurso(s)`}</Button>
         </Card>
         <Card className="p-3 text-center">
@@ -408,6 +440,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
             <span className="text-2xl font-black text-primary">→</span>
             <span className="flex h-16 min-w-16 items-center justify-center rounded-lg bg-background px-3 text-3xl font-black text-primary">{selected !== null ? <span className="flex items-center gap-2">{product.icon}<span className="text-sm font-bold">{product.name}</span></span> : "❓"}</span>
           </div>
+          {attemptBoard}
           {combined.length > 0 && !sequenceChecked && <div className="flex flex-wrap justify-center gap-2"><Button variant="ghost" size="sm" onClick={() => setCombined([])}>Limpar e escolher outra ordem</Button></div>}
           {joinedAll && !sequenceChecked && <Button className="w-full" onClick={testSequence}>Testar esta sequência na bancada</Button>}
           {sequenceChecked && !experimentDone && <div className="space-y-3 rounded-lg border border-primary bg-primary/10 p-4" role="status">

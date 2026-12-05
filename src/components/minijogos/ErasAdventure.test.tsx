@@ -87,6 +87,9 @@ it("sequência errada consome um recurso e exige reposição sem cobrar resposta
   fireEvent.click(screen.getByRole("button", { name: "Testar esta sequência na bancada" }));
 
   expect(await screen.findByRole("alert")).toHaveTextContent("Capim seco foi consumido; colete-o novamente");
+  expect(screen.getByRole("alert")).toHaveTextContent("Pistas: 0 recursos no lugar certo e 3 recursos certos em outra posição.");
+  const board = screen.getByRole("region", { name: "Tabuleiro de tentativas" });
+  expect(within(board).getByLabelText("Tentativa 1: Galhos secos, Sílex, Capim seco. 0 no lugar certo e 3 em outra posição")).toBeVisible();
   expect(screen.queryByRole("region", { name: "Desafio da descoberta" })).toBeNull();
   expect(screen.getByRole("button", { name: "Explore e colete 1 recurso(s)" })).toBeDisabled();
   expect(account.rpc).not.toHaveBeenCalledWith("answer_adventure_era", expect.anything());

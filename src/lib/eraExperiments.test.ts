@@ -21,11 +21,16 @@ describe("experimentos das eras", () => {
     expect(sequenceMatches(item, ["capim", "galho"])).toBe(false);
   });
 
-  it("mostra uma pista da primeira etapa errada sem alterar a lista recebida", () => {
+  it("dá pistas estilo Senha sem revelar quais recursos estão certos", () => {
     const item = eraExperiment("destilacao");
     const resources = ["calor-dest", "agua-dest", "vidro-dest"];
-    expect(sequenceFeedback(item, resources)).toBe("Etapa 1: Comece pelo líquido que será separado.");
+    expect(sequenceClues(item, resources)).toEqual({ exact: 0, misplaced: 3 });
+    expect(sequenceFeedback(item, resources)).toBe("Pistas: 0 recursos no lugar certo e 3 recursos certos em outra posição.");
     expect(resources).toEqual(["calor-dest", "agua-dest", "vidro-dest"]);
+    const fire = eraExperiment("fogo");
+    expect(sequenceClues(fire, ["capim", "silex", "galho"])).toEqual({ exact: 1, misplaced: 2 });
+    expect(sequenceFeedback(fire, ["capim", "silex", "galho"])).toBe("Pistas: 1 recurso no lugar certo e 2 recursos certos em outra posição.");
+    expect(sequenceClues(fire, ["capim", "galho", "silex"])).toEqual({ exact: 3, misplaced: 0 });
   });
 
   it("consome o recurso necessário na primeira etapa incorreta", () => {
