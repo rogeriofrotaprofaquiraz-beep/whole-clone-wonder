@@ -1,3 +1,8 @@
+# Roadmap (prompt-112)
+- [ ] Acrescentar objetivos de equipamentos por elementos descobertos, montagem educativa e variações históricas datadas.
+- [ ] Incluir silício/vidro/painéis solares, boro/borossilicato, raios X e Marie Curie; abordar bomba atômica apenas como história e consequências.
+- [ ] Salvar montagens sem alterar as 38 tecnologias, descobertas, XP ou Átomos; testar liberação e retomada.
+
 # Roadmap (prompt-111)
 - [x] Criar a árvore sequencial da civilização, com 38 tecnologias, receitas, recursos e desbloqueios da coleta ao acelerador de partículas.
 - [x] Integrar uma tecnologia desenvolvida por rodada, com progresso salvo e sem alterar recursos, Átomos ou recompensas.

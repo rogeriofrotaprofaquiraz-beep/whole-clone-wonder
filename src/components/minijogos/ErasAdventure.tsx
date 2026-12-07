@@ -26,6 +26,8 @@ import { earnExperience } from "@/lib/gameExperience";
 import { showGameFeedback } from "@/lib/gameFeedback";
 import AdventureTechnologyTree from "./AdventureTechnologyTree";
 import { TECHNOLOGY_TREE, nextTechnology } from "@/lib/adventureTechnology";
+import AdventureEquipment from "./AdventureEquipment";
+import { completeEquipment } from "@/lib/adventureEquipment";
 
 const ZERO: AdventureDirection = { x: 0, z: 0 };
 
@@ -75,6 +77,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
   const [toolMessage, setToolMessage] = useState<string | null>(null);
   const [completedTechnologies, setCompletedTechnologies] = useGameState<string[]>("adventure.technologies", []);
   const [technologyRound, setTechnologyRound] = useGameState<number | null>("adventure.technologyRound", null);
+  const [completedEquipment, setCompletedEquipment] = useGameState<string[]>("adventure.equipment", []);
   const discoveryRef = useRef<HTMLDivElement>(null);
   const worldRef = useRef<HTMLDivElement>(null);
   const era = CHEMISTRY_ERAS[eraIndex];
@@ -152,6 +155,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
     setPosition(ZERO); setDiscovered([]); setShowClues(false); setSurvival(INITIAL_SURVIVAL);
     setCraftedTools([]); setActiveToolId(null); setToolMessage(null);
     setCompletedTechnologies([]); setTechnologyRound(null);
+    setCompletedEquipment([]);
     setDone(false); setDiscoveryOpen(false); setSelected(null); setStarted(true); setLoading(false);
   }
   function join(resource: EraResource) {
@@ -406,6 +410,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
       {wardrobe}{adminControls}
       <EraStoryCard era={era} />
       <AdventureTechnologyTree completedIds={completedTechnologies} revealedElements={elements} canDevelop={selected !== null} developedThisRound={technologyRound === round} onDevelop={developTechnology} />
+      <AdventureEquipment revealedElements={elements} completedIds={completedEquipment} onComplete={(item, parts) => setCompletedEquipment((current) => completeEquipment(current, item, elements, parts))} />
       <Card className="space-y-3 p-3">
         <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-5">
           <div className="rounded-md bg-muted p-2"><b>{isNight(survival.worldTime) ? "🌙 Noite" : "🌞 Dia"}</b><p className="text-xs text-muted-foreground">O ciclo muda durante a exploração</p></div>

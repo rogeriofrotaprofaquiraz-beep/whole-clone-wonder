@@ -40,3 +40,4 @@
 - AdventureTechnologyTree develops one canonical technology per answered round before era travel; revealElements always follows ELEMENT_HISTORY order, and technology progress never spends resources or grants wallet rewards.
 - gameExperience owns local, per-account XP milestones; award through gameStats or useGameFinish, never both for the same result; adventure uses server-credited journey/round IDs so resets cannot reaward XP or coins.
 - GameProfessor lives in the shared GameExperience view and reacts to presentation metadata on XP events or gameFeedback events; stickers never grant rewards or replace the player's avatar, so feedback remains independent of game rules.
+- Equipment objectives use adventureEquipment and adventure.equipment checkpoints, gated by all related discoveries; conceptual assemblies and history records stay separate from the canonical technology chain and rewards to preserve existing journeys.
