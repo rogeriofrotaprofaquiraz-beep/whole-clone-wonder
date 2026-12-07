@@ -27,6 +27,12 @@ describe("Aventura sem limite de rodadas", () => {
     expect(revealElements([], era, false)).toHaveLength(2);
   });
 
+  it("nunca insere o elemento de uma era futura fora da sequência histórica", () => {
+    const ultimaEra = CHEMISTRY_ERAS[CHEMISTRY_ERAS.length - 1];
+    expect(revealElements([], ultimaEra, true)).toEqual(["C", "S", "Cu"]);
+    expect(revealElements(["C", "S", "Cu"], ultimaEra, false)).toEqual(["C", "S", "Cu", "Au", "Ag"]);
+  });
+
   it("a partir do segundo ciclo as perguntas mudam e a resposta fica onde o servidor espera", () => {
     CHEMISTRY_ERAS.forEach((era, index) => {
       for (const cycle of [0, 1, 2, 3]) {

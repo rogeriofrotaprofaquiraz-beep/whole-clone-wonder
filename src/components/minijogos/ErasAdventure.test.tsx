@@ -156,7 +156,11 @@ it("depois de responder revela novos elementos da tabela e a jornada segue para 
   const revealed = await screen.findByRole("region", { name: "Elementos revelados" });
   expect(within(revealed).getByText(/3\/118/)).toBeVisible();
   expect(within(revealed).getAllByRole("listitem").length).toBeGreaterThanOrEqual(2);
-  expect(screen.getByRole("button", { name: /Viajar para Primeiros Metais/ })).toBeVisible();
+  const travel = screen.getByRole("button", { name: "Desenvolva a tecnologia desta rodada para viajar" });
+  expect(travel).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "🧺 Desenvolver Coleta manual" }));
+  expect(screen.getByRole("button", { name: /Viajar para Primeiros Metais/ })).toBeEnabled();
+  expect(screen.getByText("1/38 tecnologias")).toBeVisible();
 });
 
 it("continua em um novo ciclo mesmo com todos os 118 elementos revelados", async () => {
@@ -166,6 +170,7 @@ it("continua em um novo ciclo mesmo com todos os 118 elementos revelados", async
     "ErasAdventure.ErasAdventure.started": true,
     "ErasAdventure.ErasAdventure.eraIndex": 14,
     "adventure.cycle": 3,
+    "adventure.technologyRound": 59,
     "adventure.elements": ELEMENT_HISTORY.map(item => item.symbol),
     "ErasAdventure.ErasAdventure.discoveryOpen": true,
     "ErasAdventure.ErasAdventure.selected": adventureRoundQuestion(era, 3).answer,

@@ -1,3 +1,9 @@
+# Roadmap (prompt-111)
+- [x] Criar a árvore sequencial da civilização, com 38 tecnologias, receitas, recursos e desbloqueios da coleta ao acelerador de partículas.
+- [x] Integrar uma tecnologia desenvolvida por rodada, com progresso salvo e sem alterar recursos, Átomos ou recompensas.
+- [x] Revelar os 118 elementos rigorosamente na ordem histórica, sem inserir elementos futuros fora de sequência.
+- [x] Testar pré-requisitos, continuidade e sequência dos elementos: 292 testes aprovados; rodada autenticada revelou C, S e Cu, manteve 4⚛ após desenvolver Coleta manual, avançou e retomou 1/38 tecnologia em Primeiros Metais; celular sem transbordamento e registros temporários removidos.
+
 # Roadmap (prompt-37)
 - [x] Consolidar questões por assunto no Banco de Questões, completar edição e transferência por área/assunto, atualizar listas após alterações.
 - [x] Laboratório Virtual (reagentes, misturas, reações, compostos descobertos)

@@ -24,6 +24,8 @@ import { ERA_TOOLS, eraTool, type EraTool } from "@/lib/eraStories";
 import { consumedResourceId, eraExperiment, sequenceClues, sequenceFeedback, sequenceMatches, type SequenceAttempt } from "@/lib/eraExperiments";
 import { earnExperience } from "@/lib/gameExperience";
 import { showGameFeedback } from "@/lib/gameFeedback";
+import AdventureTechnologyTree from "./AdventureTechnologyTree";
+import { TECHNOLOGY_TREE, nextTechnology } from "@/lib/adventureTechnology";
 
 const ZERO: AdventureDirection = { x: 0, z: 0 };
 
@@ -45,6 +47,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
   const [experimentDone, setExperimentDone] = useGameState("ErasAdventure.ErasAdventure.experimentDone", false);
   const [sequenceMessage, setSequenceMessage] = useGameState<string | null>("ErasAdventure.ErasAdventure.sequenceMessage", null);
   const answerBusy = useRef(false);
+  const migratedElements = useRef(false);
   const [cycle, setCycle] = useGameState("adventure.cycle", 0);
   const [elements, setElements] = useGameState<string[]>("adventure.elements", []);
   const [lastReveal, setLastReveal] = useGameState<string[]>("adventure.lastReveal", []);
@@ -70,6 +73,8 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
   const [craftedTools, setCraftedTools] = useGameState<string[]>("adventure.tools", []);
   const [activeToolId, setActiveToolId] = useGameState<string | null>("adventure.activeTool", null);
   const [toolMessage, setToolMessage] = useState<string | null>(null);
+  const [completedTechnologies, setCompletedTechnologies] = useGameState<string[]>("adventure.technologies", []);
+  const [technologyRound, setTechnologyRound] = useGameState<number | null>("adventure.technologyRound", null);
   const discoveryRef = useRef<HTMLDivElement>(null);
   const worldRef = useRef<HTMLDivElement>(null);
   const era = CHEMISTRY_ERAS[eraIndex];
@@ -80,6 +85,8 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
   const tool = eraTool(era);
   const activeTool = Object.values(ERA_TOOLS).find((item) => item.id === activeToolId && craftedTools.includes(item.id)) ?? null;
   const joinedAll = era.resources.every((item) => combined.includes(item.id));
+  const currentTechnology = nextTechnology(completedTechnologies);
+  const technologyReady = completedTechnologies.length === TECHNOLOGY_TREE.length || technologyRound === round;
 
   async function refreshCharacter() {
     const { data } = await supabase.auth.getSession();
@@ -97,6 +104,8 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
   }
   useEffect(() => { void refreshCharacter().catch(() => {}); }, []);
   useEffect(() => {
+    if (migratedElements.current) return;
+    migratedElements.current = true;
     if (elements.length || !discovered.length) return;
     setElements([...new Set(CHEMISTRY_ERAS.filter((item) => discovered.includes(item.id)).map((item) => item.element.symbol))]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -142,6 +151,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
     setCollected(new Set()); clearExperiment(); setScore({ right: 0, wrong: 0 }); setEarned(0); setRewardMessage(null);
     setPosition(ZERO); setDiscovered([]); setShowClues(false); setSurvival(INITIAL_SURVIVAL);
     setCraftedTools([]); setActiveToolId(null); setToolMessage(null);
+    setCompletedTechnologies([]); setTechnologyRound(null);
     setDone(false); setDiscoveryOpen(false); setSelected(null); setStarted(true); setLoading(false);
   }
   function join(resource: EraResource) {
@@ -289,6 +299,14 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
     setElements(next);
     answerBusy.current = false;
   }
+  function developTechnology() {
+    if (selected === null || technologyRound === round || !currentTechnology) return;
+    setCompletedTechnologies((current) => current.includes(currentTechnology.id) ? current : [...current, currentTechnology.id]);
+    setTechnologyRound(round);
+    setToolMessage(null);
+    toast.success(`${currentTechnology.icon} Tecnologia ${currentTechnology.name} desenvolvida! Próxima etapa liberada.`);
+    showGameFeedback("phase", "Nova tecnologia desenvolvida! A civilização avançou.");
+  }
   function resetEra(target: number) {
     if (!admin) return;
     setEraIndex(target); setCollected(new Set()); clearExperiment(); setLastReveal([]);
@@ -334,6 +352,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
     toast.success(`🌳 A árvore caiu! +${branches} galhos guardados.`);
   }
   function advance() {
+    if (!technologyReady) return;
     showGameFeedback("welcome", "Uma nova era, novas descobertas!");
     setDone(false);
     if (eraIndex + 1 >= ERAS_PER_CYCLE) {
@@ -386,6 +405,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
       <div className="flex flex-wrap justify-between gap-2 items-center"><span className="text-sm text-muted-foreground">{historicalOutfit(eraIndex).label}</span><Button variant="outline" onClick={() => setWardrobeOpen(true)}>Personalizar personagem · {admin ? "∞" : wallet}⚛</Button></div>
       {wardrobe}{adminControls}
       <EraStoryCard era={era} />
+      <AdventureTechnologyTree completedIds={completedTechnologies} revealedElements={elements} canDevelop={selected !== null} developedThisRound={technologyRound === round} onDevelop={developTechnology} />
       <Card className="space-y-3 p-3">
         <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-5">
           <div className="rounded-md bg-muted p-2"><b>{isNight(survival.worldTime) ? "🌙 Noite" : "🌞 Dia"}</b><p className="text-xs text-muted-foreground">O ciclo muda durante a exploração</p></div>
@@ -522,7 +542,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
               {craftedTools.includes(tool.id) ? <Button variant="secondary" disabled={tool.model === "torch" && (survival.wood < 1 || survival.torchLit)} onClick={() => useTool(tool)}>{survival.torchLit && tool.model === "torch" ? `Tocha acesa · ${formatFuel(survival.torchFuel)}` : `${tool.action} no cenário`}</Button> : <Button variant="secondary" onClick={() => craftTool(tool)}>Montar {tool.name}</Button>}
               {activeToolId === tool.id && toolMessage && <p role="status" className="text-sm text-foreground">{toolMessage}</p>}
             </section>
-            <Button onClick={advance}>{eraIndex + 1 >= ERAS_PER_CYCLE ? `Recomeçar as eras · Ciclo ${cycle + 2} (mais difícil) →` : `Viajar para ${CHEMISTRY_ERAS[eraIndex + 1].name} →`}</Button>
+            <Button disabled={!technologyReady} onClick={advance}>{!technologyReady ? "Desenvolva a tecnologia desta rodada para viajar" : eraIndex + 1 >= ERAS_PER_CYCLE ? `Recomeçar as eras · Ciclo ${cycle + 2} (mais difícil) →` : `Viajar para ${CHEMISTRY_ERAS[eraIndex + 1].name} →`}</Button>
           </div>}
         </Card>
       )}

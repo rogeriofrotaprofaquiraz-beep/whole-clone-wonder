@@ -45,17 +45,17 @@ export const roundNumber = (cycle: number, eraIndex: number) => cycle * ERAS_PER
 export const answerSlot = (eraIndex: number, cycle: number) => (eraIndex + cycle) % 4;
 
 /**
- * Elementos revelados ao concluir uma rodada: o elemento da era e os próximos
- * da história (2 se acertou, 1 se errou). A jornada só termina com os 118.
+ * Revela 3 elementos ao acertar ou 2 ao errar, sempre na ordem histórica.
+ * O elemento destacado pela era nunca furta a fila; a jornada continua após os 118.
  */
-export function revealElements(revealed: string[], era: ChemistryEra, correct: boolean): string[] {
+export function revealElements(revealed: string[], _era: ChemistryEra, correct: boolean): string[] {
   const next = [...revealed];
-  if (!next.includes(era.element.symbol)) next.push(era.element.symbol);
-  let extra = correct ? 2 : 1;
+  let remaining = correct ? 3 : 2;
   for (const item of ELEMENT_HISTORY) {
-    if (extra === 0) break;
+    if (remaining === 0) break;
     if (next.includes(item.symbol)) continue;
-    next.push(item.symbol); extra -= 1;
+    next.push(item.symbol);
+    remaining -= 1;
   }
   return next;
 }

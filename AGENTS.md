@@ -37,5 +37,6 @@
 - Every path that writes questions (bank import, CSV/JSON importers, editor, AI generators) resolves the answer through supabase/functions/_shared/answerOptions (index, letter A–E or option text) and rejects letter-only alternatives, so a bare letter is never stored as an option.
 
 - Aventura rounds continue after the table is complete (src/lib/adventureProgress.ts); later cycles reuse eras with harder questions. Minerals need hits with a hand stone or pick and trees need the axe, handled in AdventureWorld; the avatar and era costumes live in src/game/render/adventureAvatar.ts.
+- AdventureTechnologyTree develops one canonical technology per answered round before era travel; revealElements always follows ELEMENT_HISTORY order, and technology progress never spends resources or grants wallet rewards.
 - gameExperience owns local, per-account XP milestones; award through gameStats or useGameFinish, never both for the same result; adventure uses server-credited journey/round IDs so resets cannot reaward XP or coins.
 - GameProfessor lives in the shared GameExperience view and reacts to presentation metadata on XP events or gameFeedback events; stickers never grant rewards or replace the player's avatar, so feedback remains independent of game rules.
