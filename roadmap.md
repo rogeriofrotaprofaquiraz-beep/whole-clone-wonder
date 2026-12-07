@@ -7,6 +7,11 @@
 - [x] 3/5/10/15 também no caça-palavras e na cruzada (grade cresce com o nº)
 - [x] Áreas da química: adicionar/editar/excluir, clicar mostra questões; esconder pontuação; explicação no cadastro do elemento
 
+# Roadmap (prompt-110)
+- [x] Preparar o personagem e sete stickers enviados como imagens individuais transparentes.
+- [x] Integrar reações de acerto, erro, fase e nível à apresentação comum dos jogos e reações de sequência/experimento à Aventura, sem mudar recompensas ou substituir o avatar.
+- [x] Conferir imagens, fluxo autenticado (erro, acerto, nível 2 com 33 XP e retomada na pergunta 9), computador e celular sem transbordamento; 23 testes passaram.
+
 # Roadmap (prompt-108)
 - [x] Retirar seleção de quantidade e oferecer continuidade ilimitada nos jogos, preservando tabuleiros e reservas de questões; banco esgotado pede outra seleção, sem repetir perguntas reservadas.
 - [x] Acrescentar XP local por jogador, níveis ilimitados, barra e aviso de subida, separados da carteira.

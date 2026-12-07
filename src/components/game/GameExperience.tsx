@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { experienceProgress, readExperience } from "@/lib/gameExperience";
 import { Progress } from "@/components/ui/progress";
+import GameProfessor from "./GameProfessor";
 
 export default function GameExperience() {
   const [owner, setOwner] = useState("guest");
@@ -37,5 +38,6 @@ export default function GameExperience() {
       <span className="text-muted-foreground">Faltam {progress.remaining} XP · Nível {progress.level + 1}</span>
     </div>
     <Progress value={progress.percent} aria-label={`Progresso até o nível ${progress.level + 1}`} />
+    <GameProfessor owner={owner} />
   </section>;
 }

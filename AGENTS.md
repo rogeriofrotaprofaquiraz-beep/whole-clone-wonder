@@ -38,3 +38,4 @@
 
 - Aventura rounds continue after the table is complete (src/lib/adventureProgress.ts); later cycles reuse eras with harder questions. Minerals need hits with a hand stone or pick and trees need the axe, handled in AdventureWorld; the avatar and era costumes live in src/game/render/adventureAvatar.ts.
 - gameExperience owns local, per-account XP milestones; award through gameStats or useGameFinish, never both for the same result; adventure uses server-credited journey/round IDs so resets cannot reaward XP or coins.
+- GameProfessor lives in the shared GameExperience view and reacts to presentation metadata on XP events or gameFeedback events; stickers never grant rewards or replace the player's avatar, so feedback remains independent of game rules.

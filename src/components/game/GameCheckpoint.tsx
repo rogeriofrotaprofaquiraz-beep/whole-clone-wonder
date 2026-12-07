@@ -6,6 +6,7 @@ import { checkpointCacheKey, decodeCheckpoint, encodeCheckpoint } from "@/lib/ga
 import GameExperience from "./GameExperience";
 import { ContinuousContext } from "./ContinuousRound";
 import { earnExperience } from "@/lib/gameExperience";
+import { resultReaction, showGameFeedback } from "@/lib/gameFeedback";
 
 type Store = { values: Record<string, unknown>; write: (key: string, value: unknown) => void; retire: () => void };
 const StoreContext = createContext<Store | null>(null);
@@ -102,8 +103,8 @@ export function useGameFinish<T extends unknown[]>(finish: (...args: T) => unkno
     const result = finish(...args);
     const [right, wrong] = args;
     if (typeof right === "number" && typeof wrong === "number") {
-      supabase.auth.getSession().then(({ data }) => earnExperience(data.session?.user.id ?? "guest", right * 4 + wrong, eventId));
-    }
+      supabase.auth.getSession().then(({ data }) => earnExperience(data.session?.user.id ?? "guest", right * 4 + wrong, eventId, resultReaction(right, wrong)));
+    } else showGameFeedback("phase");
     completed?.();
     return result;
   };

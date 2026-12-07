@@ -23,6 +23,7 @@ import EraStoryCard from "./EraStoryCard";
 import { ERA_TOOLS, eraTool, type EraTool } from "@/lib/eraStories";
 import { consumedResourceId, eraExperiment, sequenceClues, sequenceFeedback, sequenceMatches, type SequenceAttempt } from "@/lib/eraExperiments";
 import { earnExperience } from "@/lib/gameExperience";
+import { showGameFeedback } from "@/lib/gameFeedback";
 
 const ZERO: AdventureDirection = { x: 0, z: 0 };
 
@@ -162,11 +163,13 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
       setSequenceMessage(`${hint} ${consumed?.name ?? "Um recurso"} foi consumido; colete-o novamente para tentar outra ordem.`);
       setResetSequence((value) => value + 1);
       toast.error(`Sequência incorreta: ${consumed?.name ?? "um recurso"} foi consumido. Colete-o novamente.`);
+      showGameFeedback("retry", "Ainda não! Reúna o recurso e experimente outra ordem.");
       scrollToWorld();
       return;
     }
     setSequenceMessage(null); setSequenceChecked(true); setExperimentStep(0); setExperimentDone(false);
     toast.success("Sequência correta! Agora realize as três etapas com seu personagem.");
+    showGameFeedback("experiment");
     scrollToWorld();
   }
   function advanceExperiment() {
@@ -176,6 +179,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
       return;
     }
     setExperimentDone(true);
+    showGameFeedback("phase", "Experimento realizado! Que descoberta incrível!");
     requestAnimationFrame(() => discoveryRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
   }
   function replayExperiment() {
@@ -330,6 +334,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
     toast.success(`🌳 A árvore caiu! +${branches} galhos guardados.`);
   }
   function advance() {
+    showGameFeedback("welcome", "Uma nova era, novas descobertas!");
     setDone(false);
     if (eraIndex + 1 >= ERAS_PER_CYCLE) {
       setCycle((value) => value + 1); setEraIndex(0);

@@ -1,3 +1,5 @@
+import type { GameReaction } from "./gameFeedback";
+
 export const XP_RIGHT = 4;
 export const XP_WRONG = 1;
 export const experienceKey = (owner: string) => `game-experience:v1:${owner}`;
@@ -22,13 +24,13 @@ export function readExperience(owner: string): Experience {
     return { xp: experienceProgress(saved?.xp ?? 0).xp, events: saved?.events && typeof saved.events === "object" ? saved.events : {} };
   } catch { return { xp: 0, events: {} }; }
 }
-export function earnExperience(owner: string, points: number, eventId: string) {
+export function earnExperience(owner: string, points: number, eventId: string, reaction: GameReaction = points === 1 ? "retry" : points === 4 ? "correct" : "phase") {
   const saved = readExperience(owner);
   if (!Number.isFinite(points) || points <= 0 || eventId in saved.events) return experienceProgress(saved.xp);
   const progress = experienceProgress(saved.xp + Math.floor(points));
   try {
     localStorage.setItem(experienceKey(owner), JSON.stringify({ xp: progress.xp, events: { ...saved.events, [eventId]: points } }));
   } catch { return experienceProgress(saved.xp); }
-  window.dispatchEvent(new CustomEvent("game-experience", { detail: { owner, previous: experienceProgress(saved.xp).level, level: progress.level } }));
+  window.dispatchEvent(new CustomEvent("game-experience", { detail: { owner, previous: experienceProgress(saved.xp).level, level: progress.level, reaction } }));
   return progress;
 }
