@@ -1,9 +1,10 @@
+import ContinuousRound from "@/components/game/ContinuousRound";
 import { useGameState, useGameMemo, useGameFinish, GameScope } from "@/components/game/GameCheckpoint";
 import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { QUESTION_COUNTS, coinsFor, rounds } from "@/lib/miniGames";
+import { coinsFor, rounds } from "@/lib/miniGames";
 import {
   RACE_FINISH, RACE_SPECIAL, RACE_TEAM_COLORS, RACE_TEAM_NAMES, RACE_QUESTIONS,
   raceStep, rollDie, raceOver, raceWinners, type RaceQuestion,
@@ -68,12 +69,7 @@ function Setup({ onStart }: { onStart: (names: string[], perTeam: number) => voi
             onChange={(e) => setNames((all) => all.map((x, j) => (j === i ? e.target.value : x)))} />
         ))}
       </div>
-      <p className="text-sm font-semibold text-foreground">Perguntas por equipe</p>
-      <div className="flex justify-center gap-3">
-        {QUESTION_COUNTS.map((n) => (
-          <Button key={n} size="lg" onClick={() => onStart(names.slice(0, teams).map((x, i) => x.trim() || RACE_TEAM_NAMES[i]), n)}>{n}</Button>
-        ))}
-      </div>
+      <Button size="lg" onClick={() => onStart(names.slice(0, teams).map((name, index) => name.trim() || RACE_TEAM_NAMES[index]), 5)}>Começar</Button>
     </Card>
   );
 }
@@ -91,7 +87,7 @@ function Race({ names, perTeam, onFinish, onExit }: { names: string[]; perTeam: 
   const [over, setOver] = useGameState("TeamRace.Race.over", false);
 
   const team = turn % names.length;
-  const q = questions[turn];
+  const q = questions[turn % questions.length];
 
   const answer = (i: number) => {
     if (phase !== "answer") return;
@@ -115,7 +111,7 @@ function Race({ names, perTeam, onFinish, onExit }: { names: string[]; perTeam: 
 
   const nextTurn = () => {
     const taken = turn + 1;
-    if (raceOver(positions, taken, perTeam)) { setOver(true); return; }
+    if (positions.some(position => position >= RACE_FINISH)) { setOver(true); return; }
     setTurn(taken); setPhase("answer"); setPicked(null); setDie(null); setMessage("");
   };
 
@@ -139,7 +135,7 @@ function Race({ names, perTeam, onFinish, onExit }: { names: string[]; perTeam: 
               <span className="text-sm font-bold text-muted-foreground" aria-label={`Posição ${n}`}>{positions[i] >= RACE_FINISH ? "🏁 Chegou" : `Casa ${positions[i]}`}</span>
             </div>
           ))}
-          <p className="text-xs text-muted-foreground">Pergunta {Math.min(turn + 1, questions.length)} de {questions.length}</p>
+          <p className="text-xs text-muted-foreground">Pergunta {turn + 1} · ∞</p>
         </Card>
       </div>
 
@@ -177,5 +173,5 @@ function Race({ names, perTeam, onFinish, onExit }: { names: string[]; perTeam: 
 export default function TeamRace({ onFinish }: { onFinish: (right: number, wrong: number) => void }) {
   const [game, setGame] = useGameState<{ names: string[]; perTeam: number; id: number } | null>("TeamRace.TeamRace.game", null);
   if (!game) return <Setup onStart={(names, perTeam) => setGame({ names, perTeam, id: Date.now() })} />;
-  return <GameScope id={game.id}><Race key={game.id} names={game.names} perTeam={game.perTeam} onFinish={onFinish} onExit={() => setGame(null)} /></GameScope>;
+  return <GameScope id={game.id}><ContinuousRound><Race key={game.id} names={game.names} perTeam={game.perTeam} onFinish={onFinish} onExit={() => setGame(null)} /></ContinuousRound></GameScope>;
 }

@@ -1,6 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import GameCheckpoint, { GameScope, useGameFinish, useGameMemo, useGameState } from "./GameCheckpoint";
+import ContinuousRound from "./ContinuousRound";
+import { readExperience } from "@/lib/gameExperience";
 
 const db = vi.hoisted(() => ({ owner: "aluno-a", rows: new Map<string, unknown>() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {
@@ -68,4 +70,22 @@ it("does not deliver a completed reward again after resuming", async () => {
   expect(finish).toHaveBeenCalledTimes(1);
   fireEvent.click(screen.getByText("restart")); fireEvent.click(screen.getByText("finish"));
   expect(finish).toHaveBeenCalledTimes(2);
+});
+
+it("continues indefinitely with fresh stages, retaining XP and not repaying the old stage", async () => {
+  const finish = vi.fn();
+  const first = render(<GameCheckpoint gameKey="continuous"><GameScope id="existing-match"><ContinuousRound><Game finish={finish} /></ContinuousRound></GameScope></GameCheckpoint>);
+  fireEvent.click(await screen.findByText("finish"));
+  await waitFor(() => expect(readExperience(db.owner).xp).toBe(4));
+  await save(); first.unmount();
+  render(<GameCheckpoint gameKey="continuous"><GameScope id="existing-match"><ContinuousRound><Game finish={finish} /></ContinuousRound></GameScope></GameCheckpoint>);
+  fireEvent.click(await screen.findByText("finish"));
+  expect(finish).toHaveBeenCalledTimes(1);
+  for (let stage = 0; stage < 20; stage++) {
+    fireEvent.click(await screen.findByRole("button", { name: "Continuar jogando" }));
+    expect(screen.getByLabelText("done")).toHaveTextContent("false");
+    fireEvent.click(screen.getByText("finish"));
+  }
+  await waitFor(() => expect(readExperience(db.owner).xp).toBe(84));
+  expect(finish).toHaveBeenCalledTimes(21);
 });

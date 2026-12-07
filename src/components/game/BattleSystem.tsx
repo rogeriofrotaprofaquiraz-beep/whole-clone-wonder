@@ -10,6 +10,7 @@ import { Swords, Trophy, RefreshCw, ChevronRight, User, Users, CircleHelp } from
 import { toast } from "sonner";
 import { addCoins } from "@/lib/playerEconomy";
 import { battleCoins, explainBattle } from "@/lib/battleRules";
+import { earnExperience } from "@/lib/gameExperience";
 
 export const BattleSystem = () => <GameCheckpoint gameKey="batalha"><BattleContent /></GameCheckpoint>;
 
@@ -22,6 +23,9 @@ const BattleContent = () => {
   const [selectedAttr, setSelectedAttr] = useGameState<string | null>("BattleSystem.component.selectedAttr", null);
   const [score, setScore] = useGameState("BattleSystem.component.score", { player: 0, cpu: 0 });
   const [round, setRound] = useGameState("BattleSystem.component.round", 1);
+  const [paidScore, setPaidScore] = useGameState("BattleSystem.component.paidScore", { player: 0, cpu: 0 });
+  const [xpMatch, setXpMatch] = useGameState("BattleSystem.component.xpMatch", () => crypto.randomUUID());
+  const [advancing, setAdvancing] = useState(false);
   const [roomCode, setRoomCode] = useGameState("BattleSystem.component.roomCode", "");
   const [isMultiplayer, setIsMultiplayer] = useGameState("BattleSystem.component.isMultiplayer", false);
 
@@ -57,6 +61,7 @@ const BattleContent = () => {
 
   const startPVE = () => {
     setScore({ player: 0, cpu: 0 });
+    setPaidScore({ player: 0, cpu: 0 }); setXpMatch(crypto.randomUUID());
     setRound(1);
     setIsMultiplayer(false);
     startNewRound();
@@ -143,22 +148,24 @@ const BattleContent = () => {
     }
 
     setWinner(result);
+    earnExperience(session?.user.id ?? "guest", result === "player" ? 4 : 1, `battle:${xpMatch}:${round}`);
     setGameState('result');
   };
 
   const nextRound = async () => {
-    if (round < 5) {
-      setRound(r => r + 1);
-      startNewRound();
-    } else {
-      setGameState('gameOver');
-      const coins = battleCoins(score.player, score.cpu);
+    if (advancing) return;
+    setAdvancing(true);
+    try {
+    if (round % 5 === 0) {
+      const block = { player: score.player - paidScore.player, cpu: score.cpu - paidScore.cpu };
+      const coins = battleCoins(block.player, block.cpu);
+      setPaidScore(score);
       if (session && coins > 0) {
         await addCoins(session.user.id, coins);
         toast.success(`+${coins}⚛ pela partida${score.player > score.cpu ? ' (vitória!)' : ''}`);
       }
-      if (session && score.player !== score.cpu) {
-        const isWin = score.player > score.cpu;
+      if (session && block.player !== block.cpu) {
+        const isWin = block.player > block.cpu;
         const { data: profile } = await supabase.from('profiles').select('*').eq('id', session.user.id).single();
         if (profile) {
           await supabase.from('profiles').update({
@@ -169,6 +176,9 @@ const BattleContent = () => {
         }
       }
     }
+    setRound(r => r + 1);
+    startNewRound();
+    } finally { setAdvancing(false); }
   };
 
   if (gameState === 'selecting') {
@@ -217,7 +227,7 @@ const BattleContent = () => {
   return (
     <div className="flex flex-col gap-8 w-full max-w-[1440px] mx-auto p-4 animate-in fade-in duration-700">
       <div className="flex justify-between items-center bg-slate-900/80 p-6 rounded-3xl border border-white/10 backdrop-blur-md relative overflow-hidden mb-8">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 bg-blue-600 px-6 py-1 rounded-b-xl text-[10px] font-black tracking-[0.3em] uppercase">RODADA {round}/5</div>
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 bg-blue-600 px-6 py-1 rounded-b-xl text-[10px] font-black tracking-[0.3em] uppercase">RODADA {round} · ∞</div>
         <div className="flex items-center gap-4">
           <div className="w-14 h-14 bg-blue-600 rounded-full flex items-center justify-center shadow-[0_0_20px_rgba(37,99,235,0.4)]"><User className="w-8 h-8" /></div>
           <div>
@@ -435,10 +445,11 @@ const BattleContent = () => {
           )}
           <Button 
             onClick={nextRound} 
+            disabled={advancing}
             size="lg" 
             className="bg-white text-black hover:bg-slate-200 font-black px-16 py-10 text-3xl rounded-[1.5rem] shadow-2xl transition-transform hover:scale-105 group"
           >
-            {round < 5 ? 'PRÓXIMA RODADA' : 'RESULTADO FINAL'} <ChevronRight className="w-10 h-10 ml-4 group-hover:translate-x-2 transition-transform" />
+            PRÓXIMA RODADA <ChevronRight className="w-10 h-10 ml-4 group-hover:translate-x-2 transition-transform" />
           </Button>
         </div>
       )}

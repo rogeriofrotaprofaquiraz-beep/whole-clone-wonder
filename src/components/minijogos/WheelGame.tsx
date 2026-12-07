@@ -1,3 +1,4 @@
+import ContinuousRound from "@/components/game/ContinuousRound";
 import { useGameState, useGameFinish, GameScope } from "@/components/game/GameCheckpoint";
 import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
@@ -5,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { QUESTION_COUNTS, coinsFor } from "@/lib/miniGames";
+import { coinsFor } from "@/lib/miniGames";
 import { RACE_TEAM_NAMES } from "@/lib/teamRace";
 import {
   letterCount, maskWheelPhrase, parseWheelPhrases, WHEEL_SAMPLE, WHEEL_SEGMENTS,
@@ -126,7 +127,7 @@ function Game({ phrases, names, onFinish, onExit }: {
           <Button className="mt-4 w-full" disabled={spinning || wheel !== null || roundResult !== null} onClick={spin}>{spinning ? "Girando…" : wheel === null ? "🎡 Girar a roda" : `Vale ${wheel} por letra`}</Button>
         </Card>
         <Card className="space-y-4 p-5">
-          <div className="flex justify-between gap-2 text-sm text-muted-foreground"><span>Frase {round + 1} de {phrases.length}</span><Badge variant="secondary">{current.category}</Badge></div>
+          <div className="flex justify-between gap-2 text-sm text-muted-foreground"><span>Frase {round + 1}</span><Badge variant="secondary">{current.category}</Badge></div>
           <div className="flex min-h-24 flex-wrap content-center justify-center gap-x-3 gap-y-2 rounded-lg bg-muted p-4" aria-label="Frase secreta">
             {maskWheelPhrase(current.phrase, roundResult !== null ? new Set(LETTERS.map(base)) : guessed).split(" ").map((word, wordIndex) => (
               <span key={wordIndex} className="flex gap-1">{[...word].map((letter, index) => <span key={index} className="min-w-5 border-b-2 border-primary text-center text-2xl font-black text-foreground">{letter === "_" ? "" : letter}</span>)}</span>
@@ -159,15 +160,15 @@ export default function WheelGame({ onFinish }: { onFinish: (right: number, wron
   const [count, setCount] = useGameState("WheelGame.WheelGame.count", 5);
   const [game, setGame] = useGameState<{ phrases: WheelPhrase[]; id: number } | null>("WheelGame.WheelGame.game", null);
   const phrases = useMemo(() => parseWheelPhrases(text), [text]);
-  if (game) return <GameScope id={game.id}><Game key={game.id} phrases={game.phrases} names={names.slice(0, teams)} onFinish={onFinish} onExit={() => setGame(null)} /></GameScope>;
+  if (game) return <GameScope id={game.id}><ContinuousRound><Game key={game.id} phrases={game.phrases} names={names.slice(0, teams)} onFinish={onFinish} onExit={() => setGame(null)} /></ContinuousRound></GameScope>;
   return (
     <Card className="space-y-4 p-6">
       <div className="text-center"><div className="text-5xl">🎡</div><h2 className="text-xl font-bold text-foreground">Roda a Roda Escolar</h2><p className="text-muted-foreground">Gire, escolha letras, compre vogais e descubra frases secretas. Você pode escrever suas próprias frases.</p></div>
       <div><Label htmlFor="wheel-phrases">Uma frase por linha. Use “Categoria | Frase”.</Label><textarea id="wheel-phrases" value={text} onChange={(event) => setText(event.target.value)} rows={7} className="w-full rounded-md border border-input bg-background p-3 text-sm text-foreground" /></div>
       <div><Label>Equipes</Label><div className="flex gap-2">{[2, 3, 4].map((value) => <Button key={value} variant={teams === value ? "default" : "outline"} onClick={() => setTeams(value)}>{value}</Button>)}</div></div>
       <div className="grid gap-2 sm:grid-cols-2">{names.slice(0, teams).map((name, index) => <Input key={index} aria-label={`Nome da equipe ${index + 1}`} value={name} onChange={(event) => setNames((all) => all.map((item, itemIndex) => itemIndex === index ? event.target.value : item))} />)}</div>
-      <div className="text-center"><p className="mb-2 text-sm font-semibold text-foreground">Número de frases ({phrases.length} disponíveis)</p><div className="flex flex-wrap justify-center gap-2">{QUESTION_COUNTS.map((value) => <Button key={value} variant={count === value ? "default" : "outline"} disabled={phrases.length < value} onClick={() => setCount(value)}>{value}</Button>)}</div></div>
-      <Button className="w-full" size="lg" disabled={phrases.length < count} onClick={() => setGame({ phrases: phrases.slice(0, count), id: Date.now() })}>Começar Roda a Roda</Button>
+
+      <Button className="w-full" size="lg" disabled={!phrases.length} onClick={() => setGame({ phrases, id: Date.now() })}>Começar Roda a Roda</Button>
     </Card>
   );
 }

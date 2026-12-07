@@ -7,6 +7,12 @@
 - [x] 3/5/10/15 também no caça-palavras e na cruzada (grade cresce com o nº)
 - [x] Áreas da química: adicionar/editar/excluir, clicar mostra questões; esconder pontuação; explicação no cadastro do elemento
 
+# Roadmap (prompt-108)
+- [x] Retirar seleção de quantidade e oferecer continuidade ilimitada nos jogos, preservando tabuleiros e reservas de questões; banco esgotado pede outra seleção, sem repetir perguntas reservadas.
+- [x] Acrescentar XP local por jogador, níveis ilimitados, barra e aviso de subida, separados da carteira.
+- [x] Aplicar a fórmula escolhida: próximo nível exige 20 + nível atual² × 10 XP total (30, 60, 110, 180, 270).
+- [x] Testar progressão, continuidade, retomada e partidas autenticadas: temperatura até pergunta 21/80 XP/nível 3, Verdadeiro ou Falso até 18, batalha até 7, Milhão até 24 com 28 reservas únicas; Sala Secreta continua mantendo configuração; 285 testes passaram. Conta temporária limpa.
+
 # Roadmap (prompt-38)
 - [x] Perguntas sem repetir + relatório de acertos/erros por nível (Quiz rápido)
 - [x] Tabela no menu principal ao lado de Perfil; Treino oculto

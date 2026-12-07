@@ -13,7 +13,6 @@ import { toast } from "sonner";
 import { RotateCcw, Trophy } from "lucide-react";
 import { addCoins } from "@/lib/playerEconomy";
 
-import { QUESTION_COUNTS } from "@/lib/miniGames";
 export const gridSizeFor = (n: number) => (n <= 3 ? 10 : n <= 5 ? 12 : n <= 10 ? 14 : 16);
 let SIZE = 14;
 const DIRS = [[1, 0], [0, 1], [1, 1], [1, -1], [-1, 0], [0, -1]];
@@ -118,9 +117,6 @@ export function CacaPalavras({ area, topic }: { area: AreaValue; topic?: string 
           <div className="font-bold">Caça-palavras · {meta.label}</div>
           <div className="text-xs text-muted-foreground">{found.size}/{grid.placed.length} encontradas</div>
         </div>
-        {QUESTION_COUNTS.map((n) => (
-          <Button key={n} size="sm" variant={count === n ? "default" : "outline"} onClick={() => setCount(n)}>{n}</Button>
-        ))}
         <Button size="sm" variant="outline" onClick={reset}><RotateCcw size={14} /></Button>
       </Card>
 
@@ -166,7 +162,7 @@ export function CacaPalavras({ area, topic }: { area: AreaValue; topic?: string 
         <Card className="p-6 text-center bg-gradient-to-br from-[#D97706] to-[#F59E0B] text-white">
           <Trophy className="mx-auto mb-2" size={36} />
           <div className="text-xl font-black">Encontrou todas!</div>
-          <Button onClick={reset} className="mt-3" variant="secondary">Jogar de novo</Button>
+          <Button onClick={reset} className="mt-3" variant="secondary">Próximo tabuleiro</Button>
         </Card>
       )}
     </div>

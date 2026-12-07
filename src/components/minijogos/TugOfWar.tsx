@@ -1,3 +1,4 @@
+import ContinuousRound from "@/components/game/ContinuousRound";
 import { useGameState, useGameMemo, useGameFinish, GameScope } from "@/components/game/GameCheckpoint";
 import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
@@ -22,7 +23,7 @@ function Game({ names, perTeam, questionSet, onFinish, onExit }: {
   const [extra, setExtra] = useGameState("TugOfWar.Game.extra", () => Math.random() < 0.22);
   const [done, setDone] = useGameState("TugOfWar.Game.done", false);
   const team = turn % names.length;
-  const question = questions[turn];
+  const question = questions[turn % questions.length];
 
   const answer = (index: number) => {
     if (picked !== null) return;
@@ -36,7 +37,7 @@ function Game({ names, perTeam, questionSet, onFinish, onExit }: {
     }
   };
   const next = () => {
-    if (tugWinner(position) !== null || turn + 1 >= questions.length) setDone(true);
+    if (tugWinner(position) !== null) setDone(true);
     else { setTurn((value) => value + 1); setPicked(null); setExtra(Math.random() < 0.22); }
   };
   useEffect(() => {
@@ -71,7 +72,7 @@ function Game({ names, perTeam, questionSet, onFinish, onExit }: {
         <div className="flex justify-between text-sm text-muted-foreground"><span>{pulls[0]} puxadas</span><span>{pulls[1]} puxadas</span></div>
       </Card>
       <Card className="space-y-4 p-5">
-        <p className="text-sm text-muted-foreground">Pergunta {turn + 1} de {questions.length} · Vez da <b className="text-foreground">{names[team]}</b></p>
+        <p className="text-sm text-muted-foreground">Pergunta {turn + 1} · ∞ · Vez da <b className="text-foreground">{names[team]}</b></p>
         {extra && <p className="rounded-md bg-secondary p-2 text-center text-sm font-bold text-secondary-foreground">⚡ Pergunta extra: o acerto vale 2 casas!</p>}
         <h2 className="text-lg font-bold text-foreground">{question.question}</h2>
         <div className="grid gap-2 sm:grid-cols-2">
@@ -84,7 +85,7 @@ function Game({ names, perTeam, questionSet, onFinish, onExit }: {
           <div className="space-y-3" role="status">
             <p className={`font-semibold ${picked === question.answer ? "text-primary" : "text-destructive"}`}>{picked === question.answer ? `✅ Acertou! ${names[team]} puxou ${extra ? "2 casas" : "a corda"}. +4⚛` : `❌ Errou e a corda ficou parada. Resposta: ${question.options[question.answer]}. +1⚛`}</p>
             <p className="text-sm text-muted-foreground">{question.why}</p>
-            <Button onClick={next}>{tugWinner(position) !== null || turn + 1 >= questions.length ? "Ver resultado" : "Próxima equipe →"}</Button>
+            <Button onClick={next}>{tugWinner(position) !== null ? "Ver resultado" : "Próxima equipe →"}</Button>
           </div>
         )}
       </Card>
@@ -107,5 +108,5 @@ export default function TugOfWar({ onFinish }: { onFinish: (right: number, wrong
     setStarting(false);
   }
   if (!game) return <div className="space-y-4"><StudyFiltersPanel value={study.filters} onChange={study.setFilters} disciplines={study.disciplines} suggestion={study.suggestion} /><TeamGameSetup title="Cabo de Guerra Escolar" emoji="🪢" description={`Duas equipes, uma corda. Perguntas extras valem 2 casas; ${TUG_WIN_PULLS} puxadas de vantagem vencem.`} onStart={start} />{starting && <Card className="p-4 text-center">Preparando as perguntas…</Card>}</div>;
-  return <GameScope id={game.id}><Game key={game.id} names={game.names} perTeam={game.perTeam} questionSet={game.questionSet} onFinish={onFinish} onExit={() => setGame(null)} /></GameScope>;
+  return <GameScope id={game.id}><ContinuousRound><Game key={game.id} names={game.names} perTeam={game.perTeam} questionSet={game.questionSet} onFinish={onFinish} onExit={() => setGame(null)} /></ContinuousRound></GameScope>;
 }

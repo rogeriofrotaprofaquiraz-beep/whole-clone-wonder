@@ -2,7 +2,6 @@ import { useGameLoad, useGameFinish } from "@/components/game/GameCheckpoint";
 import { useGameState } from "@/components/game/GameCheckpoint";
 import { claimQuestions, gamePool, submitGameAnswer } from "@/lib/studentQuestions";
 import { loadLinkedTerms, loadLinkedQuestions } from "@/lib/linkedBank";
-import { QUESTION_COUNTS } from "@/lib/miniGames";
 import { recordHit, recordMiss } from "@/lib/gameStats";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -40,7 +39,7 @@ function Win({ text, onAgain }: { text: string; onAgain: () => void }) {
     <Card className="p-6 text-center bg-primary text-primary-foreground">
       <Trophy className="mx-auto mb-2" size={36} />
       <div className="text-xl font-black">{text}</div>
-      <Button onClick={onAgain} className="mt-3" variant="secondary">Jogar de novo</Button>
+      <Button onClick={onAgain} className="mt-3" variant="secondary">Continuar jogando</Button>
     </Card>
   );
 }
@@ -152,13 +151,6 @@ export function PalavrasCruzadas({ area, topic }: { area: AreaValue; topic?: str
   return (
     <div className="space-y-4">
       <Header title={`Palavras Cruzadas · ${meta.label}`} sub={`${done.filter(Boolean).length}/${layout.words.length} resolvidas · 4⚛ por acerto`} onReset={reset} color={meta.color} />
-      <Card className="p-3 flex flex-wrap gap-2 items-center">
-        <span className="text-sm font-bold">Palavras por rodada:</span>
-        {QUESTION_COUNTS.map((n) => (
-          <Button key={n} size="sm" variant={size === n ? "default" : "outline"} onClick={() => setSize(n)}>{n}</Button>
-        ))}
-        {layout.words.length < size && <span className="text-xs text-muted-foreground">Só {layout.words.length} palavras se cruzaram nesta rodada.</span>}
-      </Card>
       <div className="grid gap-4 lg:grid-cols-[auto_1fr]">
         <Card className="p-3 overflow-auto">
           <div className="grid mx-auto w-max" style={{ gridTemplateColumns: `repeat(${layout.cols}, 2.25rem)` }}>
@@ -281,7 +273,7 @@ export function BatalhaNaval({ area = "geral", topic }: { area?: string; topic?:
   const [ammo, setAmmo] = useGameState("NovosJogos.BatalhaNaval.ammo", 30);
   const reset = () => { setShips(make()); setShots(new Map()); setAsk(null); setAmmo(30); };
   const click = async (idx: number) => {
-    if (ask || shots.has(idx) || ammo <= 0) return;
+    if (ask || shots.has(idx)) return;
     const pool = await gamePool(area, topic);
     const candidate = pool[Math.floor(Math.random() * pool.length)];
     if (!candidate) return toast.info("Não há perguntas novas nos cursos atribuídos");
@@ -304,7 +296,7 @@ export function BatalhaNaval({ area = "geral", topic }: { area?: string; topic?:
   const won = hits === ships.size;
   return (
     <div className="space-y-4">
-      <Header title="Batalha Naval da Tabela" sub={`${hits}/${ships.size} partes de navio · ${ammo} tiros`} onReset={reset} />
+      <Header title="Batalha Naval da Tabela" sub={`${hits}/${ships.size} partes de navio · ${30 - ammo} tiros realizados`} onReset={reset} />
       <Card className="p-3">
         <div className="grid gap-1 mx-auto" style={{ gridTemplateColumns: `repeat(${N},1fr)`, maxWidth: 480 }}>
           {grid.map((el, i) => {
@@ -326,7 +318,6 @@ export function BatalhaNaval({ area = "geral", topic }: { area?: string; topic?:
         </Card>
       )}
       {won && <Win text="Frota afundada!" onAgain={reset} />}
-      {!won && ammo <= 0 && <Card className="p-4 text-center">Acabaram os tiros! <Button className="ml-2" onClick={reset}>Recomeçar</Button></Card>}
     </div>
   );
 }
@@ -444,17 +435,16 @@ export function TangramMolecular() {
   const [i, setI] = useGameState("NovosJogos.TangramMolecular.i", 0);
   const [built, setBuilt] = useGameState<Record<string, number>>("NovosJogos.TangramMolecular.built", {});
   const reset = () => { setOrder(shuffle(MOLECULES)); setI(0); setBuilt({}); };
-  const m = order[i];
+  const m = order[i % order.length];
   const fmt = (f: Record<string, number>) => Object.entries(f).filter(([, n]) => n > 0).map(([s, n]) => `${s}${n > 1 ? n : ""}`).join("") || "—";
   const check = () => {
     const keys = new Set([...Object.keys(m.formula), ...Object.keys(built)]);
     const ok = [...keys].every((k) => (m.formula[k] ?? 0) === (built[k] ?? 0));
     if (ok) { reward(3, `${fmt(m.formula)} montada!`); setI(i + 1); setBuilt({}); } else { toast.error("Fórmula diferente, ajuste as peças"); recordMiss(); };
   };
-  if (i >= order.length) return <Win text="Todas as moléculas montadas!" onAgain={reset} />;
   return (
     <div className="space-y-4">
-      <Header title="Tangram Molecular" sub={`Molécula ${i + 1}/${order.length} · monte com as peças`} onReset={reset} />
+      <Header title="Tangram Molecular" sub={`Molécula ${i + 1} · ∞ · monte com as peças`} onReset={reset} />
       <Card className="p-6 text-center space-y-3">
         <div className="text-sm text-muted-foreground">Monte a molécula:</div>
         <div className="text-3xl font-black">{m.name}</div>

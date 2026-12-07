@@ -3,7 +3,6 @@ import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { QUESTION_COUNTS } from "@/lib/miniGames";
 import { RACE_TEAM_NAMES } from "@/lib/teamRace";
 
 export default function TeamGameSetup({ title, emoji, description, teamOptions = [2], onStart }: {
@@ -33,12 +32,7 @@ export default function TeamGameSetup({ title, emoji, description, teamOptions =
             onChange={(event) => setNames((all) => all.map((item, i) => i === index ? event.target.value : item))} />
         ))}
       </div>
-      <p className="text-sm font-semibold text-foreground">Perguntas por equipe</p>
-      <div className="flex flex-wrap justify-center gap-3">
-        {QUESTION_COUNTS.map((count) => (
-          <Button key={count} size="lg" onClick={() => onStart(names.slice(0, teams).map((name, index) => name.trim() || RACE_TEAM_NAMES[index]), count)}>{count}</Button>
-        ))}
-      </div>
+      <Button size="lg" onClick={() => onStart(names.slice(0, teams).map((name, index) => name.trim() || RACE_TEAM_NAMES[index]), 5)}>Começar</Button>
     </Card>
   );
 }

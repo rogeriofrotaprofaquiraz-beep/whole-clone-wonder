@@ -1,3 +1,4 @@
+import GameExperience from "@/components/game/GameExperience";
 import { gameOrFilter } from "@/lib/linkedBank";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -6,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { QUESTION_COUNTS, COINS_RIGHT, COINS_WRONG } from "@/lib/miniGames";
+import { COINS_RIGHT, COINS_WRONG } from "@/lib/miniGames";
 import { loadSeen, pickUnseen, saveSeen } from "@/lib/questionPicker";
 import { teamPrize, teamWinners } from "@/lib/teamRoom";
 
@@ -95,6 +96,7 @@ export default function SalaEquipes() {
       <div className="max-w-4xl mx-auto space-y-4">
         <div className="flex items-center justify-between"><h1 className="text-3xl font-black">👥 Sala de Jogos com Equipes</h1><Link to="/"><Button variant="ghost">← Início</Button></Link></div>
 
+        <GameExperience />
         {!qs.length && (
           <Card className="p-5 space-y-4">
             <select value={classId} onChange={(e) => setClassId(e.target.value)} className="border rounded-lg px-3 py-2 bg-background w-full">
@@ -105,8 +107,6 @@ export default function SalaEquipes() {
               ? <p className="text-sm text-muted-foreground">Esta turma precisa de pelo menos 2 equipes. Crie as equipes na página <Link to="/escola" className="underline">Escola</Link>.</p>
               : <>
                 <div className="grid sm:grid-cols-2 gap-2">{teams.map((t) => <div key={t.id} className="rounded-lg border p-2 text-sm"><b>{t.name}</b> · {t.members.length} membros</div>)}</div>
-                <div className="flex flex-wrap items-center gap-2"><span className="text-sm font-bold">Perguntas por equipe:</span>
-                  {QUESTION_COUNTS.map((n) => <Button key={n} size="sm" variant={count === n ? "default" : "outline"} onClick={() => setCount(n)}>{n}</Button>)}</div>
                 <p className="text-xs text-muted-foreground">Cada membro da equipe vencedora ganha {COINS_RIGHT}⚛ por acerto e {COINS_WRONG}⚛ por erro da equipe.</p>
                 <Button size="lg" onClick={start}>▶ Começar</Button>
               </>)}
@@ -121,7 +121,7 @@ export default function SalaEquipes() {
 
         {qs.length > 0 && !done && q && (
           <Card className="p-6 space-y-4">
-            <div className="text-sm text-muted-foreground">Pergunta {idx + 1}/{qs.length} · vez da equipe <b>{team.name}</b></div>
+            <div className="text-sm text-muted-foreground">Pergunta {idx + 1} · vez da equipe <b>{team.name}</b></div>
             <h2 className="text-xl font-bold">{q.question}</h2>
             <div className="grid md:grid-cols-2 gap-3">
               {q.opts.map((o: string) => (
@@ -135,7 +135,8 @@ export default function SalaEquipes() {
         {done && (
           <Card className="p-6 text-center space-y-3">
             <div className="text-3xl font-black">🏆 {teams.filter((t) => teamWinners(score).includes(t.id)).map((t) => t.name).join(" e ")} venceu!</div>
-            <Button onClick={() => setQs([])}>Nova partida</Button>
+            <Button onClick={start}>Continuar jogando</Button>
+            <Button variant="outline" onClick={() => setQs([])}>Alterar turma</Button>
           </Card>
         )}
       </div>

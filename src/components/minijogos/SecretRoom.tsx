@@ -1,9 +1,10 @@
+import ContinuousRound from "@/components/game/ContinuousRound";
 import { useGameState, useGameFinish, GameScope } from "@/components/game/GameCheckpoint";
 import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ESCAPE, QUESTION_COUNTS, coinsFor, norm, rounds, type Puzzle } from "@/lib/miniGames";
+import { ESCAPE, coinsFor, norm, rounds, type Puzzle } from "@/lib/miniGames";
 import { secretRoomProgress } from "@/lib/classroomGames";
 
 function Locks({ answers, total }: { answers: boolean[]; total: number }) {
@@ -94,12 +95,12 @@ export default function SecretRoom({ onFinish }: { onFinish: (right: number, wro
   if (!game) return (
     <Card className="space-y-4 p-6 text-center">
       <div className="text-5xl">🔐</div>
-      <h2 className="text-xl font-bold text-foreground">Quantos cadeados?</h2>
+      <h2 className="text-xl font-bold text-foreground">Sala Secreta</h2>
       <p className="text-muted-foreground">A turma responde em conjunto. Cada acerto abre um cadeado; erro conta 1⚛ e segue para o próximo enigma.</p>
       <div className="flex flex-wrap justify-center gap-3">
-        {QUESTION_COUNTS.map((n) => <Button key={n} size="lg" onClick={() => setGame({ puzzles: rounds(ESCAPE, n), id: Date.now() })}>{n}</Button>)}
+        <Button size="lg" onClick={() => setGame({ puzzles: rounds(ESCAPE, 5), id: Date.now() })}>Começar</Button>
       </div>
     </Card>
   );
-  return <GameScope id={game.id}><Room key={game.id} puzzles={game.puzzles} onFinish={onFinish} onExit={() => setGame(null)} /></GameScope>;
+  return <GameScope id={game.id}><ContinuousRound><Room key={game.id} puzzles={game.puzzles} onFinish={onFinish} onExit={() => setGame(null)} /></ContinuousRound></GameScope>;
 }

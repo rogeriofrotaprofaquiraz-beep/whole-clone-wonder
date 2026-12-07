@@ -2,13 +2,15 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ChemistryEra, EraResource } from "@/lib/chemistryEras";
 import ErasAdventure from "./ErasAdventure";
+import { ELEMENT_HISTORY, adventureRoundQuestion } from "@/lib/adventureProgress";
+import { CHEMISTRY_ERAS } from "@/lib/chemistryEras";
 
-const account = vi.hoisted(() => ({ admin: false, signedIn: false, rpc: vi.fn() }));
+const account = vi.hoisted(() => ({ admin: false, signedIn: false, rpc: vi.fn(), restored: {} as Record<string, unknown> }));
 
 vi.mock("@/components/game/GameCheckpoint", async () => {
   const React = await import("react");
   return {
-    useGameState: <T,>(_name: string, initial: T | (() => T)) => React.useState(initial),
+    useGameState: <T,>(name: string, initial: T | (() => T)) => React.useState(name in account.restored ? account.restored[name] as T : initial),
     useGameFinish: <T extends unknown[]>(finish: (...args: T) => unknown) => finish,
   };
 });
@@ -36,6 +38,7 @@ Object.defineProperty(Element.prototype, "scrollIntoView", { configurable: true,
 
 beforeEach(() => {
   scrollIntoView.mockClear(); account.admin = false; account.signedIn = false;
+  account.restored = {}; localStorage.clear();
   account.rpc.mockReset().mockImplementation(async (name: string) => ({ data: name === "has_role" ? account.admin : name === "start_adventure_run" ? "run-one" : { credited: 4, coins: 4 }, error: null }));
 });
 afterEach(cleanup);
@@ -154,4 +157,24 @@ it("depois de responder revela novos elementos da tabela e a jornada segue para 
   expect(within(revealed).getByText(/3\/118/)).toBeVisible();
   expect(within(revealed).getAllByRole("listitem").length).toBeGreaterThanOrEqual(2);
   expect(screen.getByRole("button", { name: /Viajar para Primeiros Metais/ })).toBeVisible();
+});
+
+it("continua em um novo ciclo mesmo com todos os 118 elementos revelados", async () => {
+  const finish = vi.fn();
+  const era = CHEMISTRY_ERAS[14];
+  account.restored = {
+    "ErasAdventure.ErasAdventure.started": true,
+    "ErasAdventure.ErasAdventure.eraIndex": 14,
+    "adventure.cycle": 3,
+    "adventure.elements": ELEMENT_HISTORY.map(item => item.symbol),
+    "ErasAdventure.ErasAdventure.discoveryOpen": true,
+    "ErasAdventure.ErasAdventure.selected": adventureRoundQuestion(era, 3).answer,
+    "ErasAdventure.ErasAdventure.experimentDone": true,
+  };
+  render(<ErasAdventure onFinish={finish} />);
+  fireEvent.click(screen.getByRole("button", { name: /Recomeçar as eras · Ciclo 5/ }));
+  expect(screen.getByText("Rodada 61")).toBeVisible();
+  expect(screen.getByText("118/118 elementos")).toBeVisible();
+  expect(screen.getByText("Ciclo 5 · difícil")).toBeVisible();
+  expect(finish).not.toHaveBeenCalled();
 });

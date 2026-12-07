@@ -8,6 +8,7 @@ import { LabSimulations } from "@/components/lab/LabSimulations";
 import { supabase } from "@/integrations/supabase/client";
 import { addCoins } from "@/lib/playerEconomy";
 import { REAGENTS, REACTIONS, mix, type Reaction } from "@/lib/labReactions";
+import { earnExperience } from "@/lib/gameExperience";
 
 
 
@@ -30,6 +31,7 @@ export default function Laboratorio() {
     if (r && !found.includes(r.product)) {
       setFound((f) => [...f, r.product]);
       const { data } = await supabase.auth.getSession();
+      earnExperience(data.session?.user.id ?? "guest", 4, `lab:${r.product}`);
       if (data.session) {
         await addCoins(data.session.user.id, 4);
         toast.success(`Novo composto descoberto! +4⚛`);

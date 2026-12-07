@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { addCoins } from "@/lib/playerEconomy";
 import MoleculeStructureBuilder from "@/components/game/MoleculeStructureBuilder";
 import {
-  QUESTION_COUNTS, coinsFor, MOLECULES, HUNT_ELEMENTS, PLANET, ESCAPE, CELLS, cellVoltage, rounds, norm, shuffle,
+  coinsFor, MOLECULES, HUNT_ELEMENTS, PLANET, ESCAPE, CELLS, cellVoltage, rounds, norm, shuffle,
 } from "@/lib/miniGames";
 import {
   stopLetters, HANG_WORDS, WHO_ITEMS, TIMELINES, pickTimeline, DETECTIVE_CASES, KID_PICTURES, KID_MOLECULES, type DetectiveCase,
@@ -78,7 +78,7 @@ async function payout(right: number, wrong: number) {
   const coins = coinsFor(right, wrong);
   const { data } = await supabase.auth.getSession();
   if (data.session && coins > 0) await addCoins(data.session.user.id, coins);
-  toast.success(`Fim! ${right} acertos, ${wrong} erros → +${coins}⚛`);
+  toast.success(`+${coins}⚛ · ${right} acertos, ${wrong} erros`);
 }
 
 const ALL_GAMES = [...CLASS_GAMES, ...GAMES];
@@ -153,9 +153,8 @@ function MinijogosContent() {
         {game && !info?.tool && !info?.own && !count && (
           <Card className="p-6 space-y-4 text-center">
             <h2 className="text-xl font-bold text-foreground">{info?.emoji} {info?.title}</h2>
-            <p className="text-muted-foreground">Quantas perguntas?</p>
             <div className="flex justify-center gap-3">
-              {QUESTION_COUNTS.map((n) => <Button key={n} size="lg" disabled={game === "detetive" && detectiveCases.length === 0} onClick={() => { setMatch(Date.now()); setCount(n); }}>{n}</Button>)}
+              <Button size="lg" disabled={game === "detetive" && detectiveCases.length === 0} onClick={() => { setMatch(Date.now()); setCount(1); }}>Começar</Button>
             </div>
           </Card>
         )}
@@ -270,22 +269,24 @@ function buildQuestions(game: GameKey, n: number, detectiveCases: DetectiveCase[
 
 function Runner({ game, count, detectiveCases, onExit }: { game: GameKey; count: number; detectiveCases: DetectiveCase[]; onExit: () => void }) {
   const [seed] = useGameState("runner.seed", () => Math.floor(Math.random() * 4294967296));
-  const finish = useGameFinish(payout);
-  const qs = useMemo(() => buildQuestions(game, count, detectiveCases, seed), [game, count, detectiveCases, seed]);
   const [i, setI] = useGameState("runner.i", 0);
+  const finish = useGameFinish(payout, i);
+  const qs = useMemo(() => buildQuestions(game, 1, detectiveCases, (seed + i * 7919) >>> 0), [game, detectiveCases, seed, i]);
   const [right, setRight] = useGameState("runner.right", 0);
   const [wrong, setWrong] = useGameState("runner.wrong", 0);
   const [fb, setFb] = useGameState<{ ok: boolean; why?: string } | null>("runner.feedback", null);
-  const done = i >= qs.length;
+  const [rewardPending, setRewardPending] = useState(false);
+  const done = qs.length === 0;
 
   const answer = (ok: boolean, why?: string) => {
     if (fb) return;
     setFb({ ok, why });
+    setRewardPending(true);
+    void Promise.resolve(finish(ok ? 1 : 0, ok ? 0 : 1)).finally(() => setRewardPending(false));
     ok ? setRight((r) => r + 1) : setWrong((w) => w + 1);
   };
   const next = () => {
     setFb(null);
-    if (i + 1 >= qs.length) finish(right, wrong);
     setI(i + 1);
   };
 
@@ -296,17 +297,17 @@ function Runner({ game, count, detectiveCases, onExit }: { game: GameKey; count:
       <Button onClick={onExit}>Jogar de novo</Button>
     </Card>
   );
-  const q = qs[i];
+  const q = qs[0];
   return (
     <Card className="p-6 space-y-4">
-      <p className="text-sm text-muted-foreground">Pergunta {i + 1} de {qs.length}</p>
+      <p className="text-sm text-muted-foreground">Pergunta {i + 1} · ∞</p>
       <h2 className="text-lg font-bold text-foreground">{q.prompt}</h2>
       <GameScope id={i}><div key={i} className={fb ? "pointer-events-none opacity-70" : ""}>{q.render(answer)}</div></GameScope>
       {fb && (
         <div className="space-y-2">
           <p className={`font-semibold ${fb.ok ? "text-primary" : "text-destructive"}`}>{fb.ok ? "✅ Acertou! +4⚛" : "❌ Errou. +1⚛"}</p>
           {fb.why && <p className="text-sm text-muted-foreground">{fb.why}</p>}
-          <Button onClick={next}>{i + 1 >= qs.length ? "Ver resultado" : "Próxima →"}</Button>
+          <Button disabled={rewardPending} onClick={next}>{rewardPending ? "Salvando resposta…" : "Próxima →"}</Button>
         </div>
       )}
     </Card>

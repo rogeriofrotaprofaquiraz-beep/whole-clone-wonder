@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { selectGameQuestions } from "@/lib/studentQuestions";
+import { earnExperience } from "@/lib/gameExperience";
 
 type Q = { id: string; question: string; options: string[]; correct_index: number; difficulty: number; explanation: string | null };
 
@@ -44,6 +45,12 @@ export function QuestionGate({ area, level, phase, onPass, topic }: { area: stri
 
   const answered = picked !== null;
   const right = picked === q.correct_index;
+  const answer = (index: number, option: string) => {
+    if (picked !== null) return;
+    setPicked(index);
+    logGameQuestion("Campeonato", q.question, option, String(q.options[q.correct_index]), index === q.correct_index).catch(() => {});
+    supabase.auth.getSession().then(({ data }) => earnExperience(data.session?.user.id ?? "guest", index === q.correct_index ? 4 : 1, `gate:${q.id}`));
+  };
   return (
     <Card className="p-6 space-y-4">
       <div className="flex justify-between text-xs font-bold text-muted-foreground">
@@ -55,9 +62,9 @@ export function QuestionGate({ area, level, phase, onPass, topic }: { area: stri
         {q.options.map((o, i) => {
           const cls = !answered ? "bg-card hover:bg-muted" : i === q.correct_index ? "bg-primary text-primary-foreground" : i === picked ? "bg-destructive text-destructive-foreground" : "bg-card opacity-60";
           return (
-            <button key={i} disabled={answered} onClick={() => { setPicked(i); logGameQuestion("Campeonato", q.question, String(o), String(q.options[q.correct_index]), i === q.correct_index).catch(() => {}); }} className={`text-left px-4 py-3 rounded-lg border-2 font-medium transition ${cls}`}>
+            <Button variant="outline" key={i} disabled={answered} onClick={() => answer(i, String(o))} className={`h-auto justify-start whitespace-normal text-left px-4 py-3 rounded-lg border-2 font-medium transition ${cls}`}>
               {String.fromCharCode(65 + i)}) {o}
-            </button>
+            </Button>
           );
         })}
       </div>

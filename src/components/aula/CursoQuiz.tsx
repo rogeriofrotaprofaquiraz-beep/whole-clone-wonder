@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { SlideView, parseSlide } from "./SlideEditor";
 import { selectGameQuestions } from "@/lib/studentQuestions";
 import type { StudyFilters } from "@/lib/studyFilters";
+import { earnExperience } from "@/lib/gameExperience";
 
 type Q = { id: string; question: string; options: any; correct_index: number; explanation: string | null; image_url: string | null; difficulty: number; slide_content: string | null };
 
@@ -53,7 +54,19 @@ export function CursoQuiz({ topic, content, level, filters }: { topic: string; c
     if (k === q.correct_index) setScore((s) => s + 1);
     const coins = k === q.correct_index ? 4 : 1;
     const { data } = await supabase.auth.getUser();
+    earnExperience(data.user?.id ?? "guest", coins, `course-quiz:${q.id}`);
     if (data.user) { await addCoins(data.user.id, coins); setEarned((e) => e + coins); toast.success(`+${coins} ${COIN_SYMBOL}`); }
+  };
+
+  const next = async () => {
+    if (i + 1 < qs.length) { setI(i + 1); setPick(null); return; }
+    setLoading(true);
+    try {
+      const data = await selectGameQuestions({ ...filters, topic, level: filters?.level ?? level, game: "Quiz do curso", count: 10 });
+      if (!data.length) { toast.info("Não há questões inéditas neste assunto. Escolha outro para continuar."); setI(qs.length); return; }
+      setQs(current => [...current, ...data as Q[]]); setI(i + 1); setPick(null);
+    } catch { toast.error("Não foi possível carregar as próximas perguntas. Tente novamente."); }
+    finally { setLoading(false); }
   };
 
   if (loading) return <Card className="p-6">Carregando questões do assunto…</Card>;
@@ -67,7 +80,7 @@ export function CursoQuiz({ topic, content, level, filters }: { topic: string; c
         Acertos valem: {DIFFICULTIES.map((d, k) => `${d.value}★ ${COINS_BY_DIFFICULTY[k]}${COIN_SYMBOL}`).join(" · ")}
       </div>
       {qs.length
-        ? <Button onClick={() => setStarted(true)}>Começar perguntas ({qs.length})</Button>
+        ? <Button onClick={() => setStarted(true)}>Começar perguntas</Button>
         : <p className="text-sm text-muted-foreground">Ainda não há questões no Banco para este assunto neste nível. O professor pode cadastrá-las informando o assunto no campo “aula”.</p>}
     </Card>
   );
@@ -75,13 +88,13 @@ export function CursoQuiz({ topic, content, level, filters }: { topic: string; c
     <Card className="p-6 text-center space-y-3">
       <div className="text-2xl font-black">Você acertou {score} de {qs.length}!</div>
       <div>Ganhou {earned} {COIN_SYMBOL}</div>
-      <Button onClick={() => setRound(r => r + 1)}>Novas perguntas</Button>
+      <Button onClick={() => setRound(r => r + 1)}>Continuar jogando</Button>
     </Card>
   );
   const q = qs[i];
   if (q.slide_content && slideSeen !== q.id) return (
     <Card className="p-8 space-y-4 min-h-[320px] flex flex-col justify-center">
-      <div className="text-xs text-muted-foreground">🖥️ Slide · Questão {i + 1}/{qs.length}</div>
+      <div className="text-xs text-muted-foreground">🖥️ Slide · Questão {i + 1}</div>
       {(() => { const slide = parseSlide(q.slide_content, q.image_url); return slide ? <SlideView slide={{ ...slide, image: q.image_url }} /> : null; })()}
       <Button onClick={() => setSlideSeen(q.id)}>Ir para a questão</Button>
     </Card>
@@ -90,7 +103,7 @@ export function CursoQuiz({ topic, content, level, filters }: { topic: string; c
   const d = Math.max(1, Math.min(5, q.difficulty));
   return (
     <Card className="p-6 space-y-4">
-      <div className="text-xs text-muted-foreground">Assunto: {topic} · Questão {i + 1}/{qs.length} · {"★".repeat(d)} {DIFFICULTIES[d - 1].label} · vale {COINS_BY_DIFFICULTY[d - 1]}{COIN_SYMBOL}</div>
+      <div className="text-xs text-muted-foreground">Assunto: {topic} · Questão {i + 1} · ∞ · {"★".repeat(d)} {DIFFICULTIES[d - 1].label} · vale {COINS_BY_DIFFICULTY[d - 1]}{COIN_SYMBOL}</div>
       {q.image_url && <img src={q.image_url} alt="" className="max-h-56 rounded-lg mx-auto" />}
       <div className="font-bold text-lg">{q.question}</div>
       <div className="grid gap-2">
@@ -104,7 +117,7 @@ export function CursoQuiz({ topic, content, level, filters }: { topic: string; c
       {pick !== null && (
         <>
           {q.explanation && <p className="text-sm text-muted-foreground">{q.explanation}</p>}
-          <Button onClick={() => { setI(i + 1); setPick(null); }}>Próxima</Button>
+          <Button onClick={() => void next()}>Próxima</Button>
         </>
       )}
     </Card>

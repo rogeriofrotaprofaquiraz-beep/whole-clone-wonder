@@ -3,6 +3,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Save, RotateCcw, Cloud, CloudOff } from "lucide-react";
 import { checkpointCacheKey, decodeCheckpoint, encodeCheckpoint } from "@/lib/gameCheckpoint";
+import GameExperience from "./GameExperience";
+import { ContinuousContext } from "./ContinuousRound";
+import { earnExperience } from "@/lib/gameExperience";
 
 type Store = { values: Record<string, unknown>; write: (key: string, value: unknown) => void; retire: () => void };
 const StoreContext = createContext<Store | null>(null);
@@ -85,14 +88,24 @@ export function useGameMemo<T>(name: string, factory: () => T, deps: unknown[]):
   }, [key, signature, store]);
 }
 
-export function useGameFinish<T extends unknown[]>(finish: (...args: T) => unknown) {
+export function useGameFinish<T extends unknown[]>(finish: (...args: T) => unknown, identity?: string | number) {
   const store = useContext(StoreContext);
   const scope = useContext(ScopeContext);
+  const completed = useContext(ContinuousContext);
   return (...args: T) => {
-    const key = `${scope}/reward-delivered`;
-    if (store?.values[key]) return;
+    const key = `${scope}/reward-delivered${identity === undefined ? "" : `:${identity}`}`;
+    if (store?.values[key]) { completed?.(); return; }
     store?.write(key, true);
-    return finish(...args);
+    const eventKey = `${key}/xp-event`;
+    const eventId = crypto.randomUUID();
+    store?.write(eventKey, eventId);
+    const result = finish(...args);
+    const [right, wrong] = args;
+    if (typeof right === "number" && typeof wrong === "number") {
+      supabase.auth.getSession().then(({ data }) => earnExperience(data.session?.user.id ?? "guest", right * 4 + wrong, eventId));
+    }
+    completed?.();
+    return result;
   };
 }
 
@@ -104,7 +117,7 @@ export default function GameCheckpoint({ gameKey, children }: { gameKey: string;
     return () => data.subscription.unsubscribe();
   }, []);
   if (owner === undefined) return <p className="p-4 text-muted-foreground" role="status">Carregando partida…</p>;
-  if (!owner) return <div className="space-y-3"><p className="text-sm text-muted-foreground">Entre na sua conta para guardar a partida.</p>{children}</div>;
+  if (!owner) return <div className="space-y-3"><GameExperience /><p className="text-sm text-muted-foreground">Entre na sua conta para guardar a partida.</p>{children}</div>;
   return <OwnedCheckpoint key={`${owner}:${gameKey}`} owner={owner} gameKey={gameKey}>{children}</OwnedCheckpoint>;
 }
 
@@ -180,6 +193,7 @@ function OwnedCheckpoint({ owner, gameKey, children }: { owner: string; gameKey:
   }
   if (!store) return <div className="p-4" role="status"><p className="text-muted-foreground">{status === "error" ? "Não foi possível abrir sua partida." : "Carregando sua partida…"}</p>{status === "error" && <Button variant="outline" onClick={() => setVersion((n) => n + 1)}>Tentar novamente</Button>}</div>;
   return <StoreContext.Provider value={store}><ScopeContext.Provider value="partida">
+    <GameExperience />
     <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
       <span className="flex items-center gap-2 text-xs text-muted-foreground" role="status">{status === "error" ? <CloudOff size={16} /> : <Cloud size={16} />}{status === "saving" ? "Salvando partida…" : status === "error" ? "Partida no aparelho; falta sincronizar" : "Partida salva"}</span>
       <div className="flex gap-2"><Button size="icon" variant="ghost" title="Salvar partida" aria-label="Salvar partida" onClick={() => void saveRef.current()}><Save size={16} /></Button><Button size="icon" variant="ghost" title="Nova partida" aria-label="Nova partida" onClick={() => setConfirmReset(true)}><RotateCcw size={16} /></Button></div>

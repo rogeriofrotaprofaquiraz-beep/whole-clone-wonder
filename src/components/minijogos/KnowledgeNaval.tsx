@@ -1,3 +1,4 @@
+import ContinuousRound from "@/components/game/ContinuousRound";
 import { useGameState, useGameMemo, useGameFinish, GameScope } from "@/components/game/GameCheckpoint";
 import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
@@ -26,7 +27,7 @@ function Game({ names, perTeam, onFinish, onExit }: {
   const [score, setScore] = useGameState("KnowledgeNaval.Game.score", { right: 0, wrong: 0 });
   const [done, setDone] = useGameState("KnowledgeNaval.Game.done", false);
   const team = turn % names.length;
-  const question = questions[turn];
+  const question = questions[turn % questions.length];
   const hits = useMemo(() => new Set([...shots].filter(([, shot]) => shot.hit).map(([cell]) => cell)), [shots]);
 
   const answer = (index: number) => {
@@ -52,7 +53,7 @@ function Game({ names, perTeam, onFinish, onExit }: {
     setCanShoot(false);
   };
   const next = () => {
-    if (navalAllSunk(fleet, hits) || turn + 1 >= questions.length) setDone(true);
+    if (navalAllSunk(fleet, hits)) setDone(true);
     else { setTurn((value) => value + 1); setPicked(null); setCanShoot(false); setMessage(""); }
   };
   useEffect(() => {
@@ -79,7 +80,7 @@ function Game({ names, perTeam, onFinish, onExit }: {
     <div className="space-y-4">
       <div className="grid gap-2 sm:grid-cols-2">{names.map((name, index) => <Card key={name} className={`p-3 text-center ${index === team ? "border-primary" : ""}`}><span className="font-bold text-foreground">{name}</span><p className="text-2xl font-black text-primary">{points[index]} <span className="text-sm font-normal text-muted-foreground">pontos</span></p></Card>)}</div>
       <Card className="space-y-4 p-4">
-        <p className="text-sm text-muted-foreground">Rodada {turn + 1} de {questions.length} · Vez da <b className="text-foreground">{names[team]}</b> · {hits.size}/{fleet.flatMap((ship) => ship.cells).length} partes atingidas</p>
+        <p className="text-sm text-muted-foreground">Rodada {turn + 1} · ∞ · Vez da <b className="text-foreground">{names[team]}</b> · {hits.size}/{fleet.flatMap((ship) => ship.cells).length} partes atingidas</p>
         <h2 className="text-lg font-bold text-foreground">{question.question}</h2>
         <div className="grid gap-2 sm:grid-cols-2">
           {question.options.map((option, index) => {
@@ -88,7 +89,7 @@ function Game({ names, perTeam, onFinish, onExit }: {
           })}
         </div>
         {message && <p className="text-sm font-semibold text-foreground" role="status">{message}</p>}
-        {picked !== null && !canShoot && <Button onClick={next}>{navalAllSunk(fleet, hits) || turn + 1 >= questions.length ? "Ver resultado" : "Próxima equipe →"}</Button>}
+        {picked !== null && !canShoot && <Button onClick={next}>{navalAllSunk(fleet, hits) ? "Ver resultado" : "Próxima equipe →"}</Button>}
       </Card>
       <Card className="p-3">
         <div className="mx-auto grid max-w-xl grid-cols-7 gap-1" aria-label="Tabuleiro da Batalha Naval">
@@ -116,5 +117,5 @@ function Game({ names, perTeam, onFinish, onExit }: {
 export default function KnowledgeNaval({ onFinish }: { onFinish: (right: number, wrong: number) => void }) {
   const [game, setGame] = useGameState<{ names: string[]; perTeam: number; id: number } | null>("KnowledgeNaval.KnowledgeNaval.game", null);
   if (!game) return <TeamGameSetup title="Batalha Naval do Conhecimento" emoji="🚢" description="Acertou a pergunta? Escolha a coordenada. A frota muda a cada partida e afundar um navio rende bônus." onStart={(names, perTeam) => setGame({ names, perTeam, id: Date.now() })} />;
-  return <GameScope id={game.id}><Game key={game.id} names={game.names} perTeam={game.perTeam} onFinish={onFinish} onExit={() => setGame(null)} /></GameScope>;
+  return <GameScope id={game.id}><ContinuousRound><Game key={game.id} names={game.names} perTeam={game.perTeam} onFinish={onFinish} onExit={() => setGame(null)} /></ContinuousRound></GameScope>;
 }

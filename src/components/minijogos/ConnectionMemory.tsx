@@ -1,3 +1,4 @@
+import ContinuousRound from "@/components/game/ContinuousRound";
 import { useGameState, useGameMemo, useGameFinish, GameScope } from "@/components/game/GameCheckpoint";
 import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
@@ -5,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { CONNECTION_SAMPLE, buildConnectionDeck, parseConnectionPairs, type ConnectionPair } from "@/lib/classroomGames";
-import { QUESTION_COUNTS, coinsFor, rounds } from "@/lib/miniGames";
+import { coinsFor, rounds } from "@/lib/miniGames";
 import { RACE_TEAM_NAMES } from "@/lib/teamRace";
 
 function Setup({ onStart }: { onStart: (pairs: ConnectionPair[], names: string[], explain: boolean) => void }) {
@@ -23,7 +24,7 @@ function Setup({ onStart }: { onStart: (pairs: ConnectionPair[], names: string[]
       <div className="space-y-2 text-center"><p className="text-sm font-semibold text-foreground">Equipes</p><div className="flex justify-center gap-2">{[2, 3, 4].map((count) => <Button key={count} variant={teams === count ? "default" : "outline"} onClick={() => setTeams(count)}>{count}</Button>)}</div></div>
       <div className="grid gap-2 sm:grid-cols-2">{names.slice(0, teams).map((name, index) => <Input key={index} value={name} aria-label={`Nome da equipe ${index + 1}`} onChange={(event) => setNames((all) => all.map((item, i) => i === index ? event.target.value : item))} />)}</div>
       <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3 text-sm text-foreground"><input type="checkbox" className="mt-1 h-4 w-4" checked={explain} onChange={(event) => setExplain(event.target.checked)} /><span><b>Modo explicar a conexão</b><br /><span className="text-muted-foreground">O par só vale ponto depois que a equipe explicar a ligação em voz alta e o professor confirmar.</span></span></label>
-      <div className="space-y-2 text-center"><p className="text-sm font-semibold text-foreground">Número de pares</p><div className="flex flex-wrap justify-center gap-2">{QUESTION_COUNTS.map((count) => <Button key={count} size="lg" disabled={pairs.length < count} onClick={() => onStart(pairs.slice(0, count), names.slice(0, teams).map((name, index) => name.trim() || RACE_TEAM_NAMES[index]), explain)}>{count}</Button>)}</div></div>
+      <div className="text-center"><Button size="lg" disabled={pairs.length < 2} onClick={() => onStart(pairs.slice(0, 5), names.slice(0, teams).map((name, index) => name.trim() || RACE_TEAM_NAMES[index]), explain)}>Começar</Button></div>
     </Card>
   );
 }
@@ -112,5 +113,5 @@ function Game({ source, names, explain, onFinish, onExit }: {
 export default function ConnectionMemory({ onFinish }: { onFinish: (right: number, wrong: number) => void }) {
   const [game, setGame] = useGameState<{ pairs: ConnectionPair[]; names: string[]; explain: boolean; id: number } | null>("ConnectionMemory.ConnectionMemory.game", null);
   if (!game) return <Setup onStart={(pairs, names, explain) => setGame({ pairs, names, explain, id: Date.now() })} />;
-  return <GameScope id={game.id}><Game key={game.id} source={game.pairs} names={game.names} explain={game.explain} onFinish={onFinish} onExit={() => setGame(null)} /></GameScope>;
+  return <GameScope id={game.id}><ContinuousRound><Game key={game.id} source={game.pairs} names={game.names} explain={game.explain} onFinish={onFinish} onExit={() => setGame(null)} /></ContinuousRound></GameScope>;
 }

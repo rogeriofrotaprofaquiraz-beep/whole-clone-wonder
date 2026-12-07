@@ -1,3 +1,4 @@
+import ContinuousRound from "@/components/game/ContinuousRound";
 import { useGameState, useGameFinish, GameScope } from "@/components/game/GameCheckpoint";
 import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
@@ -38,7 +39,7 @@ function Game({ names, perTeam, onFinish, onExit }: {
     if (ok) setPoints((all) => all.map((value, i) => i === team ? value + active.value : value));
   };
   const next = () => {
-    if (turn + 1 >= totalTurns || used.size >= QUIZ_SHOW_CATEGORIES.length * QUIZ_VALUES.length) setDone(true);
+    if (used.size >= QUIZ_SHOW_CATEGORIES.length * QUIZ_VALUES.length) setDone(true);
     else { setTurn((value) => value + 1); setActive(null); setPicked(null); }
   };
   useEffect(() => {
@@ -65,7 +66,7 @@ function Game({ names, perTeam, onFinish, onExit }: {
       <div className="grid gap-2 sm:grid-cols-2">
         {names.map((name, index) => <Card key={name} className={`p-3 text-center ${index === team ? "border-primary" : ""}`}><span className="font-bold text-foreground">{name}</span><p className="text-2xl font-black text-primary">{points[index]} <span className="text-sm font-normal text-muted-foreground">pontos</span></p></Card>)}
       </div>
-      <p className="text-center text-sm text-muted-foreground">Rodada {turn + 1} de {totalTurns} · <b className="text-foreground">{names[team]}</b> escolhe categoria e valor</p>
+      <p className="text-center text-sm text-muted-foreground">Rodada {turn + 1} · ∞ · <b className="text-foreground">{names[team]}</b> escolhe categoria e valor</p>
       <Card className="overflow-x-auto p-3">
         <div className="grid min-w-[650px] grid-cols-6 gap-2" aria-label="Painel do Quiz Show">
           {QUIZ_SHOW_CATEGORIES.map((category) => <div key={category.name} className="flex min-h-16 items-center justify-center rounded-lg bg-primary p-2 text-center text-xs font-black uppercase text-primary-foreground">{category.name}</div>)}
@@ -90,7 +91,7 @@ function Game({ names, perTeam, onFinish, onExit }: {
             <div className="space-y-3" role="status">
               <p className={`font-semibold ${picked === question.answer ? "text-primary" : "text-destructive"}`}>{picked === question.answer ? `✅ +${active.value} pontos para ${names[team]} e +4⚛` : `❌ Sem pontos nesta rodada. Resposta: ${question.options[question.answer]}. +1⚛`}</p>
               <p className="text-sm text-muted-foreground">{question.why}</p>
-              <Button onClick={next}>{turn + 1 >= totalTurns || used.size >= 30 ? "Ver resultado" : "Voltar ao painel →"}</Button>
+              <Button onClick={next}>{used.size >= 30 ? "Ver resultado" : "Voltar ao painel →"}</Button>
             </div>
           )}
         </Card>
@@ -102,5 +103,5 @@ function Game({ names, perTeam, onFinish, onExit }: {
 export default function QuizShow({ onFinish }: { onFinish: (right: number, wrong: number) => void }) {
   const [game, setGame] = useGameState<{ names: string[]; perTeam: number; id: number } | null>("QuizShow.QuizShow.game", null);
   if (!game) return <TeamGameSetup title="Quiz Show" emoji="🎛️" description="Escolham uma categoria e um valor de 100 a 500. Cada acerto soma os pontos da casa." onStart={(names, perTeam) => setGame({ names, perTeam, id: Date.now() })} />;
-  return <GameScope id={game.id}><Game key={game.id} names={game.names} perTeam={game.perTeam} onFinish={onFinish} onExit={() => setGame(null)} /></GameScope>;
+  return <GameScope id={game.id}><ContinuousRound><Game key={game.id} names={game.names} perTeam={game.perTeam} onFinish={onFinish} onExit={() => setGame(null)} /></ContinuousRound></GameScope>;
 }

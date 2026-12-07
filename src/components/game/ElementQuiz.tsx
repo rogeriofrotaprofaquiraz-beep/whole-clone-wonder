@@ -13,7 +13,6 @@ import { loadAnsweredQuestions, unansweredFirst, logGameQuestion } from "@/compo
 import { loadSeen, pickUnseen, quizCoins, saveSeen, summarize, ReportRow } from "@/lib/questionPicker";
 import { selectGameQuestions } from "@/lib/studentQuestions";
 import { StudyFiltersPanel, useStudyFilters } from "@/components/game/StudyFiltersPanel";
-import { QUESTION_COUNTS } from "@/lib/miniGames";
 
 type Q = { id: string; prompt: string; options: string[]; correct: string; difficulty: number; explanation?: string | null; image?: string | null };
 const shuffle = <T,>(a: T[]) => [...a].sort(() => Math.random() - 0.5);
@@ -29,17 +28,19 @@ export const ElementQuiz = () => {
   const [selected, setSelected] = useGameState<string | null>("ElementQuiz.component.selected", null);
   const [report, setReport] = useGameState<ReportRow[]>("ElementQuiz.component.report", []);
 
-  const start = async () => {
+  const start = async (continuing = false) => {
     setState("loading");
     let picked;
-    try { picked = await selectGameQuestions({ ...study.filters, game: "Quiz", count }); }
+    try { picked = await selectGameQuestions({ ...study.filters, game: "Quiz", count: 10 }); }
     catch { toast.error("Não foi possível carregar as perguntas"); setState("empty"); return; }
     if (!picked.length) { setState("empty"); return; }
     setQuestions(picked.map((r: any) => ({
       id: r.id, prompt: r.question, options: shuffle(r.options.map(String)), correct: String(r.options[r.correct_index]),
       difficulty: r.difficulty ?? 2, explanation: r.explanation, image: r.image_url,
     })));
-    setIdx(0); setCoins(0); setSelected(null); setReport([]); setState("playing");
+    setIdx(0); setSelected(null);
+    if (!continuing) { setCoins(0); setReport([]); }
+    setState("playing");
   };
 
   const cur = questions[idx];
@@ -69,7 +70,7 @@ export const ElementQuiz = () => {
     if (!selected || state !== "playing") return;
     const timer = setTimeout(() => {
       if (idx + 1 < questions.length) { setIdx((i) => i + 1); setSelected(null); }
-      else setState("end");
+      else void start(true);
     }, 2200);
     return () => clearTimeout(timer);
   }, [selected, idx, state]);
@@ -82,8 +83,7 @@ export const ElementQuiz = () => {
       <div className={`${shell} space-y-4 p-6 text-center`}>
         <h2 className="text-xl font-black">Preparar o Campeonato</h2>
         <p className="text-sm text-muted-foreground">As perguntas seguem os cursos liberados pelo professor e os filtros escolhidos.</p>
-        <div className="flex flex-wrap justify-center gap-2">{QUESTION_COUNTS.map((value) => <Button key={value} variant={count === value ? "default" : "outline"} onClick={() => setCount(value)}>{value} perguntas</Button>)}</div>
-        <Button size="lg" disabled={study.loading} onClick={start}>Começar</Button>
+        <Button size="lg" disabled={study.loading} onClick={() => void start()}>Começar</Button>
       </div>
     </div>
   );
@@ -125,7 +125,7 @@ export const ElementQuiz = () => {
             </li>
           ))}
         </ol>
-        <div className="flex flex-wrap justify-center gap-2"><Button variant="outline" onClick={() => setState("setup")}>Alterar disciplinas</Button><Button size="lg" onClick={start}>Nova rodada (perguntas novas)</Button></div>
+        <div className="flex flex-wrap justify-center gap-2"><Button variant="outline" onClick={() => setState("setup")}>Alterar disciplinas</Button><Button size="lg" onClick={() => void start(true)}>Continuar jogando</Button></div>
       </div>
     );
   }
@@ -133,11 +133,11 @@ export const ElementQuiz = () => {
   return (
     <div className={`${shell} p-6 md:p-8 space-y-6 max-w-3xl mx-auto`}>
       <div className="flex justify-between items-center font-mono">
-        <Badge variant="outline">Questão {idx + 1}/{questions.length}</Badge>
+        <Badge variant="outline">Questão {report.length + (selected ? 0 : 1)} · ∞</Badge>
         <Badge variant="secondary"><Zap className="h-3 w-3 mr-1" />{levelLabel(cur.difficulty)} · {quizCoins(cur.difficulty)} ⚛</Badge>
         <Badge>{coins} ⚛</Badge>
       </div>
-      <div className="h-1 rounded bg-muted"><div className="h-full rounded bg-primary transition-all" style={{ width: `${(idx / questions.length) * 100}%` }} /></div>
+      <Button variant="ghost" size="sm" onClick={() => setState("end")}>Pausar e ver resultados</Button>
       {cur.image && <img src={cur.image} alt="" className="max-h-56 mx-auto rounded-xl" />}
       <h3 className="text-xl font-bold text-center">{cur.prompt}</h3>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

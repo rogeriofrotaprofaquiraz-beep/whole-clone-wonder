@@ -22,12 +22,14 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import EraStoryCard from "./EraStoryCard";
 import { ERA_TOOLS, eraTool, type EraTool } from "@/lib/eraStories";
 import { consumedResourceId, eraExperiment, sequenceClues, sequenceFeedback, sequenceMatches, type SequenceAttempt } from "@/lib/eraExperiments";
+import { earnExperience } from "@/lib/gameExperience";
 
 const ZERO: AdventureDirection = { x: 0, z: 0 };
 
 export default function ErasAdventure({ onFinish }: { onFinish: (right: number, wrong: number) => void }) {
   const finishGame = useGameFinish(() => onFinish(0, 0));
   const [runId, setRunId] = useGameState<string | null>("adventure.runId", null);
+  const [guestRun] = useGameState("adventure.xpJourney", () => crypto.randomUUID());
   const [earned, setEarned] = useGameState("adventure.earned", 0);
   const [admin, setAdmin] = useState(false);
   const [wallet, setWallet] = useState(0);
@@ -268,11 +270,17 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
       setWallet(result.coins);
       setEarned(value => value + result.credited);
       setRewardMessage(result.credited === 0 ? "Esta era já foi premiada nesta jornada." : `+${result.credited}⚛ na carteira`);
+      if (result.credited > 0) {
+        const { data: session } = await supabase.auth.getSession();
+        if (session.session) earnExperience(session.session.user.id, result.credited, `adventure:${currentRun}:${round}`);
+      }
     }
     setSelected(index);
     const ok = index === question.answer;
+    if (!currentRun) earnExperience("guest", ok ? 4 : 1, `adventure:${guestRun}:${round}`);
     setScore((current) => ({ right: current.right + (ok ? 1 : 0), wrong: current.wrong + (ok ? 0 : 1) }));
     const next = revealElements(elements, era, ok);
+    if (!tableComplete(elements) && tableComplete(next)) toast.success("Parabéns! Os 118 elementos foram revelados. Sua aventura continua!");
     setLastReveal(next.filter((symbol) => !elements.includes(symbol)));
     setElements(next);
     answerBusy.current = false;
@@ -322,7 +330,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
     toast.success(`🌳 A árvore caiu! +${branches} galhos guardados.`);
   }
   function advance() {
-    if (tableComplete(elements)) { setDone(true); return; }
+    setDone(false);
     if (eraIndex + 1 >= ERAS_PER_CYCLE) {
       setCycle((value) => value + 1); setEraIndex(0);
       toast.success(`🔁 Ciclo ${cycle + 2}: as eras recomeçam com perguntas mais difíceis e garimpo mais demorado.`);
@@ -339,7 +347,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
         <h2 className="text-2xl font-black text-foreground">Aventura dos Elementos</h2>
         <p className="text-muted-foreground">Explore um mundo 3D com seu herói de corpo inteiro. Reúna os recursos, descubra a ordem do preparo e realize cada etapa na bancada antes de avançar da Pré-História ao núcleo atômico.</p>
         <p className="text-sm text-foreground">Use <b>WASD ou as setas</b>; no celular, use o controle em oito direções. Descubra o fogo, guarde galhos, acenda tochas e proteja-se dos predadores à noite.</p>
-        <p className="text-sm text-foreground">As rodadas não têm limite: a jornada continua até você revelar os <b>{TOTAL_ELEMENTS} elementos</b> da tabela periódica. Depois da última era, tudo recomeça com perguntas mais difíceis. Seu progresso fica salvo e você continua de onde parou.</p>
+        <p className="text-sm text-foreground">As rodadas não têm limite: revele os <b>{TOTAL_ELEMENTS} elementos</b> e continue explorando novos ciclos. Depois da última era, tudo recomeça com perguntas mais difíceis. Seu progresso fica salvo e você continua de onde parou.</p>
         <p className="text-sm text-muted-foreground">Na Pré-História, pegue primeiro uma <b>pedra de mão</b> para garimpar sílex e minérios, como faziam os primeiros humanos.</p>
         <Button size="lg" disabled={loading} onClick={start}>{loading ? "Construindo o mundo…" : "Entrar na aventura"}</Button>
       </Card>
@@ -353,7 +361,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
       <p className="text-foreground">{tableComplete(elements) ? <>Você revelou os {TOTAL_ELEMENTS} elementos da tabela periódica em {round + 1} rodadas!</> : <>Você chegou a <b>{era.name}</b> e revelou {elements.length} de {TOTAL_ELEMENTS} elementos.</>}</p>
       <p className="text-foreground">✅ {score.right} acertos · ❌ {score.wrong} erros · {earned}⚛ recebidos</p>
       <DiscoveryJournal ids={discovered} />
-      {!tableComplete(elements) && <Button onClick={() => { setDone(false); advance(); }}>Continuar até completar a tabela</Button>}
+      <Button onClick={advance}>Continuar a aventura</Button>
       <Button variant={tableComplete(elements) ? "default" : "outline"} onClick={() => setStarted(false)}>Nova jornada</Button>
       {adminControls}
       <Button variant="outline" onClick={() => setWardrobeOpen(true)}>Personalizar personagem</Button>{wardrobe}
@@ -509,7 +517,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
               {craftedTools.includes(tool.id) ? <Button variant="secondary" disabled={tool.model === "torch" && (survival.wood < 1 || survival.torchLit)} onClick={() => useTool(tool)}>{survival.torchLit && tool.model === "torch" ? `Tocha acesa · ${formatFuel(survival.torchFuel)}` : `${tool.action} no cenário`}</Button> : <Button variant="secondary" onClick={() => craftTool(tool)}>Montar {tool.name}</Button>}
               {activeToolId === tool.id && toolMessage && <p role="status" className="text-sm text-foreground">{toolMessage}</p>}
             </section>
-            <Button onClick={advance}>{tableComplete(elements) ? "Concluir jornada: tabela completa!" : eraIndex + 1 >= ERAS_PER_CYCLE ? `Recomeçar as eras · Ciclo ${cycle + 2} (mais difícil) →` : `Viajar para ${CHEMISTRY_ERAS[eraIndex + 1].name} →`}</Button>
+            <Button onClick={advance}>{eraIndex + 1 >= ERAS_PER_CYCLE ? `Recomeçar as eras · Ciclo ${cycle + 2} (mais difícil) →` : `Viajar para ${CHEMISTRY_ERAS[eraIndex + 1].name} →`}</Button>
           </div>}
         </Card>
       )}

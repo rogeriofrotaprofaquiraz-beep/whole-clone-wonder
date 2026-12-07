@@ -1,9 +1,10 @@
+import ContinuousRound from "@/components/game/ContinuousRound";
 import { useGameState, useGameMemo, useGameFinish, GameScope } from "@/components/game/GameCheckpoint";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { QUESTION_COUNTS, coinsFor, rounds } from "@/lib/miniGames";
+import { coinsFor, rounds } from "@/lib/miniGames";
 import { parseSecretWords, SECRET_WORD_SAMPLE, type SecretWord } from "@/lib/classroomGames";
 import { playGameTone } from "@/lib/gameSound";
 
@@ -28,12 +29,7 @@ function Setup({ onStart }: { onStart: (words: SecretWord[], count: number, seco
         <p className="text-sm font-semibold text-foreground">Tempo para cada palavra</p>
         <div className="flex flex-wrap gap-2">{[30, 60, 90].map((n) => <Button key={n} variant={seconds === n ? "default" : "outline"} onClick={() => setSeconds(n)}>{n} segundos</Button>)}</div>
       </div>
-      <div className="space-y-2 text-center">
-        <p className="text-sm font-semibold text-foreground">Quantas palavras?</p>
-        <div className="flex flex-wrap justify-center gap-2">
-          {QUESTION_COUNTS.map((n) => <Button key={n} size="lg" disabled={!words.length} onClick={() => onStart(words, n, seconds)}>{n}</Button>)}
-        </div>
-      </div>
+      <Button size="lg" disabled={!words.length} onClick={() => onStart(words, 5, seconds)}>Começar</Button>
     </Card>
   );
 }
@@ -42,16 +38,16 @@ function Game({ source, count, seconds, onFinish, onExit }: {
   source: SecretWord[]; count: number; seconds: number;
   onFinish: (right: number, wrong: number) => void; onExit: () => void;
 }) {
-  const finishGame = useGameFinish(onFinish);
   const words = useGameMemo("SecretWord.Game.words", () => rounds(source, count), [source, count]);
   const [index, setIndex] = useGameState("SecretWord.Game.index", 0);
+  const finishGame = useGameFinish(onFinish, index);
   const [left, setLeft] = useGameState("SecretWord.Game.left", seconds);
   const [result, setResult] = useGameState<Result | null>("SecretWord.Game.result", null);
   const [score, setScore] = useGameState("SecretWord.Game.score", { right: 0, wrong: 0 });
   const [done, setDone] = useGameState("SecretWord.Game.done", false);
   const [sound, setSound] = useGameState("SecretWord.Game.sound", true);
   const resultRef = useRef<Result | null>(result);
-  const word = words[index];
+  const word = words[index % words.length];
 
   const settle = (ok: boolean, reason: string) => {
     if (resultRef.current) return;
@@ -59,6 +55,7 @@ function Game({ source, count, seconds, onFinish, onExit }: {
     const next = { ok, reason };
     resultRef.current = next;
     setResult(next);
+    finishGame(ok ? 1 : 0, ok ? 0 : 1);
     setScore((s) => ({ right: s.right + (ok ? 1 : 0), wrong: s.wrong + (ok ? 0 : 1) }));
   };
 
@@ -70,13 +67,12 @@ function Game({ source, count, seconds, onFinish, onExit }: {
   });
 
   useEffect(() => {
-    if (done) finishGame(score.right, score.wrong);
+    // Each word has already been rewarded.
     // a recompensa é enviada uma única vez, ao abrir o resultado
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [done]);
 
   const next = () => {
-    if (index + 1 >= words.length) { setDone(true); return; }
     setIndex((i) => i + 1);
     setLeft(seconds);
     resultRef.current = null;
@@ -95,7 +91,7 @@ function Game({ source, count, seconds, onFinish, onExit }: {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
-        <span>Palavra {index + 1} de {words.length}</span>
+        <span>Palavra {index + 1}</span>
         <div className="flex items-center gap-2">
           <span>✅ {score.right} · ❌ {score.wrong}</span>
           <Button size="sm" variant="ghost" aria-label={sound ? "Desligar som" : "Ligar som"} onClick={() => setSound((on) => !on)}>{sound ? "🔊" : "🔇"}</Button>
@@ -120,7 +116,7 @@ function Game({ source, count, seconds, onFinish, onExit }: {
             <Button size="lg" variant="secondary" onClick={() => settle(false, "Palavra pulada.")}>↷ Pular</Button>
             <Button size="lg" variant="destructive" onClick={() => settle(false, "Uma palavra proibida foi dita.")}>✕ Falou proibida</Button>
           </div>
-        ) : <Button size="lg" className="w-full" onClick={next}>{index + 1 >= words.length ? "Ver resultado" : "Próxima palavra →"}</Button>}
+        ) : <Button size="lg" className="w-full" onClick={next}>Próxima palavra →</Button>}
       </Card>
       <p className="text-center text-xs text-muted-foreground">Mostre a tela apenas para quem explica. O professor confirma o resultado de cada rodada.</p>
     </div>
@@ -130,5 +126,5 @@ function Game({ source, count, seconds, onFinish, onExit }: {
 export default function SecretWordGame({ onFinish }: { onFinish: (right: number, wrong: number) => void }) {
   const [game, setGame] = useGameState<{ words: SecretWord[]; count: number; seconds: number; id: number } | null>("SecretWord.SecretWordGame.game", null);
   if (!game) return <Setup onStart={(words, count, seconds) => setGame({ words, count, seconds, id: Date.now() })} />;
-  return <GameScope id={game.id}><Game key={game.id} source={game.words} count={game.count} seconds={game.seconds} onFinish={onFinish} onExit={() => setGame(null)} /></GameScope>;
+  return <GameScope id={game.id}><ContinuousRound><Game key={game.id} source={game.words} count={game.count} seconds={game.seconds} onFinish={onFinish} onExit={() => setGame(null)} /></ContinuousRound></GameScope>;
 }
