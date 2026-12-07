@@ -223,6 +223,42 @@ export type Database = {
           },
         ]
       }
+      adventure_round_rewards: {
+        Row: {
+          coins: number
+          correct: boolean
+          created_at: string
+          round: number
+          run_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          coins: number
+          correct: boolean
+          created_at?: string
+          round: number
+          run_id: string
+          user_id: string
+        }
+        Update: {
+          coins?: number
+          correct?: boolean
+          created_at?: string
+          round?: number
+          run_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "adventure_round_rewards_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "adventure_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       adventure_runs: {
         Row: {
           created_at: string
@@ -2741,6 +2777,10 @@ export type Database = {
       adventure_equip_item: { Args: { _item: string }; Returns: Json }
       answer_adventure_era: {
         Args: { _answer: number; _era: number; _run: string }
+        Returns: Json
+      }
+      answer_adventure_round: {
+        Args: { _answer: number; _round: number; _run: string }
         Returns: Json
       }
       answer_game_question: {

@@ -1,9 +1,10 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import type { ChemistryEra, EraResource } from "@/lib/chemistryEras";
+import { eraProduct, type ChemistryEra, type EraResource } from "@/lib/chemistryEras";
 import { applyStudioEnvironment, buildResourceModel, rockGeometry, surfaceTexture } from "@/game/render/adventureModels";
 import { cameraRelativeMovement, isNight, stepSurvival, survivalProtection, type AdventureDirection, type AdventureSurvival } from "@/game/sim/adventureSurvival";
-import { historicalOutfit } from "@/lib/adventureOutfits";
+import { makeAdventureAvatar } from "@/game/render/adventureAvatar";
+import { BRANCHES_PER_TREE, TREE_HITS, isMineral, miningHits } from "@/lib/adventureProgress";
 import type { EraTool } from "@/lib/eraStories";
 import { eraExperiment, type ReactionEffect } from "@/lib/eraExperiments";
 import { Button } from "@/components/ui/button";
@@ -22,8 +23,12 @@ export type AdventureDemonstration = {
   observation: string;
   resourceIds: string[];
   effect: ReactionEffect;
+  product: { name: string; icon: string };
   onAdvance: () => void;
 };
+
+/** Duração da animação de cada etapa na bancada (pegar, levar e juntar). */
+export const BENCH_STEP_SECONDS = 2.4;
 
 function tokenColor(name: string) {
   const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim().split(/\s+/);
@@ -236,71 +241,12 @@ function makeHeldTool(tool: EraTool) {
 }
 
 function makeAvatar(avatar: AdventureAvatar, eraIndex: number) {
-  const group = new THREE.Group();
-  const skin = customColor(avatar.skin_tone, "--world-skin");
-  const hair = customColor(avatar.hair_color, "--world-hair");
-  const costume = historicalOutfit(eraIndex);
-  const clothing = tokenColor(avatar.outfit === "outfit_heroi" ? "--world-fire" : avatar.outfit === "outfit_futurista" ? "--world-water" : costume.kind === "hide" ? "--world-wood" : costume.kind === "armor" ? "--world-metal" : "--primary");
-  group.userData.costume = costume.kind;
-  const torso = mesh(new THREE.CapsuleGeometry(0.36, 0.55, 12, 32), clothing); torso.position.y = 1.55; torso.scale.z = 0.7; group.add(torso);
-  (torso.material as THREE.MeshStandardMaterial).roughness = 0.62;
-  const collar = mesh(new THREE.TorusGeometry(0.2, 0.035, 10, 32), tokenColor("--world-label")); collar.rotation.x = Math.PI / 2; collar.position.set(0, 2, 0); collar.scale.z = 0.7; group.add(collar);
-  const neck = mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.2, 16), skin); neck.position.y = 2.1; group.add(neck);
-  const head = mesh(new THREE.SphereGeometry(0.34, 48, 32), skin); head.position.y = 2.45; head.scale.set(0.92, 1.05, 0.95); group.add(head);
-  (head.material as THREE.MeshStandardMaterial).roughness = 0.58;
-  for (const x of [-0.32, 0.32]) { const ear = mesh(new THREE.SphereGeometry(0.075, 20, 16), skin); ear.scale.set(0.55, 1, 0.5); ear.position.set(x, 2.44, 0); group.add(ear); }
-  const hairTop = mesh(new THREE.SphereGeometry(0.36, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.55), hair); hairTop.position.set(0, 2.5, -0.02); group.add(hairTop);
-  for (let index = 0; index < 5; index++) { const lock = mesh(new THREE.CapsuleGeometry(0.055, 0.2, 6, 12), hair); lock.position.set((index - 2) * 0.11, 2.54 - Math.abs(index - 2) * 0.025, 0.27); lock.rotation.z = (index - 2) * -0.12; group.add(lock); }
-  const eyeMaterial = new THREE.MeshStandardMaterial({ color: tokenColor("--world-label-bg"), roughness: 0.2 });
-  const irisMaterial = new THREE.MeshStandardMaterial({ color: tokenColor("--world-label"), roughness: 0.15 });
-  for (const x of [-0.12, 0.12]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.065, 24, 16), eyeMaterial); eye.scale.set(1, 0.72, 0.38); eye.position.set(x, 2.48, 0.3); group.add(eye);
-    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.028, 20, 12), irisMaterial); pupil.position.set(x, 2.48, 0.34); group.add(pupil);
-    const brow = mesh(new THREE.BoxGeometry(0.12, 0.022, 0.025), hair); brow.position.set(x, 2.59, 0.3); brow.rotation.z = x < 0 ? -0.08 : 0.08; group.add(brow);
-  }
-  const nose = mesh(new THREE.SphereGeometry(0.052, 20, 16), skin); nose.scale.set(0.65, 1, 0.85); nose.position.set(0, 2.4, 0.34); group.add(nose);
-  const mouth = mesh(new THREE.TorusGeometry(0.072, 0.012, 8, 24, Math.PI), tokenColor("--world-label")); mouth.position.set(0, 2.31, 0.3); mouth.rotation.z = Math.PI; group.add(mouth);
-  const limbs: THREE.Object3D[] = [];
-  for (const x of [-0.5, 0.5]) {
-    const pivot = new THREE.Group(); pivot.position.set(x, 1.95, 0);
-    const sleeve = mesh(new THREE.CapsuleGeometry(0.12, 0.26, 8, 20), clothing); sleeve.position.y = -0.2; pivot.add(sleeve);
-    const arm = mesh(new THREE.CapsuleGeometry(0.095, 0.42, 8, 20), skin); arm.position.y = -0.56; pivot.add(arm);
-    const hand = mesh(new THREE.SphereGeometry(0.12, 24, 16), skin); hand.scale.set(0.8, 1.05, 0.65); hand.position.y = -0.86; pivot.add(hand);
-    if (avatar.accessories?.includes("acc_luvas")) { const glove = mesh(new THREE.SphereGeometry(0.12, 16, 12), tokenColor("--world-label")); glove.position.y = -0.82; pivot.add(glove); }
-    group.add(pivot); limbs.push(pivot);
-  }
-  for (const x of [-0.2, 0.2]) {
-    const pivot = new THREE.Group(); pivot.position.set(x, 1.0, 0);
-    const leg = mesh(new THREE.CapsuleGeometry(0.13, 0.62, 8, 20), clothing); leg.position.y = -0.48; pivot.add(leg);
-    const shoe = mesh(new THREE.CapsuleGeometry(0.12, 0.2, 8, 20), tokenColor("--world-label-bg")); shoe.rotation.x = Math.PI / 2; shoe.position.set(0, -0.92, 0.09); pivot.add(shoe);
-    const sole = mesh(new THREE.BoxGeometry(0.23, 0.045, 0.36), tokenColor("--world-label")); sole.position.set(0, -1.0, 0.09); pivot.add(sole);
-    group.add(pivot); limbs.push(pivot);
-  }
-  if (["hide", "tunic", "robe", "labcoat"].includes(costume.kind)) {
-    const length = costume.kind === "robe" ? 1.5 : costume.kind === "hide" ? 0.55 : 1.05;
-    const coat = mesh(new THREE.CylinderGeometry(0.39, 0.57, length, costume.kind === "hide" ? 8 : 24, 1, true), costume.kind === "labcoat" ? tokenColor("--world-label") : clothing);
-    coat.position.set(0, costume.kind === "robe" ? 1.0 : 1.3, 0); coat.scale.z = 0.75; group.add(coat);
-  }
-  if (costume.kind === "armor") {
-    const plate = mesh(new THREE.SphereGeometry(0.4, 24, 16), tokenColor("--world-metal")); plate.scale.set(1, 1.3, 0.45); plate.position.set(0, 1.65, 0.18); group.add(plate);
-    for (const x of [-0.43, 0.43]) { const shoulder = mesh(new THREE.SphereGeometry(0.2, 16, 12), tokenColor("--world-metal")); shoulder.position.set(x, 1.96, 0); group.add(shoulder); }
-  }
-  if (costume.kind === "waistcoat") {
-    const vest = mesh(new THREE.BoxGeometry(0.5, 0.65, 0.13), tokenColor("--world-label")); vest.position.set(0, 1.62, 0.27); group.add(vest);
-    for (const y of [1.45, 1.65, 1.85]) { const button = mesh(new THREE.SphereGeometry(0.025, 8, 8), tokenColor("--world-metal")); button.position.set(0, y, 0.35); group.add(button); }
-  }
-  if (costume.kind === "robe" && eraIndex === 6) {
-    const hood = mesh(new THREE.ConeGeometry(0.4, 0.8, 24), clothing); hood.position.set(0, 2.9, -0.05); group.add(hood);
-  }
-  if (avatar.outfit === "outfit_heroi") {
-    const cape = mesh(new THREE.PlaneGeometry(0.9, 1.3), clothing); (cape.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide; cape.position.set(0, 1.35, -0.4); cape.rotation.x = 0.15; group.add(cape);
-  }
-  if (avatar.accessories?.includes("acc_mochila")) { const pack = mesh(new THREE.BoxGeometry(0.5, 0.6, 0.25), tokenColor("--world-wood")); pack.position.set(0, 1.5, -0.4); group.add(pack); }
-  if (avatar.accessories?.some((item) => item.includes("oculos"))) {
-    for (const x of [-0.12, 0.12]) { const lens = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.015, 8, 24), eyeMaterial); lens.position.set(x, 2.48, 0.33); group.add(lens); }
-  }
-  group.userData.limbs = limbs;
-  return group;
+  return makeAdventureAvatar({
+    skin: customColor(avatar.skin_tone, "--world-skin"),
+    hair: customColor(avatar.hair_color, "--world-hair"),
+    outfit: avatar.outfit,
+    accessories: avatar.accessories,
+  }, eraIndex);
 }
 
 function makeReactionEffect(effect: ReactionEffect) {
@@ -339,30 +285,79 @@ function makeReactionEffect(effect: ReactionEffect) {
   return group;
 }
 
-function makeReactionBench(era: ChemistryEra, resourceIds: string[]) {
-  const group = new THREE.Group();
-  const wood = tokenColor("--world-wood");
-  const top = mesh(new THREE.BoxGeometry(3, 0.16, 1.15), wood); top.position.y = 1.05; group.add(top);
-  for (const x of [-1.25, 1.25]) for (const z of [-0.4, 0.4]) {
-    const leg = mesh(new THREE.CylinderGeometry(0.08, 0.11, 1, 12), wood); leg.position.set(x, 0.5, z); group.add(leg);
+function emojiSprite(icon: string) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256; canvas.height = 256;
+  const context = canvas.getContext("2d");
+  if (context) {
+    context.font = "190px system-ui, 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif";
+    context.textAlign = "center"; context.textBaseline = "middle";
+    context.fillText(icon, 128, 140);
   }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false }));
+  sprite.scale.set(0.9, 0.9, 1);
+  return sprite;
+}
+
+/** Bancada de frente para o jogador: recursos na bandeja, recipiente no centro e o produto que surge. */
+function makeReactionBench(era: ChemistryEra, eraIndex: number, resourceIds: string[], effect: ReactionEffect, product: { name: string; icon: string }) {
+  const group = new THREE.Group();
+  const woodMaterial = new THREE.MeshStandardMaterial({ color: "#ffffff", map: surfaceTexture("#8a5a33", "#3b2412", "grain"), roughness: 0.7 });
+  const top = mesh(new THREE.BoxGeometry(2.9, 0.14, 1.05), tokenColor("--world-wood")); top.material = woodMaterial; top.position.y = 0.95; group.add(top);
+  for (const x of [-1.3, 1.3]) for (const z of [-0.42, 0.42]) {
+    const leg = mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.9, 12), tokenColor("--world-wood")); leg.material = woodMaterial; leg.position.set(x, 0.45, z); group.add(leg);
+  }
+  const vessel = new THREE.Group();
+  vessel.position.set(-0.15, 1.02, -0.18);
+  if (effect === "flame") {
+    for (let index = 0; index < 8; index++) {
+      const angle = index / 8 * Math.PI * 2;
+      const stone = mesh(rockGeometry(0.09, index + 11), tokenColor("--world-rock"));
+      (stone.material as THREE.MeshStandardMaterial).map = surfaceTexture("#8d8a83", "#4f4c47");
+      stone.position.set(Math.cos(angle) * 0.3, 0.05, Math.sin(angle) * 0.3); vessel.add(stone);
+    }
+  } else {
+    const glassy = eraIndex >= 4;
+    const material = glassy
+      ? new THREE.MeshPhysicalMaterial({ color: "#e8f4ff", roughness: 0.05, transmission: 0.9, thickness: 0.2, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+      : new THREE.MeshStandardMaterial({ color: "#ffffff", map: surfaceTexture("#9a5b3a", "#5a321c"), roughness: 0.85, side: THREE.DoubleSide });
+    const bowl = new THREE.Mesh(new THREE.LatheGeometry([[0.05, 0], [0.26, 0.02], [0.34, 0.12], [0.36, 0.3], [0.33, 0.32]].map(([x, y]) => new THREE.Vector2(x, y)), 40), material);
+    bowl.castShadow = true; vessel.add(bowl);
+  }
+  group.add(vessel);
   const models = resourceIds.map((id, index) => {
     const resource = era.resources.find((item) => item.id === id);
     const model = resource ? buildResourceModel(resource) : new THREE.Group();
-    model.scale.setScalar(0.48);
-    model.position.set((index - 1) * 0.85, 1.14, 0);
-    model.userData.homeX = model.position.x;
+    model.scale.setScalar(0.3);
+    const home = new THREE.Vector3(0.55 + index * 0.33, 1.02, 0.22 - (index % 2) * 0.18);
+    model.position.copy(home);
+    model.userData.home = home;
     group.add(model);
     return model;
   });
-  group.userData.resourceModels = models;
+  const productGroup = new THREE.Group();
+  const icon = emojiSprite(product.icon); productGroup.add(icon);
+  const label = labelSprite(product.name); label.position.y = 0.6; label.scale.set(1.9, 0.36, 1); productGroup.add(label);
+  productGroup.position.set(vessel.position.x, 1.85, vessel.position.z);
+  productGroup.visible = false;
+  group.add(productGroup);
+  group.userData = { resourceModels: models, vessel, product: productGroup };
   group.visible = false;
   return group;
 }
 
-export default function AdventureWorld({ era, eraIndex, avatar, direction, paused, onCollect, collectedIds, position, onPosition, survival, onSurvival, activeTool, demonstration }: {
+type Chip = { mesh: THREE.Mesh; velocity: THREE.Vector3; life: number };
+type Tree = { group: THREE.Group; hits: number; fallingAt: number | null; gone: boolean };
+type Target = { type: "mineral"; object: THREE.Object3D; resource: EraResource } | { type: "tree"; tree: Tree } | null;
+
+const ease = (value: number) => { const t = THREE.MathUtils.clamp(value, 0, 1); return t * t * (3 - 2 * t); };
+
+export default function AdventureWorld({ era, eraIndex, cycle = 0, avatar, direction, paused, onCollect, collectedIds, position, onPosition, survival, onSurvival, activeTool, demonstration, hasStone = false, onPickStone, onChop }: {
   era: ChemistryEra;
   eraIndex: number;
+  cycle?: number;
   avatar: AdventureAvatar;
   direction: AdventureDirection;
   paused: boolean;
@@ -374,6 +369,9 @@ export default function AdventureWorld({ era, eraIndex, avatar, direction, pause
   onSurvival: (state: AdventureSurvival) => void;
   activeTool: EraTool | null;
   demonstration: AdventureDemonstration | null;
+  hasStone?: boolean;
+  onPickStone?: () => void;
+  onChop?: (branches: number) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const demonstrationRef = useRef(demonstration);
@@ -385,9 +383,25 @@ export default function AdventureWorld({ era, eraIndex, avatar, direction, pause
   const positionRef = useRef(onPosition);
   const survivalRef = useRef(onSurvival);
   const simRef = useRef({ ...survival });
+  const hasStoneRef = useRef(hasStone);
+  const cycleRef = useRef(cycle);
+  const pickStoneRef = useRef(onPickStone);
+  const chopRef = useRef(onChop);
+  const actionRef = useRef<() => void>(() => {});
+  const [prompt, setPrompt] = useState<string | null>(null);
+  const [stepReady, setStepReady] = useState(true);
   savedRef.current = { collectedIds, position, eraId: era.id }; positionRef.current = onPosition;
-        directionRef.current = direction; pausedRef.current = paused; collectRef.current = onCollect; survivalRef.current = onSurvival;
+  directionRef.current = direction; pausedRef.current = paused; collectRef.current = onCollect; survivalRef.current = onSurvival;
+  hasStoneRef.current = hasStone; cycleRef.current = cycle; pickStoneRef.current = onPickStone; chopRef.current = onChop;
   useEffect(() => { simRef.current = { ...survival }; }, [survival.revision]);
+  const demoStep = demonstration ? demonstration.step : -1;
+  const demoLast = demonstration ? demonstration.step + 1 >= demonstration.total : false;
+  useEffect(() => {
+    if (demoStep < 0) return;
+    setStepReady(false);
+    const timer = window.setTimeout(() => setStepReady(true), (demoLast ? BENCH_STEP_SECONDS + 1.6 : BENCH_STEP_SECONDS) * 1000);
+    return () => window.clearTimeout(timer);
+  }, [demoStep, demoLast]);
 
   useEffect(() => {
     if (!host.current) return;
@@ -407,7 +421,7 @@ export default function AdventureWorld({ era, eraIndex, avatar, direction, pause
     renderer.toneMappingExposure = 0.95;
     renderer.domElement.setAttribute("aria-label", `Mundo 3D: ${era.name}`);
     container.appendChild(renderer.domElement);
-    const environment = applyStudioEnvironment(renderer, scene, 0.35);
+    const environment = applyStudioEnvironment(renderer, scene, 0.45);
     const hemisphere = new THREE.HemisphereLight(sky, tokenColor("--world-ground"), 1.3);
     scene.add(hemisphere);
     const sun = new THREE.DirectionalLight(tokenColor("--world-label"), 2.5);
@@ -422,20 +436,26 @@ export default function AdventureWorld({ era, eraIndex, avatar, direction, pause
     const nightSky = tokenColor("--world-night-sky");
     let nightBlend = 0;
 
+    const trees: Tree[] = [];
     for (let index = 0; index < 26; index++) {
       const angle = index * 2.399;
       const radius = 12 + (index % 5) * 2.6;
       const x = Math.cos(angle) * radius, z = Math.sin(angle) * radius;
       if (eraIndex < 8 && index % 3 !== 0) {
+        const tree = new THREE.Group();
+        tree.position.set(x, 0, z);
         const trunk = mesh(new THREE.CylinderGeometry(0.16, 0.3, 2.2, 14), tokenColor("--world-label"));
         (trunk.material as THREE.MeshStandardMaterial).map = surfaceTexture("#6b4a2b", "#2e1d0f", "grain");
-        trunk.position.set(x, 1.1, z); scene.add(trunk);
+        trunk.position.y = 1.1; tree.add(trunk);
         const leafColor = tokenColor("--world-leaf");
-        [[0, 2.7, 0, 1.15], [0.55, 2.35, 0.2, 0.8], [-0.5, 2.4, -0.25, 0.85], [0.1, 3.35, -0.1, 0.75]].forEach(([dx, y, dz, radius], part) => {
-          const crown = mesh(rockGeometry(radius, index * 7 + part, 0.9), leafColor.clone().offsetHSL(0, 0, (part % 2) * 0.04));
+        [[0, 2.7, 0, 1.15], [0.55, 2.35, 0.2, 0.8], [-0.5, 2.4, -0.25, 0.85], [0.1, 3.35, -0.1, 0.75]].forEach(([dx, y, dz, size], part) => {
+          const crown = mesh(rockGeometry(size, index * 7 + part, 0.9), leafColor.clone().offsetHSL(0, 0, (part % 2) * 0.04));
           (crown.material as THREE.MeshStandardMaterial).map = surfaceTexture("#4c7a3a", "#23411c");
-          crown.position.set(x + dx, y, z + dz); scene.add(crown);
+          crown.position.set(dx, y, dz); tree.add(crown);
         });
+        tree.rotation.y = angle;
+        scene.add(tree);
+        trees.push({ group: tree, hits: 0, fallingAt: null, gone: false });
       } else {
         const rock = mesh(rockGeometry(0.7 + (index % 3) * 0.25, index + 40), tokenColor("--world-label"));
         (rock.material as THREE.MeshStandardMaterial).map = surfaceTexture("#8d8a83", "#4f4c47");
@@ -448,6 +468,7 @@ export default function AdventureWorld({ era, eraIndex, avatar, direction, pause
       const object = resourceMesh(item);
       object.position.set([-6, 6, 0][index], 0, [-4, -5, 7][index]);
       object.userData.resource = item;
+      object.userData.hits = 0;
       if (!collected.has(item.id)) scene.add(object);
       return object;
     });
@@ -461,29 +482,99 @@ export default function AdventureWorld({ era, eraIndex, avatar, direction, pause
       return object;
     });
     const pickups = [...resources, ...branches];
+    let stonePickup: THREE.Group | null = null;
+    if (!hasStoneRef.current) {
+      stonePickup = resourceMesh({ id: "pedra-mao", name: "Pedra de mão", icon: "✋", kind: "stone" });
+      stonePickup.position.set(2.6, 0, -1.8);
+      stonePickup.scale.setScalar(0.75);
+      scene.add(stonePickup);
+    }
     const campfire = makeCampfire();
     campfire.position.set(0, 0, 2.5);
     scene.add(campfire);
     const player = makeAvatar(avatar, eraIndex); scene.add(player);
     player.position.set(savedRef.current.position.x, 0, savedRef.current.position.z);
-    const reactionBench = makeReactionBench(era, eraExperiment(era).steps.map((entry) => entry.resourceId));
-    const reactionEffect = makeReactionEffect(eraExperiment(era).effect);
-    reactionEffect.position.set(0, 1.35, 0.05);
+    const limbs = player.userData.limbs as THREE.Object3D[];
+    const hands = player.userData.hands as THREE.Object3D[];
+    const experiment = eraExperiment(era);
+    const reactionBench = makeReactionBench(era, eraIndex, experiment.steps.map((entry) => entry.resourceId), experiment.effect, eraProduct(era));
+    const vessel = reactionBench.userData.vessel as THREE.Group;
+    const productGroup = reactionBench.userData.product as THREE.Group;
+    const reactionEffect = makeReactionEffect(experiment.effect);
+    reactionEffect.position.set(vessel.position.x, 1.25, vessel.position.z);
     reactionEffect.visible = false;
     reactionBench.add(reactionEffect);
     scene.add(reactionBench);
     const heldTool = activeTool ? makeHeldTool(activeTool) : null;
     if (heldTool) {
-      heldTool.position.set(0.75, 1.5, 0.18);
-      heldTool.rotation.z = activeTool?.model === "sword" ? -0.3 : -0.12;
-      player.add(heldTool);
+      heldTool.position.set(0, -0.02, 0.05);
+      heldTool.rotation.x = Math.PI / 2.3;
+      heldTool.scale.multiplyScalar(0.9);
+      hands[1].add(heldTool);
+    } else if (hasStoneRef.current) {
+      const handStone = mesh(rockGeometry(0.11, 5), tokenColor("--world-rock"));
+      (handStone.material as THREE.MeshStandardMaterial).map = surfaceTexture("#7d7a73", "#3f3c37");
+      handStone.position.set(0, -0.06, 0.06);
+      hands[1].add(handStone);
     }
     const predators = [makePredator(), makePredator()];
     predators.forEach((predator) => scene.add(predator));
+    const chips: Chip[] = [];
+    const chipMaterial = new THREE.MeshStandardMaterial({ color: tokenColor("--world-rock"), roughness: 0.9 });
+    const chipGeometry = new THREE.BoxGeometry(0.07, 0.07, 0.07);
+    const leafChip = new THREE.MeshStandardMaterial({ color: tokenColor("--world-leaf"), roughness: 0.9 });
+    let swingStart = -10;
+    let shakeTarget: THREE.Object3D | null = null;
+    let shakeStart = -10;
+    let currentTarget: Target = null;
+    let lastPrompt: string | null = null;
+    const clock = new THREE.Clock();
+
+    const spawnChips = (origin: THREE.Vector3, material: THREE.Material) => {
+      for (let index = 0; index < 7; index++) {
+        const chip = new THREE.Mesh(chipGeometry, material);
+        chip.position.copy(origin);
+        scene.add(chip);
+        chips.push({ mesh: chip, velocity: new THREE.Vector3((Math.random() - 0.5) * 3, 2 + Math.random() * 2, (Math.random() - 0.5) * 3), life: 0.7 });
+      }
+    };
+    const act = () => {
+      if (pausedRef.current || demonstrationRef.current) return;
+      const now = clock.elapsedTime;
+      if (now - swingStart < 0.4) return;
+      const target = currentTarget;
+      if (!target) return;
+      const point = target.type === "mineral" ? target.object.position : target.tree.group.position;
+      player.rotation.y = Math.atan2(point.x - player.position.x, point.z - player.position.z);
+      if (target.type === "mineral") {
+        const tool = activeTool?.model === "pick" ? "pick" : hasStoneRef.current ? "stone" : null;
+        if (!tool) return;
+        swingStart = now; shakeTarget = target.object; shakeStart = now;
+        target.object.userData.hits = (target.object.userData.hits as number) + 1;
+        spawnChips(target.object.position.clone().setY(0.6), chipMaterial);
+        if (target.object.userData.hits >= miningHits(tool, cycleRef.current)) {
+          collected.add(target.resource.id); scene.remove(target.object); collectRef.current(target.resource);
+          currentTarget = null;
+        }
+        return;
+      }
+      if (activeTool?.model !== "axe") return;
+      swingStart = now; shakeTarget = target.tree.group; shakeStart = now;
+      target.tree.hits += 1;
+      spawnChips(target.tree.group.position.clone().setY(1.2), leafChip);
+      if (target.tree.hits >= TREE_HITS) {
+        target.tree.fallingAt = now;
+        currentTarget = null;
+        chopRef.current?.(BRANCHES_PER_TREE);
+      }
+    };
+    actionRef.current = act;
+
     const keys = new Set<string>();
     const down = (event: KeyboardEvent) => {
       if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(event.code)) event.preventDefault();
+      if ((event.code === "KeyE" || event.code === "Space") && !event.repeat) act();
       keys.add(event.code);
     };
     const up = (event: KeyboardEvent) => keys.delete(event.code);
@@ -494,25 +585,35 @@ export default function AdventureWorld({ era, eraIndex, avatar, direction, pause
       renderer.setSize(width, height, false); camera.aspect = width / height; camera.updateProjectionMatrix();
     };
     const observer = new ResizeObserver(resize); observer.observe(container); resize();
-    const clock = new THREE.Clock();
     let frame = 0;
     let lastPositionSave = 0;
+    let lastStep = -1;
+    let stepStart = 0;
+    const handWorld = new THREE.Vector3();
     const debugWindow = window as typeof window & { __adventure?: {
-      readonly state: AdventureSurvival & { player: AdventureDirection; collected: string[] };
+      readonly state: AdventureSurvival & { player: AdventureDirection; collected: string[]; prompt: string | null; treesDown: number };
       setTime: (seconds: number) => void;
       moveTo: (x: number, z: number) => void;
       sim: (seconds: number) => void;
+      act: () => void;
+      trees: () => AdventureDirection[];
+      minerals: () => (AdventureDirection & { id: string })[];
     } };
     if (import.meta.env.DEV) debugWindow.__adventure = {
-      get state() { return { ...simRef.current, player: { x: player.position.x, z: player.position.z }, collected: [...collected] }; },
+      get state() { return { ...simRef.current, player: { x: player.position.x, z: player.position.z }, collected: [...collected], prompt: lastPrompt, treesDown: trees.filter((tree) => tree.fallingAt !== null).length }; },
       setTime(seconds) { simRef.current.worldTime = seconds; },
       moveTo(x, z) { player.position.set(x, 0, z); },
       sim(seconds) { for (let elapsed = 0; elapsed < seconds; elapsed += 1 / 60) simRef.current = stepSurvival(simRef.current, 1 / 60); },
+      act,
+      trees: () => trees.filter((tree) => tree.fallingAt === null).map((tree) => ({ x: tree.group.position.x, z: tree.group.position.z })),
+      minerals: () => resources.filter((object) => !collected.has((object.userData.resource as EraResource).id) && isMineral((object.userData.resource as EraResource).kind)).map((object) => ({ id: (object.userData.resource as EraResource).id, x: object.position.x, z: object.position.z })),
     };
     const animate = () => {
       frame = requestAnimationFrame(animate);
       const delta = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.elapsedTime;
+      const demo = demonstrationRef.current;
+      let promptText: string | null = null;
       if (!pausedRef.current) {
         simRef.current = stepSurvival(simRef.current, delta);
         const input = {
@@ -528,17 +629,48 @@ export default function AdventureWorld({ era, eraIndex, avatar, direction, pause
           player.position.z = THREE.MathUtils.clamp(player.position.z + movement.z * delta * 5, -25, 25);
           player.rotation.y = Math.atan2(movement.x, movement.z);
         }
-        const limbs = player.userData.limbs as THREE.Object3D[];
-        limbs.forEach((limb, index) => { limb.rotation.x = moving ? Math.sin(elapsed * 10 + index * Math.PI) * 0.55 : 0; });
+        limbs.forEach((limb, index) => { limb.rotation.x = moving ? Math.sin(elapsed * 10 + index * Math.PI) * 0.55 : Math.sin(elapsed * 1.6 + index) * 0.03; limb.rotation.z = 0; });
+        // Golpe com a pedra, a picareta ou o machado.
+        const swing = (elapsed - swingStart) / 0.35;
+        if (swing >= 0 && swing < 1) limbs[1].rotation.x = -2.5 + ease(swing) * 2.9;
+        if (shakeTarget) {
+          const body = (shakeTarget.userData.body as THREE.Object3D | undefined) ?? shakeTarget.children[0];
+          const shaking = elapsed - shakeStart < 0.25;
+          if (body) body.position.x = shaking ? Math.sin((elapsed - shakeStart) * 80) * 0.06 : 0;
+          if (!shaking) shakeTarget = null;
+        }
+        if (stonePickup && stonePickup.position.distanceTo(player.position) < 2.2) {
+          scene.remove(stonePickup); stonePickup = null;
+          pickStoneRef.current?.();
+        }
+        currentTarget = null;
+        let nearest = Infinity;
         for (const object of pickups) {
           const resource = object.userData.resource as EraResource;
           if (collected.has(resource.id)) continue;
           (object.userData.body as THREE.Object3D).rotation.y += delta * 0.6;
-          const mineral = ["stone", "metal", "crystal"].includes(resource.kind);
-          const reach = activeTool?.model === "pick" && mineral ? 3.5 : 2.3;
-          if (object.position.distanceTo(player.position) < reach) {
-            collected.add(resource.id); scene.remove(object); collectRef.current(resource);
+          const distance = object.position.distanceTo(player.position);
+          if (isMineral(resource.kind)) {
+            if (distance < 2.6 && distance < nearest) { nearest = distance; currentTarget = { type: "mineral", object, resource }; }
+            continue;
           }
+          if (distance < 2.3) { collected.add(resource.id); scene.remove(object); collectRef.current(resource); }
+        }
+        for (const tree of trees) {
+          if (tree.fallingAt !== null) continue;
+          const distance = Math.hypot(tree.group.position.x - player.position.x, tree.group.position.z - player.position.z);
+          if (distance < 2.4 && distance < nearest) { nearest = distance; currentTarget = { type: "tree", tree }; }
+        }
+        if (currentTarget?.type === "mineral") {
+          const tool = activeTool?.model === "pick" ? "pick" : hasStoneRef.current ? "stone" : null;
+          const total = tool ? miningHits(tool, cycleRef.current) : 0;
+          promptText = tool
+            ? `${tool === "pick" ? "⛏️" : "🪨"} Aperte E ou toque em Golpear para garimpar ${currentTarget.resource.name} (${currentTarget.object.userData.hits}/${total})`
+            : "✋ Você precisa de uma pedra para garimpar. Pegue a Pedra de mão perto da fogueira.";
+        } else if (currentTarget?.type === "tree") {
+          promptText = activeTool?.model === "axe"
+            ? `🪓 Aperte E ou toque em Golpear para cortar a árvore (${currentTarget.tree.hits}/${TREE_HITS})`
+            : "🌳 Para cortar árvores, monte e equipe o machado de cobre.";
         }
         const protection = survivalProtection(simRef.current, player.position.distanceTo(campfire.position));
         simRef.current.warm = protection.warm;
@@ -549,27 +681,69 @@ export default function AdventureWorld({ era, eraIndex, avatar, direction, pause
           lastPositionSave = elapsed;
         }
       }
-      const demo = demonstrationRef.current;
+      if (promptText !== lastPrompt) { lastPrompt = promptText; setPrompt(promptText); }
+      for (const tree of trees) {
+        if (tree.fallingAt === null || tree.gone) continue;
+        const fall = (elapsed - tree.fallingAt) / 1.1;
+        tree.group.rotation.z = ease(fall) * (Math.PI / 2 - 0.1);
+        if (fall > 2.2) { tree.gone = true; scene.remove(tree.group); }
+      }
+      for (let index = chips.length - 1; index >= 0; index--) {
+        const chip = chips[index];
+        chip.life -= delta;
+        chip.velocity.y -= 9.8 * delta;
+        chip.mesh.position.addScaledVector(chip.velocity, delta);
+        if (chip.life <= 0 || chip.mesh.position.y < 0) { scene.remove(chip.mesh); chips.splice(index, 1); }
+      }
+
       reactionBench.visible = !!demo;
-      reactionEffect.visible = !!demo && demo.step === demo.total - 1;
       if (demo) {
+        if (demo.step !== lastStep) { lastStep = demo.step; stepStart = elapsed; }
+        const t = elapsed - stepStart;
+        const last = demo.step === demo.total - 1;
         player.rotation.y = 0;
-        reactionBench.position.set(player.position.x, 0, player.position.z + 1.75);
+        reactionBench.position.set(player.position.x, 0, player.position.z + 1.25);
+        reactionBench.updateMatrixWorld(true);
+        // Braço direito: alcança a bandeja, leva o recurso e o deposita no recipiente.
+        const right = limbs[1], left = limbs[0];
+        left.rotation.set(-0.7 + Math.sin(elapsed * 2) * 0.04, 0, 0.15);
+        if (t < 0.8) right.rotation.set(-0.3 - ease(t / 0.8) * 0.8, 0, ease(t / 0.8) * 0.55);
+        else if (t < 1.6) right.rotation.set(-1.1, 0, 0.55 - ease((t - 0.8) / 0.8) * 0.85);
+        else if (t < 2.2) right.rotation.set(-1.1 + ease((t - 1.6) / 0.6) * 0.3, 0, -0.3);
+        else if (last && t > 3) { right.rotation.set(-2.6, 0, -0.2); left.rotation.set(-2.6, 0, 0.2); }
+        else right.rotation.set(-0.8, 0, -0.3 + Math.sin(elapsed * 6) * 0.15);
+        limbs[2].rotation.set(0, 0, 0); limbs[3].rotation.set(0, 0, 0);
+        player.updateMatrixWorld(true);
+        hands[1].getWorldPosition(handWorld);
+        reactionBench.worldToLocal(handWorld);
+        handWorld.y -= 0.1;
+        const bowl = vessel.position.clone().add(new THREE.Vector3(0, 0.12, 0));
+        const above = bowl.clone().add(new THREE.Vector3(0, 0.5, 0));
         const models = reactionBench.userData.resourceModels as THREE.Object3D[];
         models.forEach((model, index) => {
-          model.visible = index <= demo.step;
-          model.position.y = 1.14 + (index === demo.step ? Math.sin(elapsed * 4) * 0.06 : 0);
-          model.rotation.y += index === demo.step ? delta * 1.5 : 0;
-        });
-        const demoLimbs = player.userData.limbs as THREE.Object3D[];
-        demoLimbs.forEach((limb, index) => {
-          if (index < 2) {
-            limb.rotation.x = -0.75 - demo.step * 0.12 + Math.sin(elapsed * 5 + index) * 0.22;
-            limb.rotation.z = index === 0 ? 0.18 : -0.18;
-          } else {
-            limb.rotation.x = 0;
+          const home = model.userData.home as THREE.Vector3;
+          model.visible = true;
+          if (index > demo.step) { model.position.copy(home); model.scale.setScalar(0.3); return; }
+          const settled = bowl.clone().add(new THREE.Vector3((index - 1) * 0.09, 0.02 * index, 0));
+          if (index < demo.step || t >= 2.2) {
+            model.position.copy(settled);
+            model.rotation.y += delta * 1.2;
+            const shrink = last && t > 2.4 ? 1 - ease((t - 2.4) / 1.0) : 1;
+            model.scale.setScalar(0.17 * shrink + 0.0001);
+            return;
           }
+          if (t < 0.8) { model.position.lerpVectors(home, handWorld, ease(t / 0.8)); model.scale.setScalar(0.3); }
+          else if (t < 1.6) { const p = ease((t - 0.8) / 0.8); model.position.lerpVectors(handWorld, above, p); model.position.y += Math.sin(p * Math.PI) * 0.25; }
+          else { const p = ease((t - 1.6) / 0.6); model.position.lerpVectors(above, settled, p); model.scale.setScalar(0.3 - p * 0.13); }
+          model.rotation.y += delta * 2;
         });
+        reactionEffect.visible = last && t >= 2.2;
+        productGroup.visible = last && t >= 3;
+        if (productGroup.visible) {
+          const grow = ease((t - 3) / 0.8);
+          productGroup.scale.setScalar(0.2 + grow * 0.8);
+          productGroup.position.y = 1.75 + Math.sin(elapsed * 2) * 0.05;
+        }
         reactionEffect.rotation.y = Math.sin(elapsed * 1.8) * 0.25;
         reactionEffect.children.forEach((particle, index) => {
           const effect = particle.userData.effect as ReactionEffect | undefined;
@@ -581,6 +755,8 @@ export default function AdventureWorld({ era, eraIndex, avatar, direction, pause
             particle.position.set(Math.cos(angle) * radius, 0.18 + ((elapsed * 0.35 + index * 0.13) % 1) * 0.9, Math.sin(angle) * radius);
           }
         });
+      } else {
+        lastStep = -1;
       }
       const night = isNight(simRef.current.worldTime);
       nightBlend = THREE.MathUtils.damp(nightBlend, night ? 1 : 0, 2, delta);
@@ -609,10 +785,10 @@ export default function AdventureWorld({ era, eraIndex, avatar, direction, pause
         predator.lookAt(player.position.x, 0.8, player.position.z);
       });
       const desired = demo
-        ? new THREE.Vector3(player.position.x + 3.4, 3.4, player.position.z + 5.2)
+        ? new THREE.Vector3(player.position.x + 2.2, 2.8, player.position.z + 4.6)
         : new THREE.Vector3(player.position.x + 7, 5.5, player.position.z + 8);
       camera.position.lerp(desired, 1 - Math.exp(-4 * delta));
-      if (demo) camera.lookAt(player.position.x, 1.4, player.position.z + 0.8);
+      if (demo) camera.lookAt(player.position.x + 1.25, 1.4, player.position.z + 1.0);
       else camera.lookAt(player.position.x, 1.35, player.position.z);
       renderer.render(scene, camera);
       container.dataset.sceneReady = "1";
@@ -623,23 +799,32 @@ export default function AdventureWorld({ era, eraIndex, avatar, direction, pause
       survivalRef.current({ ...simRef.current });
       cancelAnimationFrame(frame); observer.disconnect();
       window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("blur", blur);
+      actionRef.current = () => {};
       if (debugWindow.__adventure) delete debugWindow.__adventure;
+      chips.forEach((chip) => scene.remove(chip.mesh));
+      chipGeometry.dispose(); chipMaterial.dispose(); leafChip.dispose();
       scene.traverse((object) => {
         if (object instanceof THREE.Mesh) { object.geometry.dispose(); const materials = Array.isArray(object.material) ? object.material : [object.material]; materials.forEach((material) => { if (material instanceof THREE.MeshStandardMaterial) material.map?.dispose(); material.dispose(); }); }
       });
       environment.dispose();
       renderer.dispose(); renderer.domElement.remove();
     };
-  }, [era, eraIndex, avatar, activeTool]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [era, eraIndex, avatar, activeTool, hasStone]);
 
   return <div className="relative h-[420px] w-full overflow-hidden rounded-xl border border-border bg-secondary sm:h-[520px]">
     <div ref={host} className="h-full w-full" />
+    {!demonstration && prompt && <div className="absolute inset-x-3 top-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-background/95 p-3 shadow-lg backdrop-blur sm:left-auto sm:max-w-md" role="status" aria-label="Ação disponível">
+      <p className="flex-1 text-sm font-semibold text-foreground">{prompt}</p>
+      <Button size="sm" onClick={() => actionRef.current()}>Golpear</Button>
+    </div>}
     {demonstration && <section className="absolute inset-x-3 bottom-3 space-y-2 rounded-xl border border-primary/40 bg-background/95 p-3 shadow-lg backdrop-blur sm:left-auto sm:w-[390px]" aria-label="Demonstração da reação">
-      <div className="flex items-center justify-between gap-2"><span className="text-xs font-bold text-primary">ETAPA {demonstration.step + 1} DE {demonstration.total}</span><span className="text-xs text-muted-foreground">Seu personagem está realizando o experimento</span></div>
+      <div className="flex items-center justify-between gap-2"><span className="text-xs font-bold text-primary">ETAPA {demonstration.step + 1} DE {demonstration.total}</span><span className="text-xs text-muted-foreground">Seu personagem pega o recurso e o junta na bancada</span></div>
       <h3 className="font-black text-foreground">{demonstration.action}</h3>
       <p className="text-sm text-muted-foreground">{demonstration.observation}</p>
+      {demonstration.step + 1 >= demonstration.total && stepReady && <p className="text-sm font-bold text-primary">Resultado: {demonstration.product.icon} {demonstration.product.name}</p>}
       <div className="flex gap-1" aria-hidden>{Array.from({ length: demonstration.total }, (_, index) => <span key={index} className={`h-1.5 flex-1 rounded-full ${index <= demonstration.step ? "bg-primary" : "bg-muted"}`} />)}</div>
-      <Button className="w-full" onClick={demonstration.onAdvance}>{demonstration.step + 1 >= demonstration.total ? "Ver resultado e responder" : "Realizar próxima etapa"}</Button>
+      <Button className="w-full" disabled={!stepReady} onClick={demonstration.onAdvance}>{!stepReady ? "Observe o personagem…" : demonstration.step + 1 >= demonstration.total ? "Ver resultado e responder" : "Realizar próxima etapa"}</Button>
     </section>}
   </div>;
 }

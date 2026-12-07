@@ -1,8 +1,6 @@
-import { CHEMISTRY_ERAS } from "@/lib/chemistryEras";
 import { PERIODIC_CELLS, visibleElement } from "@/lib/periodicDiscoveries";
 
-export default function PeriodicDiscoveries({ discoveredIds }: { discoveredIds: string[] }) {
-  const symbols = CHEMISTRY_ERAS.filter((era) => discoveredIds.includes(era.id)).map((era) => era.element.symbol);
+export default function PeriodicDiscoveries({ symbols }: { symbols: string[] }) {
   return (
     <section aria-label="Tabela periódica das descobertas" className="space-y-2">
       <div className="flex items-center justify-between gap-2">

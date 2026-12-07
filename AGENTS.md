@@ -2,7 +2,7 @@
 
 - Team multiplayer races are an objective layer across all game routes: snapshot approved class-team members, use server receipt times and teacher-reviewed claims, derive speed standings from approved claims, and never convert speed points to wallet coins; this supports printable/manual games without trusting client completion flags.
 - Scope minigame checkpoints by race ID when the disputa URL parameter is present so race attempts never overwrite solo progress.
-- Adventure rewards are credited atomically per server-created journey and era through answer_adventure_era; resets reuse the journey so replaying an era cannot pay twice, and completion never pays again. Adventure wardrobe purchases use adventure_equip_item and shared saved avatar equipment; historical silhouettes adapt per era without clearing owned items.
+- Adventure rewards are credited atomically per server-created journey and round (cycle*15+era) through answer_adventure_round, whose correct slot is answerSlot in src/lib/adventureProgress.ts; resets reuse the journey so replaying an era cannot pay twice, and completion never pays again. Adventure wardrobe purchases use adventure_equip_item and shared saved avatar equipment; historical silhouettes adapt per era without clearing owned items.
 
 - Load deployment-specific CSS from src/styles.css through src/index.css so the requested stylesheet is included in the application.
 
@@ -35,3 +35,5 @@
 - Persist solo game state through GameCheckpoint and explicitly named useGameState/useGameMemo hooks; scope fresh matches and rounds with GameScope so snapshots resume per authenticated owner without mixing decks or re-paying a restored result. Live rooms remain server-authoritative.
 - Read the school list for registration through registration_schools (names only); the schools table and teacher Detective cases are readable only via school_visible/detective_case_visible so signed-up accounts cannot list owners or other teachers' cases.
 - Every path that writes questions (bank import, CSV/JSON importers, editor, AI generators) resolves the answer through supabase/functions/_shared/answerOptions (index, letter A–E or option text) and rejects letter-only alternatives, so a bare letter is never stored as an option.
+
+- Aventura rounds are endless until all 118 elements are revealed (src/lib/adventureProgress.ts); later cycles reuse eras with harder questions. Minerals need hits with a hand stone or pick and trees need the axe, handled in AdventureWorld; the avatar and era costumes live in src/game/render/adventureAvatar.ts.

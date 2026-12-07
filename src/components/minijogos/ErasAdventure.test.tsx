@@ -92,7 +92,7 @@ it("sequência errada consome um recurso e exige reposição sem cobrar resposta
   expect(within(board).getByLabelText("Tentativa 1: Galhos secos, Sílex, Capim seco. 0 no lugar certo e 3 em outra posição")).toBeVisible();
   expect(screen.queryByRole("region", { name: "Desafio da descoberta" })).toBeNull();
   expect(screen.getByRole("button", { name: "Explore e colete 1 recurso(s)" })).toBeDisabled();
-  expect(account.rpc).not.toHaveBeenCalledWith("answer_adventure_era", expect.anything());
+  expect(account.rpc).not.toHaveBeenCalledWith("answer_adventure_round", expect.anything());
 
   fireEvent.click(screen.getByRole("button", { name: "capim" }));
   expect(await screen.findByRole("region", { name: "Desafio da descoberta" })).toBeVisible();
@@ -121,7 +121,7 @@ it("administrador reinicia a fase sem criar outra jornada nem pagar novamente", 
   fireEvent.click(screen.getByRole("button", { name: "Reiniciar fase atual" }));
   fireEvent.click(screen.getByRole("button", { name: "Confirmar reinício" }));
   expect(account.rpc.mock.calls.filter(([name]) => name === "start_adventure_run")).toHaveLength(1);
-  expect(account.rpc.mock.calls.filter(([name]) => name === "answer_adventure_era")).toHaveLength(0);
+  expect(account.rpc.mock.calls.filter(([name]) => name === "answer_adventure_round")).toHaveLength(0);
   expect(screen.getByRole("button", { name: "Explore e colete 3 recurso(s)" })).toBeDisabled();
 });
 
@@ -141,5 +141,17 @@ it("resposta correta credita quatro Átomos na era sem aguardar fim da jornada",
   await performCorrectExperiment();
   fireEvent.click(screen.getByRole("button", { name: "Fogo (combustão)" }));
   await screen.findByText("+4⚛ na carteira");
-  expect(account.rpc).toHaveBeenCalledWith("answer_adventure_era", { _run: "run-one", _era: 0, _answer: 0 });
+  expect(account.rpc).toHaveBeenCalledWith("answer_adventure_round", { _run: "run-one", _round: 0, _answer: 0 });
+});
+
+it("depois de responder revela novos elementos da tabela e a jornada segue para a próxima era", async () => {
+  render(<ErasAdventure onFinish={vi.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: "Entrar na aventura" }));
+  await collectFireResources();
+  await performCorrectExperiment();
+  fireEvent.click(screen.getByRole("button", { name: "Fogo (combustão)" }));
+  const revealed = await screen.findByRole("region", { name: "Elementos revelados" });
+  expect(within(revealed).getByText(/3\/118/)).toBeVisible();
+  expect(within(revealed).getAllByRole("listitem").length).toBeGreaterThanOrEqual(2);
+  expect(screen.getByRole("button", { name: /Viajar para Primeiros Metais/ })).toBeVisible();
 });
