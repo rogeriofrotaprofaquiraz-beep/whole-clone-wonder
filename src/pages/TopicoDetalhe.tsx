@@ -17,9 +17,10 @@ import { toast } from "sonner";
 import {
   ArrowLeft, BookOpen, Lightbulb, FlaskConical, Sparkles, GraduationCap,
   Atom, Library, Target, Sigma, AlertTriangle, Pencil, Save, RotateCcw, Trash2,
-  Video, Paperclip, Upload, ExternalLink, Home, Smile, FileText, Wand2, Tag, Loader2, Lock, Plus,
+  Video, Paperclip, Upload, ExternalLink, Home, Smile, FileText, Wand2, Tag, Loader2, Lock, Plus, ListPlus,
 } from "lucide-react";
-import { hasOwnNumber } from "@/components/aula/subtopicTree";
+import { flattenTree, hasOwnNumber, subtopicLabel } from "@/components/aula/subtopicTree";
+import type { LessonSourceItem } from "@/lib/checklistSlides";
 import LockedQuiz from "@/components/LockedQuiz";
 import EditableImage from "@/components/EditableImage";
 
@@ -1821,7 +1822,7 @@ function applyAspect(base: Section, title: string, lesson: string): Section {
 type Material = { name: string; url: string };
 
 function PublishChecklist({
-  slug, title, lesson, override, content, hasHeroImage, onFlagChange, onSettingsChange, onGoTo, editing, onOpenItem, slideStatus, slides = [], onOpenSubtopic,
+  slug, title, lesson, override, content, hasHeroImage, onFlagChange, onSettingsChange, onGoTo, editing, onOpenItem, slideStatus, slides = [], onOpenSubtopic, onConvertItem,
 }: {
   slug: string; title: string; lesson?: string;
   override: any; content: Section; hasHeroImage: boolean;
@@ -1831,11 +1832,13 @@ function PublishChecklist({
   onOpenItem?: (key: string, label: string) => void; slideStatus?: (label: string) => React.ReactNode;
   slides?: any[];
   onOpenSubtopic: (id: string) => void;
+  onConvertItem: (item: LessonSourceItem) => void;
 }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [newItem, setNewItem] = useState("");
   const customItems = checklistItems(override?.section_images);
   const subtopics = subtopicChecklist(override?.subtopics ?? [], override?.section_images);
+  const subtopicSources = flattenTree(override?.subtopics ?? []);
   const L = content as any;
   const n = (v: any) => (Array.isArray(v) ? v.length : 0);
   const items: { key: string; label: string; ok: boolean; info: string; optional?: boolean }[] = [
@@ -1950,6 +1953,10 @@ function PublishChecklist({
           <Button variant="outline" className="h-auto min-h-9 flex-1 justify-start gap-2 whitespace-normal text-left" onClick={() => onOpenSubtopic(item.id)}>
             {!hasOwnNumber(item.label) && <span className="text-muted-foreground">{item.number}</span>}<span className="flex-1 break-words">{item.label}</span><Pencil className="h-4 w-4 shrink-0" />
           </Button>
+          <Button type="button" size="icon" variant="ghost" aria-label={`Transformar subtópico ${item.number} em slide e questão`} title="Criar slide e questão editáveis" disabled={busy !== null} onClick={() => {
+            const source = subtopicSources.find(({ node }) => node.id === item.id);
+            onConvertItem({ id: item.id, kind: "subtopic", title: subtopicLabel(item.number, item.label), content: source?.node.content, image: source?.node.image_url });
+          }}><ListPlus className="h-4 w-4" /></Button>
         </div>)}
       </section>}
       <div className="mb-3 rounded-lg border border-slate-200 p-3 space-y-2">
@@ -1961,6 +1968,7 @@ function PublishChecklist({
             if (!label) { event.target.value = item.label; toast.error("O item precisa de um nome."); return; }
             if (label !== item.label) void saveItems(renameChecklistItem(customItems, item.id, label));
           }} className="h-9 bg-white" />
+          <Button type="button" size="icon" variant="ghost" aria-label={`Transformar item ${item.label} em slide e questão`} title="Criar slide e questão editáveis" disabled={busy !== null} onClick={() => onConvertItem({ id: item.id, kind: "checklist", title: item.label })}><ListPlus className="h-4 w-4" /></Button>
           <Button type="button" size="icon" variant="ghost" aria-label={`Excluir item ${item.label}`} title="Excluir item" disabled={busy !== null} onClick={() => { if (confirm(`Excluir “${item.label}” do checklist?`)) void saveItems(removeChecklistItem(customItems, item.id)); }}><Trash2 className="h-4 w-4 text-destructive" /></Button>
         </div>)}
         <form className="flex gap-2" onSubmit={event => {
@@ -2043,6 +2051,7 @@ export default function TopicoDetalhe() {
   const [deckEditing, setDeckEditing] = useState(false);
   const [draftSlides, setDraftSlides] = useState<any[] | null>(null);
   const [focusTitle, setFocusTitle] = useState<string | null>(null);
+  const [convertItem, setConvertItem] = useState<LessonSourceItem | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -2252,7 +2261,8 @@ export default function TopicoDetalhe() {
           content={liveContent as any}
           editing={editing}
           onOpenSubtopic={setSubtopicFocus}
-          onOpenItem={(_k, label) => { setAdminPreview(false); setDeckEditing(false); setFocusTitle(null); setTimeout(() => setFocusTitle(label), 0); }}
+          onConvertItem={(item) => { setAdminPreview(false); setDeckEditing(false); setFocusTitle(null); setConvertItem(null); setTimeout(() => setConvertItem(item), 0); }}
+          onOpenItem={(_k, label) => { setAdminPreview(false); setDeckEditing(false); setFocusTitle(null); setConvertItem(null); setTimeout(() => setFocusTitle(label), 0); }}
           slideStatus={(label) => { const f = normSlide(label); const sl = liveDeckSlides.find((x: any) => normSlide(x.title) === f); const st = SLIDE_STATUS.find(o => o.key === (sl ? statusOf(sl) : "nao_editado")); return st ? <span className={`text-[10px] px-1.5 rounded-full border ${st.cls}`}>{st.label}</span> : null; }}
           hasHeroImage={!!(sectionImg("hero") || (editing && form ? (form.image_url || "").trim() : override?.image_url))}
           onFlagChange={(patch) => setOverride((o) => ({ ...(o || {}), ...patch }))}
@@ -2270,12 +2280,12 @@ export default function TopicoDetalhe() {
           {(override as any)?.progress_reset_at && <span className="self-center text-xs text-white/70">Último reinício: {new Date((override as any).progress_reset_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</span>}</div>
         )}
         {isAdmin && !deckEditing && !adminPreview && (
-          <SlideDeckEditor key={deckRevision(deckSlides)} slug={slug!} title={title} lesson={lesson} courseId={courseId || undefined} initial={deckSlides} focusTitle={focusTitle} onDraftChange={setDraftSlides}
+          <SlideDeckEditor key={deckRevision(deckSlides)} slug={slug!} title={title} lesson={lesson} courseId={courseId || undefined} initial={deckSlides} focusTitle={focusTitle} convertItem={convertItem} onDraftChange={setDraftSlides}
             onClose={() => { setDraftSlides(null); }}
             onSaved={(sl) => { setDraftSlides(null); setOverride((o) => ({ ...(o || {}), slide_deck: sl })); }} />
         )}
         {isAdmin && deckEditing && (
-          <SlideDeckEditor slug={slug!} title={title} lesson={lesson} courseId={courseId || undefined} initial={deckSlides} onDraftChange={setDraftSlides}
+          <SlideDeckEditor slug={slug!} title={title} lesson={lesson} courseId={courseId || undefined} initial={deckSlides} convertItem={convertItem} onDraftChange={setDraftSlides}
             onClose={() => { setDraftSlides(null); setDeckEditing(false); }}
             onSaved={(sl) => { setDraftSlides(null); setOverride((o) => ({ ...(o || {}), slide_deck: sl })); setDeckEditing(false); }} />
         )}

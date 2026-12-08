@@ -1,0 +1,87 @@
+import { describe, expect, it } from "vitest";
+import { convertItemToSlides, lessonSourceId, type ConvertibleSlide, type LessonSourceItem } from "./checklistSlides";
+
+const ids = () => {
+  let value = 0;
+  return () => `new-${++value}`;
+};
+
+const item: LessonSourceItem = {
+  id: "sub-1",
+  kind: "subtopic",
+  title: "1. Matéria",
+  content: "Matéria é tudo que tem massa e ocupa lugar.",
+  image: "https://example.com/materia.png",
+};
+
+describe("conversão do checklist e dos subtópicos", () => {
+  it("cria um slide e uma questão editáveis com o conteúdo e a imagem originais", () => {
+    const result = convertItemToSlides([], item, undefined, ids());
+
+    expect(result.added).toBe(2);
+    expect(result.activeIndex).toBe(0);
+    expect(result.slides).toHaveLength(2);
+    expect(result.slides[0]).toMatchObject({
+      title: item.title,
+      lines: [item.content],
+      image: item.image,
+      kind: "conteudo",
+      status: "nao_editado",
+      sourceItemId: "subtopic:sub-1",
+    });
+    expect(result.slides[1]).toMatchObject({ kind: "atividade", status: "nao_editado", sourceItemId: "subtopic:sub-1" });
+    expect(result.slides[1].activity?.questions[0]).toMatchObject({
+      type: "aberta",
+      prompt: "Explique com suas palavras: 1. Matéria",
+      explanation: item.content,
+    });
+  });
+
+  it("preserva todos os slides já lançados e acrescenta o novo par ao final", () => {
+    const existing: ConvertibleSlide[] = [
+      { id: "old-1", title: "Ideia principal", emoji: "💡", lines: ["Texto já publicado"], status: "postado" },
+      { id: "old-2", title: "Questão antiga", emoji: "🎯", lines: [], kind: "atividade", activity: { questions: [] }, status: "postado" },
+    ];
+    const result = convertItemToSlides(existing, { id: "custom-1", kind: "checklist", title: "Conferir ligações" }, undefined, ids());
+
+    expect(result.slides.slice(0, 2)).toEqual(existing);
+    expect(result.slides.slice(2)).toHaveLength(2);
+    expect(result.slides[2]).toMatchObject({ title: "Conferir ligações", lines: [""], sourceItemId: "checklist:custom-1" });
+  });
+
+  it("não duplica o slide nem a questão quando o mesmo item é convertido novamente", () => {
+    const first = convertItemToSlides([], item, undefined, ids());
+    const second = convertItemToSlides(first.slides, item, undefined, ids());
+
+    expect(second.added).toBe(0);
+    expect(second.slides).toBe(first.slides);
+    expect(second.activeIndex).toBe(0);
+  });
+
+  it("vincula um slide antigo de subtópico sem duplicar ou alterar seu conteúdo", () => {
+    const legacy: ConvertibleSlide = { id: "legacy-1", title: item.title, emoji: "🌿", lines: [item.content!], status: "postado" };
+    const result = convertItemToSlides([legacy], item, undefined, ids());
+
+    expect(result.slides).toHaveLength(2);
+    expect(result.slides[0]).toMatchObject({ id: "legacy-1", title: item.title, lines: [item.content], status: "postado", sourceItemId: "subtopic:sub-1" });
+    expect(result.slides[1].kind).toBe("atividade");
+  });
+
+  it("aproveita um slide automático já vinculado e adiciona somente a questão", () => {
+    const automatic: ConvertibleSlide = {
+      id: "automatic-1",
+      title: item.title,
+      emoji: "🌿",
+      lines: [item.content!],
+      image: item.image,
+      sourceItemId: lessonSourceId(item),
+      sourceItemKind: item.kind,
+    };
+    const result = convertItemToSlides([automatic], item, undefined, ids());
+
+    expect(result.added).toBe(1);
+    expect(result.slides[0]).toBe(automatic);
+    expect(result.slides).toHaveLength(2);
+    expect(result.slides[1].kind).toBe("atividade");
+  });
+});

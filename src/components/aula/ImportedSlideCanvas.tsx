@@ -50,7 +50,7 @@ function ImportedObject({ object, slide, editable, onTextChange }: {
     transformOrigin: "center",
   };
   if (object.kind === "image") {
-    return object.src ? <img src={object.src} alt="" draggable={false} className="select-none" style={{ ...style, objectFit: "fill" }} /> : null;
+    return object.src ? <img src={object.src} alt="" draggable={false} className="select-none" style={{ ...style, objectFit: "contain", objectPosition: "center" }} /> : null;
   }
   if (object.kind === "shape") {
     return <div aria-hidden="true" style={{ ...style, background: object.fill || "transparent", border: object.border ? `1px solid ${object.border}` : undefined, borderRadius: object.radius ? `${object.radius}%` : undefined }} />;

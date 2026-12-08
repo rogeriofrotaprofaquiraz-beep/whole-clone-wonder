@@ -1,7 +1,12 @@
+# Roadmap (prompt-113)
+- [x] Reajustar automaticamente as imagens em todos os módulos, sem cortes ou distorções.
+- [x] Transformar itens do checklist de publicação e subtópicos em um slide e uma questão aberta, ambos editáveis.
+- [x] Preservar o conteúdo já lançado, a revisão das aulas automáticas e evitar duplicatas; conversão, salvamento, reabertura e imagem conferidos na prévia autenticada; 306 testes aprovados e módulo temporário removido.
+
 # Roadmap (prompt-112)
-- [ ] Acrescentar objetivos de equipamentos por elementos descobertos, montagem educativa e variações históricas datadas.
-- [ ] Incluir silício/vidro/painéis solares, boro/borossilicato, raios X e Marie Curie; abordar bomba atômica apenas como história e consequências.
-- [ ] Salvar montagens sem alterar as 38 tecnologias, descobertas, XP ou Átomos; testar liberação e retomada.
+- [x] Acrescentar objetivos de equipamentos por elementos descobertos, montagem educativa e variações históricas datadas.
+- [x] Incluir silício/vidro/painéis solares, boro/borossilicato, raios X e Marie Curie; abordar bomba atômica apenas como história e consequências.
+- [x] Salvar montagens sem alterar as 38 tecnologias, descobertas, XP ou Átomos; 12 testes de liberação e retomada aprovados.
 
 # Roadmap (prompt-111)
 - [x] Criar a árvore sequencial da civilização, com 38 tecnologias, receitas, recursos e desbloqueios da coleta ao acelerador de partículas.

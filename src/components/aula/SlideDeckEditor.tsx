@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DndContext, PointerSensor, KeyboardSensor, TouchSensor, useSensor, useSensors, closestCenter } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import { parsePowerPoint, type ImportedSlideObject } from "@/lib/powerPointImpor
 import { ActivityEditor, ActivityPlayer, ActivityTypePicker } from "./ActivityBuilder";
 import { newQuestion, type ActivityType } from "@/lib/activities";
 import { bankQuestionSlide, insertSequence, type BankQuestion } from "@/lib/lessonQuestionBank";
+import { convertItemToSlides, type LessonSourceItem } from "@/lib/checklistSlides";
 import SlideCanvas, { type CanvasSlide } from "./SlideCanvas";
 import SortableSlideItem from "./SortableSlideItem";
 import LessonBankPicker from "./LessonBankPicker";
@@ -28,8 +29,8 @@ export const statusOf = (s?: { status?: SlideStatus }): SlideStatus => { const v
 export const norm = (t: string) => (t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 export const visibleToStudent = (s: DeckSlide) => statusOf(s) === "postado";
 
-export default function SlideDeckEditor({ slug, title, lesson, courseId, initial, onSaved, onClose, onDraftChange, focusTitle }: {
-  slug: string; title: string; lesson?: string; courseId?: string; initial: DeckSlide[]; focusTitle?: string | null;
+export default function SlideDeckEditor({ slug, title, lesson, courseId, initial, onSaved, onClose, onDraftChange, focusTitle, convertItem }: {
+  slug: string; title: string; lesson?: string; courseId?: string; initial: DeckSlide[]; focusTitle?: string | null; convertItem?: LessonSourceItem | null;
   onSaved: (slides: DeckSlide[] | null) => void; onClose: () => void; onDraftChange?: (slides: DeckSlide[]) => void;
 }) {
   const [slides, setSlides] = useState<DeckSlide[]>(() => initial.map(s => ({ ...s, id: s.id || crypto.randomUUID(), lines: [...s.lines] })));
@@ -42,6 +43,7 @@ export default function SlideDeckEditor({ slug, title, lesson, courseId, initial
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [importing, setImporting] = useState(false);
+  const conversionRef = useRef<LessonSourceItem | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 5 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
   const s = slides[active];
   const groups = groupSlides(slides);
@@ -55,6 +57,19 @@ export default function SlideDeckEditor({ slug, title, lesson, courseId, initial
     else { setSlides(a => [...a, { id: crypto.randomUUID(), title: focusTitle, emoji: "📌", lines: [""], status: "nao_editado" }]); setActive(slides.length); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusTitle]);
+  useEffect(() => {
+    if (!convertItem || conversionRef.current === convertItem) return;
+    conversionRef.current = convertItem;
+    const result = convertItemToSlides(slides, convertItem, s?.header);
+    setSlides(result.slides);
+    setActive(result.activeIndex);
+    setPreview(false);
+    setSelectedObject(null);
+    if (result.added) toast.success(result.added === 2 ? "Slide e questão adicionados. Revise e salve." : "Questão adicionada ao slide existente. Revise e salve.");
+    else toast.info("Este item já foi convertido. O slide e a questão foram abertos.");
+    // A conversão ocorre uma vez por clique e nunca substitui a sequência atual.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [convertItem]);
   const update = (patch: Partial<DeckSlide>) => setSlides(a => a.map((sl, i) => {
     if (i !== active) return sl;
     const next = { ...sl, ...patch };

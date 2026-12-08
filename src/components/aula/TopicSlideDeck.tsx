@@ -141,7 +141,7 @@ export default function TopicSlideDeck({ slug, slides, onFinish, reviewMode = fa
         (sl.source === "powerpoint" || sl.importedObjects?.length || sl.header || sl.objects?.length || sl.bg || sl.text || sl.imagePos) ? <div className="mb-4"><SlideCanvas slide={sl} /></div> : <>
         <div className="text-4xl mb-2">{sl.emoji}</div>
         <h2 className="text-2xl md:text-3xl font-black mb-4">{sl.title}</h2>
-        {sl.image && <img src={sl.image} alt="" className="w-full max-h-56 object-cover rounded-xl mb-4" />}
+        {sl.image && <img src={sl.image} alt={sl.title} className="block w-full h-auto max-h-[32rem] object-contain rounded-xl mb-4" />}
         {sl.lines.length === 1
           ? <p className="text-lg leading-relaxed whitespace-pre-line">{renderLine(sl.lines[0], 0)}</p>
           : <ul className="space-y-2 text-lg">{sl.lines.map((l, k) => <li key={k} className="flex gap-2"><span className="text-violet-600">•</span><span>{renderLine(l, k)}</span></li>)}</ul>}
