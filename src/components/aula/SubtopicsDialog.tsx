@@ -6,7 +6,12 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, CornerDownRight, IndentDecrease, IndentIncrease, Plus, Trash2 } from "lucide-react";
-import { syncSubtopicSlides, type SubtopicSlide } from "@/lib/subtopicSlides";
+import { type SubtopicSlide } from "@/lib/subtopicSlides";
+import { structureLesson, unifiedSettings, unifiedStructure } from "@/lib/courseStructure";
+import { ActivityEditor } from "./ActivityBuilder";
+import { newQuestion } from "@/lib/activities";
+import LessonBankPicker from "./LessonBankPicker";
+import { bankQuestionSlide } from "@/lib/lessonQuestionBank";
 import {
   type Subtopic, addChild, addSiblingAfter, blank, cleanTree, flattenTree, hasOwnNumber, subtopicLabel, indentNode, moveNode, outdentNode, removeNode, updateNode,
 } from "./subtopicTree";
@@ -15,14 +20,15 @@ export type { Subtopic } from "./subtopicTree";
 
 const countAll = (l: Subtopic[] = []): number => l.reduce((s, n) => s + 1 + countAll(n.children), 0);
 
-export default function SubtopicsDialog({ open, onClose, slug, title, lesson, courseTitle, upload, initialFocusId, onSaved }: {
+export default function SubtopicsDialog({ open, onClose, slug, title, lesson, courseTitle, upload, initialFocusId, onSaved, initialDeck, courseId }: {
   open: boolean; onClose: () => void; slug: string; title: string; lesson: string; courseTitle?: string;
   upload: (f: File) => Promise<string | null>;
-  initialFocusId?: string; onSaved?: (items: Subtopic[], slides: SubtopicSlide[] | null) => void;
+  initialFocusId?: string; onSaved?: (items: Subtopic[], slides: SubtopicSlide[] | null, settings?: Record<string, string>) => void;
+  initialDeck?: SubtopicSlide[]; courseId?: string;
 }) {
   const [items, setItems] = useState<Subtopic[]>([]);
-  const [originalItems, setOriginalItems] = useState<Subtopic[]>([]);
-  const [savedDeck, setSavedDeck] = useState<SubtopicSlide[] | null>(null);
+  const [settings, setSettings] = useState<Record<string, string>>({});
+  const [bankPath, setBankPath] = useState<number[] | null>(null);
   const [openIds, setOpenIds] = useState<Set<string>>(new Set());
   const [focusId, setFocusId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -33,19 +39,17 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
     let active = true;
     setLoading(true);
     setItems([]);
-    setOriginalItems([]);
-    setSavedDeck(null);
+    setSettings({});
     setOpenIds(new Set(initialFocusId ? [initialFocusId] : []));
     setFocusId(initialFocusId ?? null);
-    supabase.from("topic_overrides").select("subtopics,slide_deck").eq("slug", slug).maybeSingle()
+    supabase.from("topic_overrides").select("subtopics,slide_deck,section_images").eq("slug", slug).maybeSingle()
       .then(({ data, error }) => {
         if (!active) return;
         if (error) toast.error(error.message);
         else {
-          const loaded = ((data as any)?.subtopics as Subtopic[]) ?? [];
+          const loaded = unifiedStructure(((data as any)?.subtopics as Subtopic[]) ?? [], ((data as any)?.slide_deck as SubtopicSlide[]) ?? initialDeck ?? [], (data as any)?.section_images);
           setItems(loaded);
-          setOriginalItems(loaded);
-          setSavedDeck(((data as any)?.slide_deck as SubtopicSlide[] | null) ?? null);
+          setSettings((data as any)?.section_images ?? {});
         }
         setLoading(false);
       });
@@ -58,17 +62,17 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
     setFocusId(id);
   };
   const insertRoot = () => {
-    const node = blank();
+    const node = { ...blank(), unified: true, exercises: [] };
     setItems(current => [...current, node]);
     reveal(node.id);
   };
   const insertChild = (path: number[]) => {
-    const node = blank();
+    const node = { ...blank(), unified: true, exercises: [] };
     setItems(current => addChild(current, path, node));
     reveal(node.id);
   };
   const insertSibling = (path: number[]) => {
-    const node = blank();
+    const node = { ...blank(), unified: true, exercises: [] };
     setItems(current => addSiblingAfter(current, path, node));
     reveal(node.id);
   };
@@ -76,13 +80,14 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
   const save = async () => {
     setSaving(true);
     const cleaned = cleanTree(items);
-    const nextDeck = savedDeck?.length ? syncSubtopicSlides(savedDeck, cleaned, originalItems) : savedDeck;
+    const nextDeck = structureLesson(cleaned);
+    const nextSettings = unifiedSettings(cleaned, settings);
     const { error } = await supabase.from("topic_overrides")
-      .upsert({ slug, title, lesson, subtopics: cleaned, slide_deck: nextDeck as never } as any, { onConflict: "slug" });
+      .upsert({ slug, title, lesson, subtopics: cleaned, slide_deck: nextDeck as never, section_images: nextSettings } as any, { onConflict: "slug" });
     setSaving(false);
     if (error) { toast.error(error.message); return; }
-    toast.success(`Estrutura, slides e questões atualizados em ${lesson}`);
-    onSaved?.(cleaned, nextDeck);
+    toast.success(`Estrutura e atividades atualizadas em ${lesson}`);
+    onSaved?.(cleaned, nextDeck, nextSettings);
     onClose();
   };
 
@@ -113,6 +118,11 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
         </div>
         {expanded && (
           <div className="ml-8 space-y-2 rounded-md border border-dashed border-slate-300 p-2">
+            <label className="flex items-center gap-2 text-sm">Publicação do conteúdo
+              <select aria-label={`Publicação do subtópico ${number}`} className="rounded border border-input bg-background p-1" value={node.material?.status ?? "postado"} onChange={event => setItems(current => updateNode(current, path, { material: { title: node.title, emoji: "🌿", lines: [], ...node.material, status: event.target.value as SubtopicSlide["status"] } }))}>
+                <option value="nao_editado">Não editado</option><option value="editando">Editando</option><option value="postado">Postado</option>
+              </select>
+            </label>
             <Textarea aria-label={`Conteúdo do subtópico ${number}`} rows={3} value={node.content} placeholder="Conteúdo (opcional)" onChange={e => setItems(l => updateNode(l, path, { content: e.target.value }))} />
             <div className="flex flex-wrap items-center gap-2">
               <Input className="flex-1 min-w-[180px] h-8" value={node.image_url ?? ""} placeholder="URL da imagem (opcional)" onChange={e => setItems(l => updateNode(l, path, { image_url: e.target.value }))} />
@@ -126,6 +136,24 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
               <Input className="flex-1 min-w-[180px] h-8" value={node.video_url ?? ""} placeholder="Link do vídeo (opcional)" onChange={e => setItems(l => updateNode(l, path, { video_url: e.target.value }))} />
             </div>
             {node.image_url && <img src={node.image_url} alt="" className="h-16 rounded border" />}
+            <section aria-label={`Exercícios e atividades do subtópico ${number}`} className="space-y-3 border-t border-border pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold">Exercícios e atividades</h3>
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" variant="outline" onClick={() => setItems(current => updateNode(current, path, { exercises: [...(node.exercises ?? []), { id: crypto.randomUUID(), title: `Atividade · ${node.title}`, emoji: "🎯", lines: [], kind: "atividade", status: "postado", activity: { questions: [newQuestion("aberta", node.title)] } }] }))}><Plus size={14} className="mr-1" />Adicionar atividade</Button>
+                  <Button size="sm" variant="outline" onClick={() => setBankPath(path)}>Banco de questões</Button>
+                </div>
+              </div>
+              {(node.exercises ?? []).map((exercise, index) => <div key={exercise.id ?? index} className="space-y-2 border-b border-border pb-3">
+                <div className="flex gap-2">
+                  <Input aria-label={`Título da atividade ${index + 1} do subtópico ${number}`} value={exercise.title} onChange={event => setItems(current => updateNode(current, path, { exercises: node.exercises?.map((item, i) => i === index ? { ...item, title: event.target.value } : item) }))} />
+                  <select aria-label={`Publicação da atividade ${index + 1} do subtópico ${number}`} className="min-w-0 rounded border border-input bg-background p-1" value={exercise.status ?? "postado"} onChange={event => setItems(current => updateNode(current, path, { exercises: node.exercises?.map((item, i) => i === index ? { ...item, status: event.target.value as SubtopicSlide["status"] } : item) }))}><option value="nao_editado">Não editado</option><option value="editando">Editando</option><option value="postado">Postado</option></select>
+                  <Button size="icon" variant="ghost" title="Subir atividade" disabled={index === 0} onClick={() => { const next = [...(node.exercises ?? [])]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; setItems(current => updateNode(current, path, { exercises: next })); }}><ArrowUp size={14} /></Button>
+                  <Button size="icon" variant="ghost" title="Excluir atividade" onClick={() => { if (confirm("Excluir esta atividade?")) setItems(current => updateNode(current, path, { exercises: node.exercises?.filter((_, i) => i !== index) })); }}><Trash2 size={14} /></Button>
+                </div>
+                <ActivityEditor activity={exercise.activity ?? { questions: [] }} about={node.title} onChange={activity => setItems(current => updateNode(current, path, { exercises: node.exercises?.map((item, i) => i === index ? { ...item, activity, sourceAutoQuestion: false } : item) }))} />
+              </div>)}
+            </section>
           </div>
         )}
         {kids.map((k, i) => renderRow(k, [...path, i], `${number}.${i + 1}`))}
@@ -142,10 +170,6 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
           <p><strong>Módulo:</strong> {lesson || "Não informado"}</p>
           <p><strong>Tópico em edição:</strong> {title}</p>
         </div>
-        <p className="text-xs text-slate-500">
-          Use <CornerDownRight size={12} className="inline" /> para criar um subnível dentro do item, <Plus size={12} className="inline" /> para um item no mesmo nível
-          e <IndentIncrease size={12} className="inline" /> / <IndentDecrease size={12} className="inline" /> para mudar o nível. Ao salvar, cada item vira automaticamente um slide e uma questão editáveis.
-        </p>
         {loading && <p className="text-sm italic text-slate-500">Carregando estrutura deste módulo…</p>}
         {!loading && items.length === 0 && <p className="text-sm italic text-slate-500">Nenhum subtópico ainda.</p>}
         <div className="space-y-1">
@@ -158,8 +182,20 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
           <Button onClick={save} disabled={saving || loading}>{saving ? "Salvando..." : "Salvar"}</Button>
         </div>
       </DialogContent>
+      <LessonBankPicker open={bankPath !== null} onOpenChange={value => { if (!value) setBankPath(null); }} topic={title} courseId={courseId} onPick={rows => {
+        if (!bankPath) return;
+        const node = flattenTree(items).find(item => item.node.id === itemsAtPath(items, bankPath)?.id)?.node;
+        if (!node) return;
+        setItems(current => updateNode(current, bankPath, { exercises: [...(node.exercises ?? []), ...rows.map(row => ({ ...bankQuestionSlide(row, node.title), status: "postado" as const }))] }));
+        setBankPath(null);
+      }} />
     </Dialog>
   );
+}
+
+function itemsAtPath(items: Subtopic[], path: number[]): Subtopic | undefined {
+  const node = items[path[0]];
+  return path.length === 1 ? node : itemsAtPath(node?.children ?? [], path.slice(1));
 }
 
 const embed = (u: string) => {

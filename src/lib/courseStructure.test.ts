@@ -1,0 +1,33 @@
+import { describe, expect, it } from "vitest";
+import { structureLesson, unifiedSettings, unifiedStructure } from "./courseStructure";
+import { checklistItems, saveChecklistItems, subtopicChecklist } from "./publishChecklist";
+
+describe("estrutura única do curso", () => {
+  it("mantém uma estrutura excluída vazia sem restaurar conteúdo automático", () => {
+    const settings = unifiedSettings([], {});
+    expect(unifiedStructure([], [{ id: "old", title: "Antigo", emoji: "", lines: [] }], settings)).toEqual([]);
+    expect(structureLesson([])).toEqual([]);
+  });
+  it("reúne checklist e subtópicos sem duplicar ao reabrir", () => {
+    const settings = saveChecklistItems({}, [{ id: "check", label: "Experimento", done: true }]);
+    const tree = unifiedStructure([{ id: "sub", title: "Matéria", content: "Texto" }], [], settings);
+    expect(tree.map(node => node.id)).toEqual(["sub", "check"]);
+    expect(unifiedStructure(tree, structureLesson(tree), settings)).toEqual(tree);
+    const nextSettings = unifiedSettings(tree, settings);
+    expect(checklistItems(nextSettings)).toEqual([]);
+    expect(subtopicChecklist(tree, nextSettings).find(item => item.id === "check")?.done).toBe(true);
+  });
+  it("preserva exercícios, IDs de respostas e mídia publicados", () => {
+    const activity = { id: "ex", title: "Avaliação", emoji: "🎯", lines: [], kind: "atividade" as const, activity: { questions: [{ id: "q", type: "aberta" as const, prompt: "Explique", explanation: "Gabarito" }] } };
+    const material = { id: "original", title: "Texto", emoji: "", lines: ["Original"], image: "imagem", header: { image: "capa" } };
+    const tree = unifiedStructure([], [material, activity]);
+    const deck = structureLesson(tree);
+    expect(deck.find(slide => slide.id === "ex")).toEqual(activity);
+    expect(deck.find(slide => slide.id === "original")).toMatchObject(material);
+  });
+  it("reordena e exclui somente os itens da estrutura com seus exercícios", () => {
+    const tree = unifiedStructure([{ id: "a", title: "A", content: "A" }, { id: "b", title: "B", content: "B" }]);
+    expect(structureLesson([tree[1], tree[0]]).map(slide => slide.id)).toEqual(["subtopic-b", "subtopic-questao-b", "subtopic-a", "subtopic-questao-a"]);
+    expect(structureLesson([tree[1]]).map(slide => slide.id)).toEqual(["subtopic-b", "subtopic-questao-b"]);
+  });
+});

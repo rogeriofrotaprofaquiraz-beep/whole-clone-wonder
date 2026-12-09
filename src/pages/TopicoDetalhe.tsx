@@ -1,9 +1,9 @@
 import { lessonSection } from "@/lib/lessonSummary";
-import { subtopicChecklist, saveSubtopicChecklist, addChecklistItem, checklistItems, removeChecklistItem, renameChecklistItem, saveChecklistItems, type PublishChecklistItem } from "@/lib/publishChecklist";
+import { subtopicChecklist, saveSubtopicChecklist } from "@/lib/publishChecklist";
 import TopicSlideDeck, { buildSlides } from "@/components/aula/TopicSlideDeck";
 import { clearLocalDeck, getDeckScore, isAfterReset, isLessonUnlocked, lessonPercent, lessonTopics, PASS_PERCENT, slugifyTopic } from "@/lib/deckScore";
-import { deckRevision } from "@/lib/lessonQuestionBank";
-import SlideDeckEditor, { SLIDE_STATUS, norm as normSlide, visibleToStudent, statusOf } from "@/components/aula/SlideDeckEditor";
+import { structureLesson, unifiedStructure } from "@/lib/courseStructure";
+import { visibleToStudent } from "@/lib/lessonVisibility";
 import { CustomFieldsView, type CustomField } from "@/components/aula/TopicFieldsDialog";
 import SubtopicsDialog from "@/components/aula/SubtopicsDialog";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -20,8 +20,7 @@ import {
   Video, Paperclip, Upload, ExternalLink, Home, Smile, FileText, Wand2, Tag, Loader2, Lock, Plus, ListPlus,
 } from "lucide-react";
 import { flattenTree, hasOwnNumber, subtopicLabel } from "@/components/aula/subtopicTree";
-import { ensureChecklistSlides, syncChecklistSlides, type LessonSourceItem } from "@/lib/checklistSlides";
-import { ensureSubtopicSlides } from "@/lib/subtopicSlides";
+import { type LessonSourceItem } from "@/lib/checklistSlides";
 import LockedQuiz from "@/components/LockedQuiz";
 import EditableImage from "@/components/EditableImage";
 
@@ -1836,55 +1835,14 @@ function PublishChecklist({
   onConvertItem: (item: LessonSourceItem) => void;
 }) {
   const [busy, setBusy] = useState<string | null>(null);
-  const [newItem, setNewItem] = useState("");
-  const customItems = checklistItems(override?.section_images);
   const subtopics = subtopicChecklist(override?.subtopics ?? [], override?.section_images);
-  const subtopicSources = flattenTree(override?.subtopics ?? []);
-  const L = content as any;
-  const n = (v: any) => (Array.isArray(v) ? v.length : 0);
-  const items: { key: string; label: string; ok: boolean; info: string; optional?: boolean }[] = [
-    // Mesma ordem em que as seções aparecem na página do tópico
-    { key: "hero", label: "Imagem de capa", ok: hasHeroImage, info: hasHeroImage ? "ok" : "falta" },
-    { key: "simple", label: "Ideia principal (fundamental)", ok: (L.simple || "").trim().length > 20, info: `${(L.simple || "").trim().length}/21 letras` },
-    { key: "formal", label: "Definição formal (médio/superior)", ok: (L.formal || "").trim().length > 20, info: `${(L.formal || "").trim().length}/21 letras` },
-    { key: "keys", label: "Conceitos-chave (mín. 3)", ok: n(L.key) >= 3, info: `${n(L.key)}/3` },
-    { key: "principles", label: "Princípios e leis (mín. 2)", ok: n(L.principles) >= 2, info: `${n(L.principles)}/2` },
-    { key: "formulas", label: "Fórmulas e equações (opcional)", ok: n(L.formulas) >= 1, info: "opcional", optional: true },
-    { key: "daily_life", label: "Aplicações no cotidiano", ok: n(L.daily_life) + n(L.examples) >= 1, info: `${n(L.daily_life) + n(L.examples)}/1` },
-    { key: "curiosities", label: "Curiosidades", ok: n(L.curiosities) >= 1, info: `${n(L.curiosities)}/1` },
-    { key: "pitfalls", label: "Alertas (erros comuns)", ok: n(L.pitfalls) >= 1, info: `${n(L.pitfalls)}/1` },
-    { key: "custom_fields", label: "Campos personalizados (opcional)", ok: n(L.custom_fields ?? override?.custom_fields) >= 1, info: "opcional", optional: true },
-    { key: "subtopics", label: "Subtópicos (opcional)", ok: n(L.subtopics ?? override?.subtopics) >= 1, info: "opcional", optional: true },
-    { key: "video", label: "Vídeo-aula (opcional)", ok: !!(L.video_url || "").trim(), info: "opcional", optional: true },
-    { key: "materials", label: "Materiais complementares (opcional)", ok: n(L.materials) >= 1, info: "opcional", optional: true },
-    { key: "lesson_plan", label: "Plano de aula", ok: (L.lesson_plan || "").trim().length > 40, info: `${(L.lesson_plan || "").trim().length}/41 letras` },
-    { key: "bncc_codes", label: "Códigos BNCC / BNCC Digital", ok: n(L.bncc_codes) >= 1, info: `${n(L.bncc_codes)}/1` },
-    { key: "refs", label: "Referências bibliográficas", ok: n(L.refs) >= 1, info: `${n(L.refs)}/1` },
-    { key: "exercises", label: "Exercícios / quiz avaliativo (mín. 3)", ok: n(L.exercises) >= 3, info: `${n(L.exercises)}/3` },
-    { key: "footer_image", label: "Imagem final do tópico (opcional)", ok: !!(L.footer_image_url || override?.footer_image_url), info: "opcional", optional: true },
-  ];
-  void items; void onGoTo; void slideStatus;
-  // O checklist acompanha a lista de slides: cada slide é um item; fica pronto quando está "Postado".
-  const prog = { done: slides.filter((x: any) => statusOf(x) === "postado").length + customItems.filter(item => item.done).length + subtopics.filter(item => item.done).length, total: Math.max(1, slides.length + customItems.length + subtopics.length) };
-  const done = prog.done; const required = { length: prog.total };
-  const pct = Math.round((done / Math.max(1, prog.total)) * 100);
+  const done = subtopics.filter(item => item.done).length;
+  const required = { length: subtopics.length };
+  const pct = Math.round(done / Math.max(1, required.length) * 100);
 
   const editComplete = !!override?.edit_complete;
   const reviewed = !!override?.reviewed;
   const published = !!override?.published;
-
-  const saveItems = async (items: PublishChecklistItem[]) => {
-    const previous = override?.section_images || {};
-    const previousDeck = override?.slide_deck ?? null;
-    const settings = saveChecklistItems(previous, items);
-    const nextDeck = syncChecklistSlides(syncSlides, items, customItems);
-    setBusy("checklist");
-    onSettingsChange(settings, nextDeck);
-    const { error } = await supabase.from("topic_overrides").upsert({ slug, title, lesson, section_images: settings as never, slide_deck: nextDeck as never }, { onConflict: "slug" });
-    setBusy(null);
-    if (error) { onSettingsChange(previous, previousDeck); toast.error(error.message); return; }
-    toast.success("Checklist, slides e questões atualizados");
-  };
 
   const toggle = async (flag: "edit_complete" | "reviewed" | "published") => {
     const cur = { edit_complete: editComplete, reviewed, published };
@@ -1910,7 +1868,7 @@ function PublishChecklist({
     <Card className="mb-4 p-4 bg-white/95 border-0">
       <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
         <div className="flex items-center gap-2 text-[#4C1D95] font-bold">
-          <Target size={18} /> Checklist de publicação (admin)
+          <Target size={18} /> Checklist da estrutura
           <span className="text-[11px] font-normal text-slate-500">{editing ? "· conferindo o que está digitado agora (salve para valer)" : "· conferindo o conteúdo salvo deste tópico"}</span>
         </div>
         <div className="flex items-center gap-3 text-xs">
@@ -1928,63 +1886,22 @@ function PublishChecklist({
       <div className="w-full h-2 bg-slate-200 rounded overflow-hidden mb-3">
         <div className="h-full bg-gradient-to-r from-violet-500 to-emerald-500 transition-all" style={{ width: `${pct}%` }} />
       </div>
-      {slides.length === 0 ? <p className="text-sm text-slate-500 mb-3">Este tópico ainda não tem slides. Clique em "✏️ Editar slides" para criar.</p> : (
-        <div aria-label="Índice de slides e questões" className="grid sm:grid-cols-2 gap-1.5 mb-3">
-          {slides.map((sl: any, k: number) => {
-            const st = SLIDE_STATUS.find(o => o.key === statusOf(sl));
-            return (
-              <button key={k} type="button" onClick={() => onOpenItem?.(`slide-${k}`, sl.title || `Slide ${k + 1}`)}
-                className="flex items-center gap-2 text-left px-2 py-1.5 rounded border border-slate-200 bg-white hover:bg-violet-50 text-sm">
-                <span className="text-xs text-slate-500 w-6">{k + 1}.</span>
-                <span className="flex-1 text-slate-800">{sl.kind === "atividade" ? "🎯 " : ""}{sl.title || `Slide ${k + 1}`}</span>
-                {st && <span className={`text-[10px] px-1.5 rounded-full border ${st.cls}`}>{st.label}</span>}
-              </button>
-            );
-          })}
-        </div>)}
-      {subtopics.length > 0 && <section aria-label="Checklist dos subtópicos" className="mb-3 space-y-2 border-t border-border pt-3">
-        <h2 className="text-sm font-bold text-foreground">Subtópicos</h2>
+      <section aria-label="Checklist da estrutura do curso" className="space-y-2 mb-3">
         {subtopics.map(item => <div key={item.id} className="flex items-center gap-2">
           <input type="checkbox" aria-label={`Concluir subtópico ${item.number}`} checked={item.done} disabled={busy !== null} onChange={async () => {
             const previous = override?.section_images || {};
             const settings = saveSubtopicChecklist(previous, subtopics.map(current => current.id === item.id ? { ...current, done: !current.done } : current));
-            setBusy("subtopics"); onSettingsChange(settings);
+            setBusy("subtopics");
             const { error } = await supabase.from("topic_overrides").upsert({ slug, title, lesson, section_images: settings as never }, { onConflict: "slug" });
             setBusy(null);
-            if (error) { onSettingsChange(previous); toast.error(error.message); }
+            if (error) toast.error(error.message); else onSettingsChange(settings);
           }} />
           <Button variant="outline" className="h-auto min-h-9 flex-1 justify-start gap-2 whitespace-normal text-left" onClick={() => onOpenSubtopic(item.id)}>
             {!hasOwnNumber(item.label) && <span className="text-muted-foreground">{item.number}</span>}<span className="flex-1 break-words">{item.label}</span><Pencil className="h-4 w-4 shrink-0" />
           </Button>
-          <Button type="button" size="icon" variant="ghost" aria-label={`Abrir slide e questão do subtópico ${item.number}`} title="Abrir slide e questão gerados automaticamente" disabled={busy !== null} onClick={() => {
-            const source = subtopicSources.find(({ node }) => node.id === item.id);
-            onConvertItem({ id: item.id, kind: "subtopic", title: subtopicLabel(item.number, item.label), content: source?.node.content, image: source?.node.image_url });
-          }}><ListPlus className="h-4 w-4" /></Button>
         </div>)}
-      </section>}
-      <div className="mb-3 rounded-lg border border-slate-200 p-3 space-y-2">
-        <p className="text-sm font-bold text-slate-700">Itens personalizados do checklist</p>
-        <p className="text-xs text-muted-foreground">Cada item gera automaticamente um slide e uma questão editáveis; renomear ou excluir aqui também atualiza a aula.</p>
-        {customItems.map(item => <div key={item.id} className="flex items-center gap-2">
-          <input aria-label={`Concluir ${item.label}`} type="checkbox" checked={item.done} disabled={busy !== null} onChange={() => void saveItems(customItems.map(current => current.id === item.id ? { ...current, done: !current.done } : current))} className="accent-emerald-600" />
-          <Input aria-label={`Editar item ${item.label}`} defaultValue={item.label} disabled={busy !== null} onBlur={event => {
-            const label = event.target.value.trim();
-            if (!label) { event.target.value = item.label; toast.error("O item precisa de um nome."); return; }
-            if (label !== item.label) void saveItems(renameChecklistItem(customItems, item.id, label));
-          }} className="h-9 bg-white" />
-          <Button type="button" size="icon" variant="ghost" aria-label={`Abrir slide e questão do item ${item.label}`} title="Abrir slide e questão gerados automaticamente" disabled={busy !== null} onClick={() => onConvertItem({ id: item.id, kind: "checklist", title: item.label })}><ListPlus className="h-4 w-4" /></Button>
-          <Button type="button" size="icon" variant="ghost" aria-label={`Excluir item ${item.label}`} title="Excluir item" disabled={busy !== null} onClick={() => { if (confirm(`Excluir “${item.label}” do checklist?`)) void saveItems(removeChecklistItem(customItems, item.id)); }}><Trash2 className="h-4 w-4 text-destructive" /></Button>
-        </div>)}
-        <form className="flex gap-2" onSubmit={event => {
-          event.preventDefault();
-          if (!newItem.trim()) { toast.error("Digite o nome do item."); return; }
-          const items = addChecklistItem(customItems, newItem, crypto.randomUUID());
-          setNewItem(""); void saveItems(items);
-        }}>
-          <Input aria-label="Novo item do checklist" value={newItem} onChange={event => setNewItem(event.target.value)} placeholder="Digite um novo item" className="h-9 bg-white" disabled={busy !== null} />
-          <Button type="submit" size="sm" variant="outline" disabled={busy !== null}><Plus className="h-4 w-4 mr-1" />Inserir item</Button>
-        </form>
-      </div>
+        <Button variant="outline" onClick={() => onOpenSubtopic("__all")}><Plus className="mr-1 h-4 w-4" />Editar estrutura e atividades</Button>
+      </section>
       <div className="grid sm:grid-cols-3 gap-2 pt-3 border-t border-slate-200">
         <label className={`flex items-center gap-2 cursor-pointer px-3 py-2 rounded border text-sm font-semibold ${editComplete ? "bg-amber-50 border-amber-300 text-amber-800" : "bg-white border-slate-300 text-slate-600"} ${busy === "edit_complete" ? "opacity-50" : ""}`}>
           <input type="checkbox" checked={editComplete} disabled={busy !== null} onChange={() => toggle("edit_complete")} className="accent-amber-600" />
@@ -2052,10 +1969,7 @@ export default function TopicoDetalhe() {
     toast.success("Pronto! Os alunos vão começar este tópico do zero.");
   };
   const [adminPreview, setAdminPreview] = useState(false);
-  const [deckEditing, setDeckEditing] = useState(false);
-  const [draftSlides, setDraftSlides] = useState<any[] | null>(null);
-  const [focusTitle, setFocusTitle] = useState<string | null>(null);
-  const [convertItem, setConvertItem] = useState<LessonSourceItem | null>(null);
+
 
   useEffect(() => {
     (async () => {
@@ -2207,11 +2121,12 @@ export default function TopicoDetalhe() {
   const imgUrl = override?.image_url || `https://loremflickr.com/1200/600/${encodeURIComponent(heroQuery)}?lock=${Math.abs(hash(displayTitle)) % 9999}`;
 
   const sectionImg = (key: string) => override?.section_images?.[key];
-  const structureSlides = (Array.isArray(override?.slide_deck) && override!.slide_deck!.length)
-    ? ensureSubtopicSlides(override!.slide_deck as any[], override?.subtopics ?? [])
+  const baseDeck = Array.isArray(override?.slide_deck) && override.slide_deck.length
+    ? override.slide_deck
     : buildSlides({ ...c, daily_life: override?.daily_life, curiosities: override?.curiosities }, override?.subtopics, sectionImg("hero") || imgUrl);
-  const deckSlides = ensureChecklistSlides(structureSlides, checklistItems(override?.section_images));
-  const liveDeckSlides = draftSlides ?? deckSlides;
+  const courseStructure = unifiedStructure(override?.subtopics ?? [], baseDeck, override?.section_images);
+  const deckSlides = structureLesson(courseStructure);
+  const liveDeckSlides = deckSlides;
   const applySectionImage = (key: string, url: string | null) => {
     setOverride((o) => {
       const cur = { ...(o?.section_images || {}) };
@@ -2264,13 +2179,11 @@ export default function TopicoDetalhe() {
 
         {isAdmin && !adminPreview && <PublishChecklist
           slug={slug!} title={title} lesson={lesson}
-          override={override}
+          override={{ ...override, subtopics: courseStructure }}
           content={liveContent as any}
           editing={editing}
           onOpenSubtopic={setSubtopicFocus}
-          onConvertItem={(item) => { setAdminPreview(false); setDeckEditing(false); setFocusTitle(null); setConvertItem(null); setTimeout(() => setConvertItem(item), 0); }}
-          onOpenItem={(_k, label) => { setAdminPreview(false); setDeckEditing(false); setFocusTitle(null); setConvertItem(null); setTimeout(() => setFocusTitle(label), 0); }}
-          slideStatus={(label) => { const f = normSlide(label); const sl = liveDeckSlides.find((x: any) => normSlide(x.title) === f); const st = SLIDE_STATUS.find(o => o.key === (sl ? statusOf(sl) : "nao_editado")); return st ? <span className={`text-[10px] px-1.5 rounded-full border ${st.cls}`}>{st.label}</span> : null; }}
+          onConvertItem={() => setSubtopicFocus("__all")}
           hasHeroImage={!!(sectionImg("hero") || (editing && form ? (form.image_url || "").trim() : override?.image_url))}
           onFlagChange={(patch) => setOverride((o) => ({ ...(o || {}), ...patch }))}
           onSettingsChange={(settings, synchronizedSlides) => setOverride((o) => ({
@@ -2283,22 +2196,12 @@ export default function TopicoDetalhe() {
 
 
         {isAdmin && (
-          <div className="mb-4 flex flex-wrap gap-2"><Button variant="secondary" onClick={() => setAdminPreview((v) => !v)}>{adminPreview ? "✖ Fechar visualização e voltar à edição" : "👁️ Ver slides como aluno"}</Button>
+          <div className="mb-4 flex flex-wrap gap-2"><Button variant="secondary" onClick={() => setAdminPreview((v) => !v)}>{adminPreview ? "✖ Fechar visualização e voltar à edição" : "👁️ Ver aula como aluno"}</Button>
           {!editing && !adminPreview && <>
-            <Button variant="secondary" onClick={() => { setAdminPreview(false); setDeckEditing(true); }}>✏️ Editar slides</Button>
+            <Button variant="secondary" onClick={() => setSubtopicFocus("__all")}>✏️ Estrutura e atividades</Button>
             <Button variant="secondary" onClick={resetStudents}>🔄 Alunos refazem do zero</Button>
           </>}
           {(override as any)?.progress_reset_at && <span className="self-center text-xs text-white/70">Último reinício: {new Date((override as any).progress_reset_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</span>}</div>
-        )}
-        {isAdmin && !deckEditing && !adminPreview && (
-          <SlideDeckEditor key={deckRevision(deckSlides)} slug={slug!} title={title} lesson={lesson} courseId={courseId || undefined} initial={deckSlides} focusTitle={focusTitle} convertItem={convertItem} onDraftChange={setDraftSlides}
-            onClose={() => { setDraftSlides(null); }}
-            onSaved={(sl) => { setDraftSlides(null); setOverride((o) => ({ ...(o || {}), slide_deck: sl })); }} />
-        )}
-        {isAdmin && deckEditing && (
-          <SlideDeckEditor slug={slug!} title={title} lesson={lesson} courseId={courseId || undefined} initial={deckSlides} convertItem={convertItem} onDraftChange={setDraftSlides}
-            onClose={() => { setDraftSlides(null); setDeckEditing(false); }}
-            onSaved={(sl) => { setDraftSlides(null); setOverride((o) => ({ ...(o || {}), slide_deck: sl })); setDeckEditing(false); }} />
         )}
         {((!isAdmin && (!deckDone || reviewing)) || (isAdmin && adminPreview)) ? (
           <TopicSlideDeck
@@ -2313,12 +2216,12 @@ export default function TopicoDetalhe() {
           />
         ) : !isAdmin && deckDone ? (
           <div className="mb-4 flex flex-wrap items-center gap-3 text-primary-foreground font-semibold">
-            <span>🏆 Slides concluídos!</span>
+            <span>🏆 Aula concluída!</span>
             <Button variant="secondary" onClick={() => { setReviewing(true); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Visualizar novamente</Button>
             <Button asChild variant="secondary"><Link to={back}>Voltar ao curso</Link></Button>
           </div>
         ) : null}
-        {isAdmin && slug && <SubtopicsDialog open={subtopicFocus !== null} initialFocusId={subtopicFocus ?? undefined} onClose={() => setSubtopicFocus(null)} slug={slug} title={title} lesson={lesson} courseTitle={courseTitle} upload={uploadSubtopicImage} onSaved={(items, slides) => setOverride(previous => ({ ...previous, subtopics: items, slide_deck: slides }))} />}
+        {isAdmin && slug && <SubtopicsDialog open={subtopicFocus !== null} initialFocusId={subtopicFocus === "__all" ? undefined : subtopicFocus ?? undefined} initialDeck={baseDeck} courseId={courseId || undefined} onClose={() => setSubtopicFocus(null)} slug={slug} title={title} lesson={lesson} courseTitle={courseTitle} upload={uploadSubtopicImage} onSaved={(items, slides, settings) => setOverride(previous => ({ ...previous, subtopics: items, slide_deck: slides, section_images: settings ?? previous?.section_images }))} />}
       </div>
     </div>
   );

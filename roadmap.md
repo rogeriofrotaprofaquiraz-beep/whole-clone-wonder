@@ -1,3 +1,8 @@
+# Roadmap (prompt-117)
+- [ ] Unificar checklist, subtópicos, exercícios e atividades em uma única estrutura editável.
+- [ ] Retirar a edição separada de slides e questões, preservando conteúdo publicado, mídia e respostas.
+- [ ] Testar migração sem duplicatas, edição, salvamento e aula do aluno.
+
 # Roadmap (prompt-116)
 - [x] Sincronizar automaticamente checklist, subtópicos, slides e questões, usando a estrutura montada nos subtópicos como origem.
 - [x] Preservar conteúdo editado, questões personalizadas e itens independentes, sem duplicatas; exclusões na origem removem somente o par vinculado.

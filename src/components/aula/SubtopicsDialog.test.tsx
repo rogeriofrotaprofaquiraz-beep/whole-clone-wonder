@@ -38,23 +38,23 @@ describe("estrutura de subtópicos do módulo", () => {
     expect(payload.subtopics[0]).toMatchObject({ title: "Matéria", content: "Tudo que tem massa e ocupa lugar." });
   });
 
-  it("cria automaticamente slide e questão ao salvar uma estrutura com slides existentes", async () => {
+  it("incorpora conteúdo existente e salva novo subtópico na mesma estrutura", async () => {
     db.maybeSingle.mockResolvedValue({ data: {
       subtopics: [],
       slide_deck: [{ id: "base", title: "Ideia principal", emoji: "💡", lines: ["Base"], status: "postado" }],
     }, error: null });
     render(<SubtopicsDialog open onClose={vi.fn()} slug="quimica" title="Química" lesson="Introdução" upload={vi.fn()} />);
-    await screen.findByText("Nenhum subtópico ainda.");
+    await screen.findByDisplayValue("Ideia principal");
     fireEvent.click(screen.getByRole("button", { name: "Adicionar subtópico" }));
-    fireEvent.change(screen.getByLabelText("Título do subtópico 1"), { target: { value: "Matéria" } });
+    fireEvent.change(screen.getByLabelText("Título do subtópico 2"), { target: { value: "Matéria" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
     await waitFor(() => expect(db.upsert).toHaveBeenCalledTimes(1));
     const payload = db.upsert.mock.calls[0][0];
-    expect(payload.slide_deck).toHaveLength(3);
+    expect(payload.slide_deck).toHaveLength(2);
     expect(payload.slide_deck[0].id).toBe("base");
-    expect(payload.slide_deck[1]).toMatchObject({ title: "1. Matéria", status: "postado" });
-    expect(payload.slide_deck[2]).toMatchObject({ kind: "atividade", status: "postado", sourceAutoQuestion: true });
+    expect(payload.slide_deck[1]).toMatchObject({ title: "2. Matéria", status: "postado" });
+    expect(payload.subtopics).toHaveLength(2);
   });
 
   it("abre o subtópico selecionado no checklist e devolve a estrutura salva", async () => {
@@ -64,7 +64,9 @@ describe("estrutura de subtópicos do módulo", () => {
     const content = await screen.findByLabelText("Conteúdo do subtópico 1");
     fireEvent.change(content, { target: { value: "Novo conteúdo" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
-    await waitFor(() => expect(onSaved).toHaveBeenCalledWith([{ id: "materia", title: "Matéria", content: "Novo conteúdo", children: [] }], null));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    expect(onSaved.mock.calls[0][0][0]).toMatchObject({ id: "materia", title: "Matéria", content: "Novo conteúdo", unified: true });
+    expect(onSaved.mock.calls[0][1][1].activity.questions[0].id).toBe("subtopic-questao-materia-item");
     expect(db.upsert.mock.calls[0][0].slug).toBe("quimica");
   });
 });

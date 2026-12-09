@@ -834,7 +834,7 @@ export default function AdminMaterial() {
       )}
       {subTopic && (
         <SubtopicsDialog open onClose={() => setSubTopic(null)}
-          slug={subTopic.slug} title={subTopic.title} lesson={subTopic.lesson} courseTitle={subTopic.courseTitle}
+          slug={subTopic.slug} title={subTopic.title} lesson={subTopic.lesson} courseTitle={subTopic.courseTitle} courseId={subTopic.courseId}
           upload={(f) => uploadCourseFile(f, subTopic.courseId)} />
       )}
 
