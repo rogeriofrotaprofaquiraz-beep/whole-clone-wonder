@@ -9,9 +9,17 @@ describe("sequência automática das aulas", () => {
       "capa.png",
     );
 
-    expect(slides).toEqual([
-      { title: "Ideia principal", emoji: "💡", lines: ["A matéria possui massa e ocupa lugar."], image: "capa.png" },
-      { title: "1. Estado gasoso", emoji: "🌿", lines: ["Os gases não têm forma nem volume fixos."], image: "gas.png" },
-    ]);
+    expect(slides).toHaveLength(2);
+    expect(slides[0]).toEqual({ title: "Ideia principal", emoji: "💡", lines: ["A matéria possui massa e ocupa lugar."], image: "capa.png" });
+    expect(slides[1]).toMatchObject({
+      id: "subtopic-sub-1",
+      title: "1. Estado gasoso",
+      emoji: "🌿",
+      lines: ["Os gases não têm forma nem volume fixos."],
+      image: "gas.png",
+      status: "postado",
+      sourceItemId: "subtopic:sub-1",
+      sourceItemKind: "subtopic",
+    });
   });
 });

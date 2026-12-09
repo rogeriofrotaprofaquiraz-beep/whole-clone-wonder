@@ -1,5 +1,5 @@
 import { deckRevision } from "@/lib/lessonQuestionBank";
-import { flattenTree, subtopicLabel } from "./subtopicTree";
+import { ensureSubtopicSlides } from "@/lib/subtopicSlides";
 import SlideCanvas, { type CanvasSlide } from "./SlideCanvas";
 import { groupSlides } from "@/lib/slideGroups";
 import { deckPercent, saveDeckScore, logDeckScore } from "@/lib/deckScore";
@@ -32,11 +32,7 @@ export function buildSlides(c: any, subtopics: any[] = [], heroImg?: string): Sl
   if (arr(c.daily_life).length) s.push({ title: "No dia a dia", emoji: "🏠", lines: arr(c.daily_life) });
   if (arr(c.pitfalls).length) s.push({ title: "Cuidado com os erros", emoji: "⚠️", lines: arr(c.pitfalls) });
   if (arr(c.curiosities).length) s.push({ title: "Curiosidades", emoji: "✨", lines: arr(c.curiosities) });
-  for (const { node: st, number } of flattenTree(subtopics || [])) {
-    const body = st?.content || (st as any)?.text;
-    if (st?.title && body) s.push({ title: subtopicLabel(number, st.title), emoji: "🌿", lines: [body], image: st.image_url || undefined });
-  }
-  return s;
+  return ensureSubtopicSlides(s, subtopics);
 }
 
 export default function TopicSlideDeck({ slug, slides, onFinish, reviewMode = false }: { slug: string; slides: Slide[]; onFinish: () => void; reviewMode?: boolean }) {
@@ -138,7 +134,7 @@ export default function TopicSlideDeck({ slug, slides, onFinish, reviewMode = fa
       <div className="p-6 md:p-10 min-h-[360px] text-slate-900">
         {isAct ? <>{sl.header?.image && sl.header.show !== false && <img src={sl.header.image} alt="Cabeçalho do módulo" className="block w-full h-auto object-contain mb-4"/>}<div className="text-3xl mb-1">{sl.emoji}</div><h2 className="text-2xl font-black mb-4">{sl.title}</h2>
           {solved && !reviewMode ? <p className="text-emerald-700 font-bold">✅ Atividade feita — +{done[i]} ⭐</p> : <ActivityPlayer key={i} reviewMode={reviewMode} progressKey={`${storeKey}:attempts:${revision}:${i}`} activity={sl.activity || { questions: [] }} onDone={st => { if (!reviewMode) setDone(d => ({ ...d, [i]: st })); }} />}</> :
-        (sl.source === "powerpoint" || sl.importedObjects?.length || sl.header || sl.objects?.length || sl.bg || sl.text || sl.imagePos) ? <div className="mb-4"><SlideCanvas slide={sl} /></div> : <>
+        (sl.source === "powerpoint" || sl.importedObjects?.length || sl.header || sl.objects?.length || sl.bg || sl.text || sl.imagePos || sl.videoUrl) ? <div className="mb-4"><SlideCanvas slide={sl} /></div> : <>
         <div className="text-4xl mb-2">{sl.emoji}</div>
         <h2 className="text-2xl md:text-3xl font-black mb-4">{sl.title}</h2>
         {sl.image && <img src={sl.image} alt={sl.title} className="block w-full h-auto max-h-[32rem] object-contain rounded-xl mb-4" />}

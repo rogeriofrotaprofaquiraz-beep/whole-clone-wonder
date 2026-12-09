@@ -8,7 +8,7 @@ export type SlideObject = { id: string; src: string; x: number; y: number; w: nu
 export type SlideTextStyle = { font?: string; size?: number; align?: "left" | "center" | "right" | "justify"; lineHeight?: number; html?: string };
 export type ImagePos = { x: number; y: number; w: number };
 export type CanvasSlide = {
-  title: string; emoji: string; lines: string[]; image?: string; header?: SlideHeader; objects?: SlideObject[];
+  title: string; emoji: string; lines: string[]; image?: string; videoUrl?: string; header?: SlideHeader; objects?: SlideObject[];
   textColor?: string; bg?: string; text?: SlideTextStyle; imagePos?: ImagePos | null; imageCaption?: string; textWidth?: number;
   kind?: "conteudo" | "atividade"; activity?: import("@/lib/activities").Activity;
   source?: "powerpoint"; importedBackground?: string; importedWidth?: number; importedHeight?: number; importedObjects?: ImportedSlideObject[];
@@ -182,6 +182,13 @@ export default function SlideCanvas({ slide, editable, onChange, selected, onSel
             </figure>
           )}
         </div>
+        {slide.videoUrl && (
+          <div className="px-[4%] pb-[3%] shrink-0">
+            <div className="aspect-video w-full overflow-hidden rounded-lg">
+              <iframe src={embedVideo(slide.videoUrl)} title={`Vídeo: ${slide.title}`} className="h-full w-full" allowFullScreen />
+            </div>
+          </div>
+        )}
         {slide.image && pos && (
           <div onPointerDown={e => startDrag(e, pos, p => onChange?.({ imagePos: { ...pos, ...p } }), "move", "__main")}
             className={`absolute ${editable ? "cursor-move" : ""} ${selected === "__main" ? "ring-2 ring-violet-500" : ""}`}
@@ -207,6 +214,11 @@ export default function SlideCanvas({ slide, editable, onChange, selected, onSel
       </div>
     </div>
   );
+}
+
+function embedVideo(url: string) {
+  const match = url.match(/(?:youtu\.be\/|v=|embed\/)([\w-]{11})/);
+  return match ? `https://www.youtube.com/embed/${match[1]}` : url;
 }
 
 function htmlToText(html: string) {

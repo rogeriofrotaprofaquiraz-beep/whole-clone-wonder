@@ -1,3 +1,8 @@
+# Roadmap (prompt-115)
+- [x] Fazer todos os subtópicos e subníveis aparecerem na aula do aluno, inclusive itens somente com título, com imagem e vídeo vinculados.
+- [x] Sincronizar automaticamente inclusões, edições, reordenações e exclusões da estrutura com slides já salvos, preservando os demais conteúdos e as questões.
+- [x] Conferir no navegador a edição do professor, a prévia e a visão autenticada do aluno: slide renomeado sem duplicata, novo subnível visível e conteúdo anterior preservado; 312 testes aprovados.
+
 # Roadmap (prompt-113)
 - [x] Reajustar automaticamente as imagens em todos os módulos, sem cortes ou distorções.
 - [x] Transformar itens do checklist de publicação e subtópicos em um slide e uma questão aberta, ambos editáveis.

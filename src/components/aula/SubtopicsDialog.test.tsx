@@ -45,7 +45,7 @@ describe("estrutura de subtópicos do módulo", () => {
     const content = await screen.findByLabelText("Conteúdo do subtópico 1");
     fireEvent.change(content, { target: { value: "Novo conteúdo" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
-    await waitFor(() => expect(onSaved).toHaveBeenCalledWith([{ id: "materia", title: "Matéria", content: "Novo conteúdo", children: [] }]));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith([{ id: "materia", title: "Matéria", content: "Novo conteúdo", children: [] }], null));
     expect(db.upsert.mock.calls[0][0].slug).toBe("quimica");
   });
 });

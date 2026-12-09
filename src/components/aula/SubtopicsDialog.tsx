@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, CornerDownRight, IndentDecrease, IndentIncrease, Plus, Trash2 } from "lucide-react";
+import { syncSubtopicSlides, type SubtopicSlide } from "@/lib/subtopicSlides";
 import {
   type Subtopic, addChild, addSiblingAfter, blank, cleanTree, flattenTree, hasOwnNumber, subtopicLabel, indentNode, moveNode, outdentNode, removeNode, updateNode,
 } from "./subtopicTree";
@@ -17,9 +18,11 @@ const countAll = (l: Subtopic[] = []): number => l.reduce((s, n) => s + 1 + coun
 export default function SubtopicsDialog({ open, onClose, slug, title, lesson, courseTitle, upload, initialFocusId, onSaved }: {
   open: boolean; onClose: () => void; slug: string; title: string; lesson: string; courseTitle?: string;
   upload: (f: File) => Promise<string | null>;
-  initialFocusId?: string; onSaved?: (items: Subtopic[]) => void;
+  initialFocusId?: string; onSaved?: (items: Subtopic[], slides: SubtopicSlide[] | null) => void;
 }) {
   const [items, setItems] = useState<Subtopic[]>([]);
+  const [originalItems, setOriginalItems] = useState<Subtopic[]>([]);
+  const [savedDeck, setSavedDeck] = useState<SubtopicSlide[] | null>(null);
   const [openIds, setOpenIds] = useState<Set<string>>(new Set());
   const [focusId, setFocusId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -30,13 +33,20 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
     let active = true;
     setLoading(true);
     setItems([]);
+    setOriginalItems([]);
+    setSavedDeck(null);
     setOpenIds(new Set(initialFocusId ? [initialFocusId] : []));
     setFocusId(initialFocusId ?? null);
-    supabase.from("topic_overrides").select("subtopics").eq("slug", slug).maybeSingle()
+    supabase.from("topic_overrides").select("subtopics,slide_deck").eq("slug", slug).maybeSingle()
       .then(({ data, error }) => {
         if (!active) return;
         if (error) toast.error(error.message);
-        else setItems(((data as any)?.subtopics as Subtopic[]) ?? []);
+        else {
+          const loaded = ((data as any)?.subtopics as Subtopic[]) ?? [];
+          setItems(loaded);
+          setOriginalItems(loaded);
+          setSavedDeck(((data as any)?.slide_deck as SubtopicSlide[] | null) ?? null);
+        }
         setLoading(false);
       });
     return () => { active = false; };
@@ -65,12 +75,14 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
 
   const save = async () => {
     setSaving(true);
+    const cleaned = cleanTree(items);
+    const nextDeck = savedDeck?.length ? syncSubtopicSlides(savedDeck, cleaned, originalItems) : savedDeck;
     const { error } = await supabase.from("topic_overrides")
-      .upsert({ slug, title, lesson, subtopics: cleanTree(items) } as any, { onConflict: "slug" });
+      .upsert({ slug, title, lesson, subtopics: cleaned, slide_deck: nextDeck as never } as any, { onConflict: "slug" });
     setSaving(false);
     if (error) { toast.error(error.message); return; }
-    toast.success(`Estrutura salva em ${lesson}`);
-    onSaved?.(cleanTree(items));
+    toast.success(`Estrutura e aula dos alunos atualizadas em ${lesson}`);
+    onSaved?.(cleaned, nextDeck);
     onClose();
   };
 

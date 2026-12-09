@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { flattenTree, hasOwnNumber, subtopicLabel } from "@/components/aula/subtopicTree";
 import type { LessonSourceItem } from "@/lib/checklistSlides";
+import { ensureSubtopicSlides } from "@/lib/subtopicSlides";
 import LockedQuiz from "@/components/LockedQuiz";
 import EditableImage from "@/components/EditableImage";
 
@@ -2203,7 +2204,9 @@ export default function TopicoDetalhe() {
   const imgUrl = override?.image_url || `https://loremflickr.com/1200/600/${encodeURIComponent(heroQuery)}?lock=${Math.abs(hash(displayTitle)) % 9999}`;
 
   const sectionImg = (key: string) => override?.section_images?.[key];
-  const deckSlides = (Array.isArray(override?.slide_deck) && override!.slide_deck!.length) ? override!.slide_deck as any[] : buildSlides({ ...c, daily_life: override?.daily_life, curiosities: override?.curiosities }, override?.subtopics, sectionImg("hero") || imgUrl);
+  const deckSlides = (Array.isArray(override?.slide_deck) && override!.slide_deck!.length)
+    ? ensureSubtopicSlides(override!.slide_deck as any[], override?.subtopics ?? [])
+    : buildSlides({ ...c, daily_life: override?.daily_life, curiosities: override?.curiosities }, override?.subtopics, sectionImg("hero") || imgUrl);
   const liveDeckSlides = draftSlides ?? deckSlides;
   const applySectionImage = (key: string, url: string | null) => {
     setOverride((o) => {
@@ -2307,7 +2310,7 @@ export default function TopicoDetalhe() {
             <Button asChild variant="secondary"><Link to={back}>Voltar ao curso</Link></Button>
           </div>
         ) : null}
-        {isAdmin && slug && <SubtopicsDialog open={subtopicFocus !== null} initialFocusId={subtopicFocus ?? undefined} onClose={() => setSubtopicFocus(null)} slug={slug} title={title} lesson={lesson} courseTitle={courseTitle} upload={uploadSubtopicImage} onSaved={items => setOverride(previous => ({ ...previous, subtopics: items }))} />}
+        {isAdmin && slug && <SubtopicsDialog open={subtopicFocus !== null} initialFocusId={subtopicFocus ?? undefined} onClose={() => setSubtopicFocus(null)} slug={slug} title={title} lesson={lesson} courseTitle={courseTitle} upload={uploadSubtopicImage} onSaved={(items, slides) => setOverride(previous => ({ ...previous, subtopics: items, slide_deck: slides }))} />}
       </div>
     </div>
   );
