@@ -96,12 +96,12 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
     const expanded = openIds.has(node.id);
     const kids = node.children ?? [];
     return (
-      <div key={node.id} style={{ marginLeft: depth * 20 }} className="space-y-1">
-        <div className={`flex flex-wrap items-center gap-1 rounded-md border px-2 py-1 ${depth === 0 ? "bg-violet-50 border-violet-200" : "bg-white border-slate-200"}`}>
+      <div key={node.id} style={{ marginLeft: Math.min(depth * 12, 60) }} className="space-y-1">
+        <div className={`flex flex-wrap items-center gap-1 rounded-md border px-2 py-1 ${depth === 0 ? "bg-accent border-border" : "bg-background border-border"}`}>
           <Button type="button" size="sm" variant="ghost" className="h-7 px-1.5 text-xs" aria-label={`Editar conteúdo do subtópico ${number}`} title="Editar conteúdo" onClick={() => toggle(node.id)}>
             {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}<span className="hidden md:inline">Editar</span>
           </Button>
-          {!hasOwnNumber(node.title) && <span className="text-xs font-bold text-violet-800 min-w-8">{number}</span>}
+          {!hasOwnNumber(node.title) && <span className="text-xs font-bold text-foreground min-w-8">{number}</span>}
           <Input aria-label={`Título do subtópico ${number}`} autoFocus={focusId === node.id} className="h-8 flex-1 min-w-[180px]" value={node.title} placeholder={depth === 0 ? "Nome do subtópico" : "Nome do subnível"}
             onChange={e => setItems(l => updateNode(l, path, { title: e.target.value }))} />
           <Button size="icon" variant="ghost" className="h-7 w-7" title="Adicionar subnível dentro" onClick={() => insertChild(path)}><CornerDownRight size={14} /></Button>
@@ -110,14 +110,14 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
           <Button size="icon" variant="ghost" className="h-7 w-7" title="Descer" onClick={() => setItems(l => moveNode(l, path, 1))}><ArrowDown size={14} /></Button>
           <Button size="icon" variant="ghost" className="h-7 w-7" title="Virar subnível do item acima" disabled={path[path.length - 1] === 0} onClick={() => setItems(l => indentNode(l, path))}><IndentIncrease size={14} /></Button>
           <Button size="icon" variant="ghost" className="h-7 w-7" title="Subir um nível" disabled={depth === 0} onClick={() => setItems(l => outdentNode(l, path))}><IndentDecrease size={14} /></Button>
-          <Button size="icon" variant="ghost" className="h-7 w-7 text-red-600" title="Excluir"
+          <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" title="Excluir"
             onClick={() => {
               const extra = countAll(kids);
               if (confirm(`Excluir "${node.title || "item"}"${extra ? ` e ${extra} subnível(is)` : ""}?`)) setItems(l => removeNode(l, path));
             }}><Trash2 size={14} /></Button>
         </div>
         {expanded && (
-          <div className="ml-8 space-y-2 rounded-md border border-dashed border-slate-300 p-2">
+          <div className="sm:ml-8 space-y-2 rounded-md border border-dashed border-border p-2">
             <label className="flex items-center gap-2 text-sm">Publicação do conteúdo
               <select aria-label={`Publicação do subtópico ${number}`} className="rounded border border-input bg-background p-1" value={node.material?.status ?? "postado"} onChange={event => setItems(current => updateNode(current, path, { material: { title: node.title, emoji: "🌿", lines: [], ...node.material, status: event.target.value as SubtopicSlide["status"] } }))}>
                 <option value="nao_editado">Não editado</option><option value="editando">Editando</option><option value="postado">Postado</option>
@@ -126,7 +126,7 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
             <Textarea aria-label={`Conteúdo do subtópico ${number}`} rows={3} value={node.content} placeholder="Conteúdo (opcional)" onChange={e => setItems(l => updateNode(l, path, { content: e.target.value }))} />
             <div className="flex flex-wrap items-center gap-2">
               <Input className="flex-1 min-w-[180px] h-8" value={node.image_url ?? ""} placeholder="URL da imagem (opcional)" onChange={e => setItems(l => updateNode(l, path, { image_url: e.target.value }))} />
-              <label className="text-xs px-2 py-1 rounded border bg-white cursor-pointer">
+              <label className="text-xs px-2 py-1 rounded border bg-background cursor-pointer">
                 Enviar imagem
                 <input type="file" accept="image/*" className="hidden" onChange={async e => {
                   const f = e.target.files?.[0]; if (!f) return;
@@ -163,15 +163,15 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
 
   return (
     <Dialog open={open} onOpenChange={o => !o && onClose()}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto bg-white text-slate-900">
+      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto bg-background text-foreground">
         <DialogHeader><DialogTitle>🌿 Estrutura — {title}</DialogTitle></DialogHeader>
-        <div className="rounded-md border border-violet-200 bg-violet-50 p-3 text-xs text-slate-700 space-y-1">
+        <div className="rounded-md border border-border bg-accent p-3 text-xs text-foreground space-y-1">
           {courseTitle && <p><strong>Disciplina:</strong> {courseTitle}</p>}
           <p><strong>Módulo:</strong> {lesson || "Não informado"}</p>
           <p><strong>Tópico em edição:</strong> {title}</p>
         </div>
-        {loading && <p className="text-sm italic text-slate-500">Carregando estrutura deste módulo…</p>}
-        {!loading && items.length === 0 && <p className="text-sm italic text-slate-500">Nenhum subtópico ainda.</p>}
+        {loading && <p className="text-sm italic text-muted-foreground">Carregando estrutura deste módulo…</p>}
+        {!loading && items.length === 0 && <p className="text-sm italic text-muted-foreground">Nenhum subtópico ainda.</p>}
         <div className="space-y-1">
           {items.map((s, i) => renderRow(s, [i], `${i + 1}`))}
         </div>
@@ -205,9 +205,9 @@ const embed = (u: string) => {
 
 function ViewNode({ s, number, first }: { s: Subtopic; number: string; first: boolean }) {
   return (
-    <details open={first} className="rounded-lg border border-violet-100 p-3">
-      <summary className="cursor-pointer font-semibold text-violet-800">{subtopicLabel(number, s.title)}</summary>
-      {s.content && <p className="mt-2 whitespace-pre-line text-slate-800">{s.content}</p>}
+    <details open={first} className="rounded-lg border border-border p-3">
+      <summary className="cursor-pointer font-semibold text-foreground">{subtopicLabel(number, s.title)}</summary>
+      {s.content && <p className="mt-2 whitespace-pre-line text-foreground">{s.content}</p>}
       {s.image_url && <img src={s.image_url} alt={s.title} className="mt-2 max-h-80 rounded" />}
       {s.video_url && (
         <div className="mt-2 aspect-video"><iframe src={embed(s.video_url)} className="w-full h-full rounded" allowFullScreen title={s.title} /></div>
@@ -224,8 +224,8 @@ function ViewNode({ s, number, first }: { s: Subtopic; number: string; first: bo
 export function SubtopicsView({ items }: { items?: Subtopic[] }) {
   if (!items?.length) return null;
   return (
-    <section className="rounded-xl p-4 bg-white border border-violet-200 space-y-4">
-      <h3 className="font-bold text-violet-900">🌿 Subtópicos</h3>
+    <section className="rounded-xl p-4 bg-background border border-violet-200 space-y-4">
+      <h3 className="font-bold text-foreground">🌿 Subtópicos</h3>
       {items.map((s, i) => <ViewNode key={s.id} s={s} number={`${i + 1}`} first={i === 0} />)}
     </section>
   );

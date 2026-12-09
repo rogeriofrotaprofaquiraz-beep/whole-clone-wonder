@@ -20,7 +20,6 @@ import {
   Video, Paperclip, Upload, ExternalLink, Home, Smile, FileText, Wand2, Tag, Loader2, Lock, Plus, ListPlus,
 } from "lucide-react";
 import { flattenTree, hasOwnNumber, subtopicLabel } from "@/components/aula/subtopicTree";
-import { type LessonSourceItem } from "@/lib/checklistSlides";
 import LockedQuiz from "@/components/LockedQuiz";
 import EditableImage from "@/components/EditableImage";
 
@@ -1821,18 +1820,11 @@ function applyAspect(base: Section, title: string, lesson: string): Section {
 
 type Material = { name: string; url: string };
 
-function PublishChecklist({
-  slug, title, lesson, override, content, hasHeroImage, onFlagChange, onSettingsChange, onGoTo, editing, onOpenItem, slideStatus, slides = [], syncSlides = slides, onOpenSubtopic, onConvertItem,
-}: {
-  slug: string; title: string; lesson?: string;
-  override: any; content: Section; hasHeroImage: boolean;
+function PublishChecklist({ slug, title, lesson, override, onFlagChange, onSettingsChange, editing, onOpenSubtopic }: {
+  slug: string; title: string; lesson?: string; override: any; editing?: boolean;
   onFlagChange: (patch: { edit_complete?: boolean; reviewed?: boolean; published?: boolean }) => void;
   onSettingsChange: (settings: Record<string, string>, slides?: any[] | null) => void;
-  onGoTo?: (key: string) => void; editing?: boolean;
-  onOpenItem?: (key: string, label: string) => void; slideStatus?: (label: string) => React.ReactNode;
-  slides?: any[]; syncSlides?: any[];
   onOpenSubtopic: (id: string) => void;
-  onConvertItem: (item: LessonSourceItem) => void;
 }) {
   const [busy, setBusy] = useState<string | null>(null);
   const subtopics = subtopicChecklist(override?.subtopics ?? [], override?.section_images);
@@ -2180,18 +2172,13 @@ export default function TopicoDetalhe() {
         {isAdmin && !adminPreview && <PublishChecklist
           slug={slug!} title={title} lesson={lesson}
           override={{ ...override, subtopics: courseStructure }}
-          content={liveContent as any}
           editing={editing}
           onOpenSubtopic={setSubtopicFocus}
-          onConvertItem={() => setSubtopicFocus("__all")}
-          hasHeroImage={!!(sectionImg("hero") || (editing && form ? (form.image_url || "").trim() : override?.image_url))}
           onFlagChange={(patch) => setOverride((o) => ({ ...(o || {}), ...patch }))}
           onSettingsChange={(settings, synchronizedSlides) => setOverride((o) => ({
             ...(o || {}), section_images: settings,
             ...(synchronizedSlides !== undefined ? { slide_deck: synchronizedSlides } : {}),
           }))}
-          slides={liveDeckSlides}
-          syncSlides={deckSlides}
         />}
 
 
