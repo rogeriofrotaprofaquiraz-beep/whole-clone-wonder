@@ -38,6 +38,25 @@ describe("estrutura de subtópicos do módulo", () => {
     expect(payload.subtopics[0]).toMatchObject({ title: "Matéria", content: "Tudo que tem massa e ocupa lugar." });
   });
 
+  it("cria automaticamente slide e questão ao salvar uma estrutura com slides existentes", async () => {
+    db.maybeSingle.mockResolvedValue({ data: {
+      subtopics: [],
+      slide_deck: [{ id: "base", title: "Ideia principal", emoji: "💡", lines: ["Base"], status: "postado" }],
+    }, error: null });
+    render(<SubtopicsDialog open onClose={vi.fn()} slug="quimica" title="Química" lesson="Introdução" upload={vi.fn()} />);
+    await screen.findByText("Nenhum subtópico ainda.");
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar subtópico" }));
+    fireEvent.change(screen.getByLabelText("Título do subtópico 1"), { target: { value: "Matéria" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    await waitFor(() => expect(db.upsert).toHaveBeenCalledTimes(1));
+    const payload = db.upsert.mock.calls[0][0];
+    expect(payload.slide_deck).toHaveLength(3);
+    expect(payload.slide_deck[0].id).toBe("base");
+    expect(payload.slide_deck[1]).toMatchObject({ title: "1. Matéria", status: "postado" });
+    expect(payload.slide_deck[2]).toMatchObject({ kind: "atividade", status: "postado", sourceAutoQuestion: true });
+  });
+
   it("abre o subtópico selecionado no checklist e devolve a estrutura salva", async () => {
     db.maybeSingle.mockResolvedValue({ data: { subtopics: [{ id: "materia", title: "Matéria", content: "Conteúdo original" }] }, error: null });
     const onSaved = vi.fn();

@@ -9,7 +9,7 @@ describe("sequência automática das aulas", () => {
       "capa.png",
     );
 
-    expect(slides).toHaveLength(2);
+    expect(slides).toHaveLength(3);
     expect(slides[0]).toEqual({ title: "Ideia principal", emoji: "💡", lines: ["A matéria possui massa e ocupa lugar."], image: "capa.png" });
     expect(slides[1]).toMatchObject({
       id: "subtopic-sub-1",
@@ -21,5 +21,6 @@ describe("sequência automática das aulas", () => {
       sourceItemId: "subtopic:sub-1",
       sourceItemKind: "subtopic",
     });
+    expect(slides[2]).toMatchObject({ kind: "atividade", status: "postado", sourceItemId: "subtopic:sub-1", sourceAutoQuestion: true });
   });
 });

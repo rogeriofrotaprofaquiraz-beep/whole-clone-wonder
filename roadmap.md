@@ -1,3 +1,8 @@
+# Roadmap (prompt-116)
+- [x] Sincronizar automaticamente checklist, subtópicos, slides e questões, usando a estrutura montada nos subtópicos como origem.
+- [x] Preservar conteúdo editado, questões personalizadas e itens independentes, sem duplicatas; exclusões na origem removem somente o par vinculado.
+- [x] Conferir no navegador autenticado inclusão, renomeação, novo subnível, exclusão, duas recargas e resposta da questão na visão do aluno; 316 testes aprovados e módulo temporário removido.
+
 # Roadmap (prompt-115)
 - [x] Fazer todos os subtópicos e subníveis aparecerem na aula do aluno, inclusive itens somente com título, com imagem e vídeo vinculados.
 - [x] Sincronizar automaticamente inclusões, edições, reordenações e exclusões da estrutura com slides já salvos, preservando os demais conteúdos e as questões.

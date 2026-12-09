@@ -81,7 +81,7 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
       .upsert({ slug, title, lesson, subtopics: cleaned, slide_deck: nextDeck as never } as any, { onConflict: "slug" });
     setSaving(false);
     if (error) { toast.error(error.message); return; }
-    toast.success(`Estrutura e aula dos alunos atualizadas em ${lesson}`);
+    toast.success(`Estrutura, slides e questões atualizados em ${lesson}`);
     onSaved?.(cleaned, nextDeck);
     onClose();
   };
@@ -144,7 +144,7 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
         </div>
         <p className="text-xs text-slate-500">
           Use <CornerDownRight size={12} className="inline" /> para criar um subnível dentro do item, <Plus size={12} className="inline" /> para um item no mesmo nível
-          e <IndentIncrease size={12} className="inline" /> / <IndentDecrease size={12} className="inline" /> para mudar o nível. Todo item novo abre para edição.
+          e <IndentIncrease size={12} className="inline" /> / <IndentDecrease size={12} className="inline" /> para mudar o nível. Ao salvar, cada item vira automaticamente um slide e uma questão editáveis.
         </p>
         {loading && <p className="text-sm italic text-slate-500">Carregando estrutura deste módulo…</p>}
         {!loading && items.length === 0 && <p className="text-sm italic text-slate-500">Nenhum subtópico ainda.</p>}

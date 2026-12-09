@@ -73,6 +73,7 @@ export default function SlideDeckEditor({ slug, title, lesson, courseId, initial
   const update = (patch: Partial<DeckSlide>) => setSlides(a => a.map((sl, i) => {
     if (i !== active) return sl;
     const next = { ...sl, ...patch };
+    if (sl.kind === "atividade" && sl.sourceItemId && (patch.title !== undefined || patch.activity !== undefined)) next.sourceAutoQuestion = false;
     if (patch.title !== undefined && next.source === "powerpoint") next.importedObjects = (next.importedObjects || []).map(object => object.role === "title" ? { ...object, text: patch.title } : object);
     return next;
   }));

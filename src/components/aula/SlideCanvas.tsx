@@ -12,7 +12,7 @@ export type CanvasSlide = {
   textColor?: string; bg?: string; text?: SlideTextStyle; imagePos?: ImagePos | null; imageCaption?: string; textWidth?: number;
   kind?: "conteudo" | "atividade"; activity?: import("@/lib/activities").Activity;
   source?: "powerpoint"; importedBackground?: string; importedWidth?: number; importedHeight?: number; importedObjects?: ImportedSlideObject[];
-  sourceItemId?: string; sourceItemKind?: "checklist" | "subtopic";
+  sourceItemId?: string; sourceItemKind?: "checklist" | "subtopic"; sourceAutoQuestion?: boolean;
 };
 
 export const FONTS = ["Amasis MT Pro Black", "Amasis MT", "Georgia", "Arial", "Calibri", "Verdana", "Times New Roman", "Trebuchet MS", "Comic Sans MS", "Courier New"];

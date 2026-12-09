@@ -20,7 +20,7 @@ import {
   Video, Paperclip, Upload, ExternalLink, Home, Smile, FileText, Wand2, Tag, Loader2, Lock, Plus, ListPlus,
 } from "lucide-react";
 import { flattenTree, hasOwnNumber, subtopicLabel } from "@/components/aula/subtopicTree";
-import type { LessonSourceItem } from "@/lib/checklistSlides";
+import { ensureChecklistSlides, syncChecklistSlides, type LessonSourceItem } from "@/lib/checklistSlides";
 import { ensureSubtopicSlides } from "@/lib/subtopicSlides";
 import LockedQuiz from "@/components/LockedQuiz";
 import EditableImage from "@/components/EditableImage";
@@ -1823,15 +1823,15 @@ function applyAspect(base: Section, title: string, lesson: string): Section {
 type Material = { name: string; url: string };
 
 function PublishChecklist({
-  slug, title, lesson, override, content, hasHeroImage, onFlagChange, onSettingsChange, onGoTo, editing, onOpenItem, slideStatus, slides = [], onOpenSubtopic, onConvertItem,
+  slug, title, lesson, override, content, hasHeroImage, onFlagChange, onSettingsChange, onGoTo, editing, onOpenItem, slideStatus, slides = [], syncSlides = slides, onOpenSubtopic, onConvertItem,
 }: {
   slug: string; title: string; lesson?: string;
   override: any; content: Section; hasHeroImage: boolean;
   onFlagChange: (patch: { edit_complete?: boolean; reviewed?: boolean; published?: boolean }) => void;
-  onSettingsChange: (settings: Record<string, string>) => void;
+  onSettingsChange: (settings: Record<string, string>, slides?: any[] | null) => void;
   onGoTo?: (key: string) => void; editing?: boolean;
   onOpenItem?: (key: string, label: string) => void; slideStatus?: (label: string) => React.ReactNode;
-  slides?: any[];
+  slides?: any[]; syncSlides?: any[];
   onOpenSubtopic: (id: string) => void;
   onConvertItem: (item: LessonSourceItem) => void;
 }) {
@@ -1875,13 +1875,15 @@ function PublishChecklist({
 
   const saveItems = async (items: PublishChecklistItem[]) => {
     const previous = override?.section_images || {};
+    const previousDeck = override?.slide_deck ?? null;
     const settings = saveChecklistItems(previous, items);
+    const nextDeck = syncChecklistSlides(syncSlides, items, customItems);
     setBusy("checklist");
-    onSettingsChange(settings);
-    const { error } = await supabase.from("topic_overrides").upsert({ slug, title, lesson, section_images: settings as never }, { onConflict: "slug" });
+    onSettingsChange(settings, nextDeck);
+    const { error } = await supabase.from("topic_overrides").upsert({ slug, title, lesson, section_images: settings as never, slide_deck: nextDeck as never }, { onConflict: "slug" });
     setBusy(null);
-    if (error) { onSettingsChange(previous); toast.error(error.message); return; }
-    toast.success("Checklist atualizado");
+    if (error) { onSettingsChange(previous, previousDeck); toast.error(error.message); return; }
+    toast.success("Checklist, slides e questões atualizados");
   };
 
   const toggle = async (flag: "edit_complete" | "reviewed" | "published") => {
@@ -1954,7 +1956,7 @@ function PublishChecklist({
           <Button variant="outline" className="h-auto min-h-9 flex-1 justify-start gap-2 whitespace-normal text-left" onClick={() => onOpenSubtopic(item.id)}>
             {!hasOwnNumber(item.label) && <span className="text-muted-foreground">{item.number}</span>}<span className="flex-1 break-words">{item.label}</span><Pencil className="h-4 w-4 shrink-0" />
           </Button>
-          <Button type="button" size="icon" variant="ghost" aria-label={`Transformar subtópico ${item.number} em slide e questão`} title="Criar slide e questão editáveis" disabled={busy !== null} onClick={() => {
+          <Button type="button" size="icon" variant="ghost" aria-label={`Abrir slide e questão do subtópico ${item.number}`} title="Abrir slide e questão gerados automaticamente" disabled={busy !== null} onClick={() => {
             const source = subtopicSources.find(({ node }) => node.id === item.id);
             onConvertItem({ id: item.id, kind: "subtopic", title: subtopicLabel(item.number, item.label), content: source?.node.content, image: source?.node.image_url });
           }}><ListPlus className="h-4 w-4" /></Button>
@@ -1962,6 +1964,7 @@ function PublishChecklist({
       </section>}
       <div className="mb-3 rounded-lg border border-slate-200 p-3 space-y-2">
         <p className="text-sm font-bold text-slate-700">Itens personalizados do checklist</p>
+        <p className="text-xs text-muted-foreground">Cada item gera automaticamente um slide e uma questão editáveis; renomear ou excluir aqui também atualiza a aula.</p>
         {customItems.map(item => <div key={item.id} className="flex items-center gap-2">
           <input aria-label={`Concluir ${item.label}`} type="checkbox" checked={item.done} disabled={busy !== null} onChange={() => void saveItems(customItems.map(current => current.id === item.id ? { ...current, done: !current.done } : current))} className="accent-emerald-600" />
           <Input aria-label={`Editar item ${item.label}`} defaultValue={item.label} disabled={busy !== null} onBlur={event => {
@@ -1969,7 +1972,7 @@ function PublishChecklist({
             if (!label) { event.target.value = item.label; toast.error("O item precisa de um nome."); return; }
             if (label !== item.label) void saveItems(renameChecklistItem(customItems, item.id, label));
           }} className="h-9 bg-white" />
-          <Button type="button" size="icon" variant="ghost" aria-label={`Transformar item ${item.label} em slide e questão`} title="Criar slide e questão editáveis" disabled={busy !== null} onClick={() => onConvertItem({ id: item.id, kind: "checklist", title: item.label })}><ListPlus className="h-4 w-4" /></Button>
+          <Button type="button" size="icon" variant="ghost" aria-label={`Abrir slide e questão do item ${item.label}`} title="Abrir slide e questão gerados automaticamente" disabled={busy !== null} onClick={() => onConvertItem({ id: item.id, kind: "checklist", title: item.label })}><ListPlus className="h-4 w-4" /></Button>
           <Button type="button" size="icon" variant="ghost" aria-label={`Excluir item ${item.label}`} title="Excluir item" disabled={busy !== null} onClick={() => { if (confirm(`Excluir “${item.label}” do checklist?`)) void saveItems(removeChecklistItem(customItems, item.id)); }}><Trash2 className="h-4 w-4 text-destructive" /></Button>
         </div>)}
         <form className="flex gap-2" onSubmit={event => {
@@ -2204,9 +2207,10 @@ export default function TopicoDetalhe() {
   const imgUrl = override?.image_url || `https://loremflickr.com/1200/600/${encodeURIComponent(heroQuery)}?lock=${Math.abs(hash(displayTitle)) % 9999}`;
 
   const sectionImg = (key: string) => override?.section_images?.[key];
-  const deckSlides = (Array.isArray(override?.slide_deck) && override!.slide_deck!.length)
+  const structureSlides = (Array.isArray(override?.slide_deck) && override!.slide_deck!.length)
     ? ensureSubtopicSlides(override!.slide_deck as any[], override?.subtopics ?? [])
     : buildSlides({ ...c, daily_life: override?.daily_life, curiosities: override?.curiosities }, override?.subtopics, sectionImg("hero") || imgUrl);
+  const deckSlides = ensureChecklistSlides(structureSlides, checklistItems(override?.section_images));
   const liveDeckSlides = draftSlides ?? deckSlides;
   const applySectionImage = (key: string, url: string | null) => {
     setOverride((o) => {
@@ -2269,8 +2273,12 @@ export default function TopicoDetalhe() {
           slideStatus={(label) => { const f = normSlide(label); const sl = liveDeckSlides.find((x: any) => normSlide(x.title) === f); const st = SLIDE_STATUS.find(o => o.key === (sl ? statusOf(sl) : "nao_editado")); return st ? <span className={`text-[10px] px-1.5 rounded-full border ${st.cls}`}>{st.label}</span> : null; }}
           hasHeroImage={!!(sectionImg("hero") || (editing && form ? (form.image_url || "").trim() : override?.image_url))}
           onFlagChange={(patch) => setOverride((o) => ({ ...(o || {}), ...patch }))}
-          onSettingsChange={(settings) => setOverride((o) => ({ ...(o || {}), section_images: settings }))}
+          onSettingsChange={(settings, synchronizedSlides) => setOverride((o) => ({
+            ...(o || {}), section_images: settings,
+            ...(synchronizedSlides !== undefined ? { slide_deck: synchronizedSlides } : {}),
+          }))}
           slides={liveDeckSlides}
+          syncSlides={deckSlides}
         />}
 
 
