@@ -125,6 +125,12 @@ export function consumedResourceId(item: EraExperiment, resourceIds: string[]) {
   return wrongIndex < 0 ? null : item.steps[wrongIndex].resourceId;
 }
 
+/** Uma pista de preparo por tentativa incorreta; nenhuma antes do primeiro erro. */
+export function preparationHints(item: EraExperiment, attempts: SequenceAttempt[]) {
+  const errors = attempts.filter((attempt) => !sequenceMatches(item, attempt.resourceIds)).length;
+  return item.steps.slice(0, Math.min(errors, item.steps.length)).map((entry) => entry.hint);
+}
+
 export type SequenceClues = {
   exact: number;
   misplaced: number;

@@ -354,7 +354,7 @@ type Target = { type: "mineral"; object: THREE.Object3D; resource: EraResource }
 
 const ease = (value: number) => { const t = THREE.MathUtils.clamp(value, 0, 1); return t * t * (3 - 2 * t); };
 
-export default function AdventureWorld({ era, eraIndex, cycle = 0, avatar, direction, paused, onCollect, collectedIds, position, onPosition, survival, onSurvival, activeTool, demonstration, hasStone = false, onPickStone, onChop }: {
+export default function AdventureWorld({ era, eraIndex, cycle = 0, avatar, direction, paused, onCollect, collectedIds, position, onPosition, survival, onSurvival, activeTool, demonstration, failedMix = false, sooty = false, onReturnToCollection, hasStone = false, onPickStone, onChop }: {
   era: ChemistryEra;
   eraIndex: number;
   cycle?: number;
@@ -369,12 +369,18 @@ export default function AdventureWorld({ era, eraIndex, cycle = 0, avatar, direc
   onSurvival: (state: AdventureSurvival) => void;
   activeTool: EraTool | null;
   demonstration: AdventureDemonstration | null;
+  failedMix?: boolean;
+  sooty?: boolean;
+  onReturnToCollection?: () => void;
   hasStone?: boolean;
   onPickStone?: () => void;
   onChop?: (branches: number) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const demonstrationRef = useRef(demonstration);
+  const failureRef = useRef(failedMix);
+  const sootRef = useRef(sooty);
+  failureRef.current = failedMix; sootRef.current = sooty;
   demonstrationRef.current = demonstration;
   const directionRef = useRef(direction);
   const pausedRef = useRef(paused);
@@ -493,6 +499,14 @@ export default function AdventureWorld({ era, eraIndex, cycle = 0, avatar, direc
     campfire.position.set(0, 0, 2.5);
     scene.add(campfire);
     const player = makeAvatar(avatar, eraIndex); scene.add(player);
+    // Sujeira de desenho animado, sem ferimentos: manchas nas bochechas e testa.
+    const soot = new THREE.Group();
+    const sootMaterial = new THREE.MeshStandardMaterial({ color: tokenColor("--world-predator"), roughness: 1 });
+    [[-0.15, 2.38, 0.287], [0.14, 2.38, 0.287], [0.04, 2.57, 0.295], [-0.04, 2.32, 0.297]].forEach(([x, y, z], index) => {
+      const spot = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 12), sootMaterial);
+      spot.position.set(x, y, z); spot.scale.set(1.3, index % 2 ? 0.6 : 0.85, 0.22); soot.add(spot);
+    });
+    player.add(soot);
     player.position.set(savedRef.current.position.x, 0, savedRef.current.position.z);
     const limbs = player.userData.limbs as THREE.Object3D[];
     const hands = player.userData.hands as THREE.Object3D[];
@@ -505,6 +519,13 @@ export default function AdventureWorld({ era, eraIndex, cycle = 0, avatar, direc
     reactionEffect.visible = false;
     reactionBench.add(reactionEffect);
     scene.add(reactionBench);
+    const comicBurst = new THREE.Group();
+    for (let index = 0; index < 16; index++) {
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), new THREE.MeshStandardMaterial({ color: tokenColor(index < 6 ? "--world-fire" : "--world-rock"), transparent: true, opacity: 0.85, roughness: 1 }));
+      comicBurst.add(puff);
+    }
+    reactionBench.add(comicBurst);
+    const pop = labelSprite("PUF! 😵‍💫"); pop.position.set(0, 2.6, 0); pop.scale.set(1.8, 0.4, 1); reactionBench.add(pop);
     const heldTool = activeTool ? makeHeldTool(activeTool) : null;
     if (heldTool) {
       heldTool.position.set(0, -0.02, 0.05);
@@ -589,6 +610,8 @@ export default function AdventureWorld({ era, eraIndex, cycle = 0, avatar, direc
     let lastPositionSave = 0;
     let lastStep = -1;
     let stepStart = 0;
+    let failureStart: number | null = null;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const handWorld = new THREE.Vector3();
     const debugWindow = window as typeof window & { __adventure?: {
       readonly state: AdventureSurvival & { player: AdventureDirection; collected: string[]; prompt: string | null; treesDown: number };
@@ -613,6 +636,21 @@ export default function AdventureWorld({ era, eraIndex, cycle = 0, avatar, direc
       const delta = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.elapsedTime;
       const demo = demonstrationRef.current;
+      const failed = failureRef.current;
+      if (failed && failureStart === null) failureStart = elapsed;
+      if (!failed) failureStart = null;
+      const failureTime = failureStart === null ? 0 : elapsed - failureStart;
+      soot.visible = sootRef.current && (!failed || failureTime > 0.7);
+      comicBurst.visible = failed && failureTime > 0.4 && failureTime < 3;
+      pop.visible = failed && failureTime > 0.7 && failureTime < 4.5;
+      comicBurst.children.forEach((puff, index) => {
+        const t = Math.max(0, failureTime - 0.4);
+        const angle = index * 2.399;
+        const spread = reducedMotion ? 0.45 : Math.min(t, 1.8);
+        puff.position.set(vessel.position.x + Math.cos(angle) * spread * 0.7, 1.3 + t * 0.55 + Math.sin(angle) * spread * 0.25, vessel.position.z + Math.sin(angle) * spread * 0.5);
+        puff.scale.setScalar(1 + t * (index < 6 ? 0.4 : 1.8));
+        (puff as THREE.Mesh<THREE.SphereGeometry, THREE.MeshStandardMaterial>).material.opacity = Math.max(0, 0.85 - t * 0.3);
+      });
       let promptText: string | null = null;
       if (!pausedRef.current) {
         simRef.current = stepSurvival(simRef.current, delta);
@@ -696,7 +734,16 @@ export default function AdventureWorld({ era, eraIndex, cycle = 0, avatar, direc
         if (chip.life <= 0 || chip.mesh.position.y < 0) { scene.remove(chip.mesh); chips.splice(index, 1); }
       }
 
-      reactionBench.visible = !!demo;
+      reactionBench.visible = !!demo || failed;
+      if (failed) {
+        player.rotation.y = 0;
+        reactionBench.position.set(player.position.x, 0, player.position.z + 1.25);
+        const flinch = reducedMotion ? 0 : Math.sin(Math.min(failureTime, 1.5) * Math.PI) * 0.16;
+        player.rotation.z = failureTime < 1.5 ? flinch : 0;
+        limbs[0].rotation.set(failureTime > 0.7 ? -2 : -0.8, 0, -0.35);
+        limbs[1].rotation.set(failureTime > 0.7 ? -2 : -1.1, 0, 0.35);
+        reactionEffect.visible = false; productGroup.visible = false;
+      } else player.rotation.z = 0;
       if (demo) {
         if (demo.step !== lastStep) { lastStep = demo.step; stepStart = elapsed; }
         const t = elapsed - stepStart;
@@ -784,11 +831,11 @@ export default function AdventureWorld({ era, eraIndex, cycle = 0, avatar, direc
         predator.position.set(player.position.x + Math.cos(angle) * radius, 0, player.position.z + Math.sin(angle) * radius);
         predator.lookAt(player.position.x, 0.8, player.position.z);
       });
-      const desired = demo
+      const desired = demo || failed
         ? new THREE.Vector3(player.position.x + 2.2, 2.8, player.position.z + 4.6)
         : new THREE.Vector3(player.position.x + 7, 5.5, player.position.z + 8);
       camera.position.lerp(desired, 1 - Math.exp(-4 * delta));
-      if (demo) camera.lookAt(player.position.x + 1.25, 1.4, player.position.z + 1.0);
+      if (demo || failed) camera.lookAt(player.position.x + 0.15, 1.4, player.position.z + 0.7);
       else camera.lookAt(player.position.x, 1.35, player.position.z);
       renderer.render(scene, camera);
       container.dataset.sceneReady = "1";
@@ -812,13 +859,16 @@ export default function AdventureWorld({ era, eraIndex, cycle = 0, avatar, direc
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [era, eraIndex, avatar, activeTool, hasStone]);
 
-  return <div className="relative h-[420px] w-full overflow-hidden rounded-xl border border-border bg-secondary sm:h-[520px]">
+  return <div className="w-full overflow-hidden rounded-lg border border-border bg-secondary">
+    <div className="relative h-[360px] w-full sm:h-[520px]">
     <div ref={host} className="h-full w-full" />
-    {!demonstration && prompt && <div className="absolute inset-x-3 top-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-background/95 p-3 shadow-lg backdrop-blur sm:left-auto sm:max-w-md" role="status" aria-label="Ação disponível">
+    {!demonstration && !failedMix && prompt && <div className="absolute inset-x-3 top-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-background/95 p-3 shadow-lg backdrop-blur sm:left-auto sm:max-w-md" role="status" aria-label="Ação disponível">
       <p className="flex-1 text-sm font-semibold text-foreground">{prompt}</p>
       <Button size="sm" onClick={() => actionRef.current()}>Golpear</Button>
     </div>}
-    {demonstration && <section className="absolute inset-x-3 bottom-3 space-y-2 rounded-xl border border-primary/40 bg-background/95 p-3 shadow-lg backdrop-blur sm:left-auto sm:w-[390px]" aria-label="Demonstração da reação">
+    </div>
+    {failedMix && <section role="status" aria-label="Mistura engraçada" className="flex flex-wrap items-center gap-3 border-t border-border bg-background px-4 py-3"><p className="min-w-0 flex-1 text-sm font-bold text-foreground">💥 Puf! A mistura saiu do controle… e o rosto ganhou uma pintura de fuligem! Recolha o recurso e use a pista para tentar de novo.</p><Button onClick={onReturnToCollection}>Voltar à coleta</Button></section>}
+    {demonstration && <section className="space-y-2 border-t border-primary/40 bg-background p-4" aria-label="Demonstração da reação">
       <div className="flex items-center justify-between gap-2"><span className="text-xs font-bold text-primary">ETAPA {demonstration.step + 1} DE {demonstration.total}</span><span className="text-xs text-muted-foreground">Seu personagem pega o recurso e o junta na bancada</span></div>
       <h3 className="font-black text-foreground">{demonstration.action}</h3>
       <p className="text-sm text-muted-foreground">{demonstration.observation}</p>

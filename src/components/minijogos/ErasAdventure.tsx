@@ -21,7 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import EraStoryCard from "./EraStoryCard";
 import { ERA_TOOLS, eraTool, type EraTool } from "@/lib/eraStories";
-import { consumedResourceId, eraExperiment, sequenceClues, sequenceFeedback, sequenceMatches, type SequenceAttempt } from "@/lib/eraExperiments";
+import { consumedResourceId, eraExperiment, preparationHints, sequenceClues, sequenceFeedback, sequenceMatches, type SequenceAttempt } from "@/lib/eraExperiments";
 import { earnExperience } from "@/lib/gameExperience";
 import { showGameFeedback } from "@/lib/gameFeedback";
 import AdventureTechnologyTree from "./AdventureTechnologyTree";
@@ -43,6 +43,8 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
   const [wardrobeOpen, setWardrobeOpen] = useState(false);
   const [resetTarget, setResetTarget] = useState<string | null>(null);
   const [resetSequence, setResetSequence] = useState(0);
+  const [failedMix, setFailedMix] = useState(false);
+  const [sooty, setSooty] = useState(false);
   const [rewardMessage, setRewardMessage] = useState<string | null>(null);
   const [experimentStep, setExperimentStep] = useGameState("ErasAdventure.ErasAdventure.experimentStep", 0);
   const [sequenceChecked, setSequenceChecked] = useGameState("ErasAdventure.ErasAdventure.sequenceChecked", false);
@@ -82,6 +84,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
   const worldRef = useRef<HTMLDivElement>(null);
   const era = CHEMISTRY_ERAS[eraIndex];
   const experiment = eraExperiment(era);
+  const hints = preparationHints(experiment, attempts);
   const question = adventureRoundQuestion(era, cycle);
   const round = roundNumber(cycle, eraIndex);
   const product = eraProduct(era);
@@ -136,6 +139,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
   }, [sequenceChecked, experimentDone, eraIndex]);
 
   function clearExperiment() {
+    setFailedMix(false); setSooty(false);
     setCombined([]); setSequenceChecked(false); setExperimentStep(0); setExperimentDone(false); setSequenceMessage(null); setAttempts([]);
   }
   function scrollToWorld() {
@@ -176,12 +180,13 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
       setCombined([]); setSequenceChecked(false); setExperimentDone(false); setExperimentStep(0); setDiscoveryOpen(false);
       setSequenceMessage(`${hint} ${consumed?.name ?? "Um recurso"} foi consumido; colete-o novamente para tentar outra ordem.`);
       setResetSequence((value) => value + 1);
+      setFailedMix(true); setSooty(true); setShowClues(true);
       toast.error(`Sequência incorreta: ${consumed?.name ?? "um recurso"} foi consumido. Colete-o novamente.`);
       showGameFeedback("retry", "Ainda não! Reúna o recurso e experimente outra ordem.");
       scrollToWorld();
       return;
     }
-    setSequenceMessage(null); setSequenceChecked(true); setExperimentStep(0); setExperimentDone(false);
+    setSooty(false); setSequenceMessage(null); setSequenceChecked(true); setExperimentStep(0); setExperimentDone(false);
     toast.success("Sequência correta! Agora realize as três etapas com seu personagem.");
     showGameFeedback("experiment");
     scrollToWorld();
@@ -443,7 +448,10 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
           onChop={chopTree}
           avatar={avatar}
           direction={direction}
-          paused={discoveryOpen}
+          paused={discoveryOpen || failedMix}
+          failedMix={failedMix}
+          sooty={sooty}
+          onReturnToCollection={() => setFailedMix(false)}
           onCollect={collect}
           collectedIds={collected}
           position={position}
@@ -470,6 +478,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
             {era.resources.map((resource) => <div key={resource.id} className={`flex items-center gap-2 rounded-md border p-2 text-sm ${collected.has(resource.id) ? "border-primary bg-primary/10 text-primary" : "border-border text-foreground"}`}><ResourceThumb resource={resource} src={thumbs[resource.id]} className={`h-12 w-12 ${collected.has(resource.id) ? "" : "opacity-60 grayscale"}`} /><span>{collected.has(resource.id) && "✅ "}{resource.name}</span></div>)}
           </div>
           {sequenceMessage && <p role="alert" className="mt-3 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-foreground">{sequenceMessage}</p>}
+          {hints.length > 0 && <section aria-label="Pistas de preparo" className="mt-3 border-l-2 border-primary pl-3"><h4 className="text-sm font-bold text-primary">💡 Pistas de preparo</h4><ul className="mt-1 space-y-1 text-sm text-foreground">{hints.map(hint => <li key={hint}>{hint}</li>)}</ul></section>}
           {!discoveryOpen && attemptBoard}
           <Button className="mt-3 w-full" disabled={discoveryOpen || !eraReady(era, collected)} onClick={revealDiscovery}>{discoveryOpen ? "Conclua o experimento para continuar" : eraReady(era, collected) ? `🧪 Preparar experimento: ${era.discovery}` : `Explore e colete ${era.resources.filter((item) => !collected.has(item.id)).length} recurso(s)`}</Button>
         </Card>
@@ -510,6 +519,7 @@ export default function ErasAdventure({ onFinish }: { onFinish: (right: number, 
             <span className="flex h-16 min-w-16 items-center justify-center rounded-lg bg-background px-3 text-3xl font-black text-primary">{selected !== null ? <span className="flex items-center gap-2">{product.icon}<span className="text-sm font-bold">{product.name}</span></span> : "❓"}</span>
           </div>
           {attemptBoard}
+          {hints.length > 0 && <section aria-label="Pistas da sequência" className="border-l-2 border-primary pl-3"><h4 className="text-sm font-bold text-primary">💡 Pistas de preparo</h4>{hints.map(hint => <p key={hint} className="mt-1 text-sm text-foreground">{hint}</p>)}</section>}
           {combined.length > 0 && !sequenceChecked && <div className="flex flex-wrap justify-center gap-2"><Button variant="ghost" size="sm" onClick={() => setCombined([])}>Limpar e escolher outra ordem</Button></div>}
           {joinedAll && !sequenceChecked && <Button className="w-full" onClick={testSequence}>Testar esta sequência na bancada</Button>}
           {sequenceChecked && !experimentDone && <div className="space-y-3 rounded-lg border border-primary bg-primary/10 p-4" role="status">

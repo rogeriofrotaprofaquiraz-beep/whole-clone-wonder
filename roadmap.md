@@ -1,3 +1,8 @@
+# Roadmap (prompt-118)
+- [ ] Reposicionar etapas fora do cenário e mostrar explosão cômica com rosto sujo nas misturas erradas.
+- [ ] Liberar pistas de preparo após o primeiro erro e diferenciar visualmente os equipamentos reais.
+- [ ] Testar erro, recoleta, demonstração e imagens no computador e celular.
+
 # Roadmap (prompt-117)
 - [x] Unificar checklist, subtópicos, exercícios e atividades em uma única estrutura editável, incluindo banco de questões e publicação por item.
 - [x] Retirar a edição separada de slides e questões, preservando conteúdo publicado, mídia e IDs das perguntas.

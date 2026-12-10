@@ -8,16 +8,40 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { elementInfo } from "@/lib/adventureProgress";
 import { EQUIPMENT_MILESTONES, assemblyMatches, equipmentAvailable, missingEquipmentElements, type EquipmentMilestone } from "@/lib/adventureEquipment";
 
-/** Diagramas educativos, não desenhos de fabricação. */
-function EquipmentDrawing({ kind, ready = false }: { kind: EquipmentMilestone["kind"]; ready?: boolean }) {
-  return <svg viewBox="0 0 240 120" role="img" aria-label="Modelo conceitual do equipamento" className={`h-28 w-full ${ready ? "text-primary" : "text-muted-foreground"}`} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-    {kind === "vessel" && <><path d="M103 16h34m-30 0v36L76 98q-5 9 6 9h76q11 0 6-9l-31-46V16" /><path d="M88 83h64" /><path d="M115 60h10m-19 13h19m-9-38h10" /><circle cx="112" cy="95" r="3" /><circle cx="133" cy="91" r="2" /></>}
-    {kind === "solar" && <><circle cx="39" cy="25" r="11" /><path d="M39 6V2m-19 23h-6m44 0h6M24 10l-4-4m34 4 4-4m-4 34 4 4" /><path d="m80 24-23 69h139l-23-69Zm-7 46h115M80 47h100m-74-23L95 93m38-69v69m14-69 15 69m-38 0v19m-17 0h34" /></>}
-    {kind === "xray" && <><rect x="32" y="18" width="53" height="28" rx="4" /><path d="M44 46v57m-12 0h45m-18-57 41 31m-32-31 37 24m-26-24 34 18" strokeDasharray="5 6" /><path d="M106 88h65m-58-12h50m-45 12v18m39-18v18" /><rect x="180" y="20" width="31" height="72" rx="3" /><path d="M195 92v14m-13 0h26" /></>}
-    {kind === "chip" && <><rect x="78" y="22" width="84" height="76" rx="5" /><rect x="95" y="38" width="50" height="44" rx="3" /><path d="M95 10v12m16-12v12m17-12v12m17-12v12m-50 76v12m16-12v12m17-12v12m17-12v12M62 38h16m-16 16h16m-16 16h16m-16 16h16m84-48h16m-16 16h16m-16 16h16m-16 16h16M105 50h29v19h-29Z" /></>}
-    {kind === "battery" && <><rect x="58" y="29" width="120" height="64" rx="5" /><path d="M178 48h10v24h-10m-84-27v34m-16-17h32m25-19h24" /><path d="M64 100h109m-95 7h29m27 0h29" /></>}
-    {kind === "wire" && <><circle cx="120" cy="59" r="30" /><circle cx="120" cy="59" r="13" /><path d="M49 59h41m60 0h41M73 94h94m-29-7 10 7m-46-7-10 7m8-60 40 54m-43-45 43 37m-43-21 34 8" /></>}
-    {kind === "history" && <><path d="M120 27q-29-17-66-7v75q37-10 66 7 29-17 66-7V20q-37-10-66 7Zm0 0v75M69 36h30m-30 16h30m-30 16h30m41-32h30m-30 16h30m-30 16h30" /></>}
+/** Ilustrações locais por objeto; não representam instruções de fabricação. */
+function EquipmentDrawing({ item }: { item: EquipmentMilestone }) {
+  const metal = "hsl(var(--world-metal))", wood = "hsl(var(--world-wood))", glass = "hsl(var(--world-water))", dark = "hsl(var(--foreground))", energy = "hsl(var(--primary))";
+  const id = item.id;
+  return <svg viewBox="0 0 280 150" role="img" aria-label={`Ilustração de ${item.name}`} className="h-36 w-full text-foreground" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <ellipse cx="140" cy="133" rx="88" ry="6" fill="hsl(var(--muted))" stroke="none" />
+    {id === "grafite" ? <g transform="rotate(-20 140 75)">
+      <path d="M45 63h174v24H45Z" fill={wood}/><path d="M45 63h174v8H45Z" fill="hsl(var(--world-fire-core))"/><path d="M45 79h174v8H45Z" fill="hsl(var(--world-fire))"/>
+      <path d="m219 63 35 12-35 12Z" fill="hsl(var(--world-skin))"/><path d="m243 71 11 4-11 4Z" fill={dark}/><path d="M29 63h16v24H29Z" fill={metal}/><path d="M19 63h10v24H19Z" fill="hsl(var(--destructive))"/>
+      <path d="M62 75h107" stroke="hsl(var(--world-label))"/><path d="M45 63v24M35 63v24"/>
+    </g> : id === "motor-cobre" ? <>
+      <path d="M61 113h156l15 14H45Z" fill={metal}/><path d="M86 99v14m108-14v14" strokeWidth="8"/>
+      <path d="M91 43h89q25 0 25 30t-25 30H91Z" fill={metal}/><ellipse cx="91" cy="73" rx="25" ry="30" fill="hsl(var(--muted))"/><circle cx="91" cy="73" r="15" fill={dark}/><path d="M91 73H43" stroke={metal} strokeWidth="10"/>
+      {[115,125,135,145,155,165].map(x=><path key={x} d={`M${x} 47v52`} stroke={wood} strokeWidth="5"/>)}<path d="M160 43V29h25v14" fill={dark}/><path d="M183 30q36-17 47 7" stroke={energy}/>
+    </> : id === "espelho-metalico" ? <><ellipse cx="140" cy="62" rx="46" ry="51" fill={wood}/><ellipse cx="140" cy="62" rx="38" ry="43" fill={metal}/><path d="m118 49 33-22m-34 42 47-31" stroke="hsl(var(--world-label))" strokeWidth="6"/><path d="M135 112v14h10v-14" fill={wood}/><path d="M109 130h62" strokeWidth="5"/></> : id === "lente-optica" ? <><circle cx="114" cy="63" r="42" fill={metal}/><circle cx="114" cy="63" r="34" fill={glass} fillOpacity="0.35"/><path d="m144 96 37 36" stroke={wood} strokeWidth="15"/><path d="m93 47 30-15m-37 31 27-15" stroke="hsl(var(--world-label))" strokeWidth="5"/></> : item.kind === "vessel" ? <>
+      <path d="M105 20h34v38l30 58q6 12-8 12H78q-14 0-8-12l35-58Z" fill={glass} fillOpacity="0.18" stroke={metal}/><path d="M82 93h76l11 23q6 12-8 12H78q-14 0-8-12Z" fill={glass} fillOpacity="0.55"/><path d="M109 25v35l-22 43m47-72h-13m13 14h-10m23 40h-17" stroke="hsl(var(--world-label))" strokeWidth="3"/>
+      {id === "borossilicato" && <><path d="M193 51h48v67q0 10-10 10h-28q-10 0-10-10Z" fill={glass} fillOpacity="0.18" stroke={metal}/><path d="M195 91h44v28h-44Z" fill={energy} fillOpacity="0.35"/><path d="M231 65h-12m12 12h-8"/></>}
+    </> : item.kind === "solar" ? <>
+      <path d="m72 23 135 12 28 75-169-10Z" fill={metal}/><path d="m78 29 123 11 23 63-150-9Z" fill="hsl(var(--world-sky))"/>
+      {[0,1,2,3,4].map(n=><path key={n} d={`m${82+n*24} ${31+n*2} ${-3+n*2} 62`} stroke="hsl(var(--world-label))"/>)}<path d="m78 50 132 12M74 71l143 12" stroke="hsl(var(--world-label))"/><path d="m99 103-11 24m111-15 12 15M79 128h142" stroke={metal} strokeWidth="5"/>
+      <circle cx="36" cy="32" r="13" fill="hsl(var(--world-fire-core))" stroke="hsl(var(--world-fire))"/><path d="M36 9V4m0 51v5M13 32H7m52 0h6M20 16l-5-5m37 37 5 5" stroke="hsl(var(--world-fire))"/>
+    </> : id === "pilha-volta" ? <>
+      {[0,1,2,3,4,5].map(n=><g key={n}><ellipse cx="140" cy={116-n*15} rx="36" ry="10" fill={n%2 ? wood : metal}/><path d={`M104 ${111-n*15}v5m72-5v5`} strokeWidth="3"/></g>)}<path d="M110 35q-27-30-47 4v54m97-66q32-20 46 7v59" stroke={energy} strokeWidth="3"/><circle cx="63" cy="96" r="5" fill={metal}/><circle cx="206" cy="96" r="5" fill={wood}/>
+    </> : item.kind === "battery" ? <>
+      <path d="M90 37h106v87H90Z" fill={metal}/><path d="M90 37h106v24H90Z" fill={dark}/><path d="M106 27h19v10h-19m55-10h19v10h-19" fill={wood}/><path d="M112 82h20m-10-10v20m32-10h20" stroke={energy} strokeWidth="4"/><path d="M101 112h83" stroke="hsl(var(--world-label))" strokeWidth="3"/>
+    </> : id === "aco-inox" ? <><path d="M53 65q71-44 158-5l-36 19q-58-5-88 15Z" fill={metal}/><path d="m87 94-33 27q-14 7-19-3t7-14l29-25" fill={metal}/><path d="m87 68 99-4" stroke="hsl(var(--world-label))" strokeWidth="5"/></> : item.kind === "chip" ? <>
+      {[0,1,2,3,4,5].map(n=><g key={n} stroke={metal} strokeWidth="5"><path d={`M${100+n*16} 32V19m0 96v15`}/><path d={`M82 ${44+n*12}H65m136 0h17`}/></g>)}<rect x="82" y="32" width="120" height="83" rx="5" fill={dark}/><rect x="100" y="48" width="84" height="51" rx="2" fill={metal}/><path d="M111 58h61v29h-61Zm10 10h42" stroke={energy}/>
+      {id === "transistor-ge" && <path d="M109 96v-31l31-18 31 18v31" stroke={wood} strokeWidth="4"/>}
+    </> : item.kind === "xray" ? <>
+      {id === "curie-radiologia" ? <><path d="M40 81V53h109l35 28h49v34H40Z" fill={metal}/><path d="M154 60h-37v22h65Z" fill={glass}/><circle cx="74" cy="116" r="16" fill={dark}/><circle cx="203" cy="116" r="16" fill={dark}/><path d="M90 65v22m-11-11h22" stroke="hsl(var(--destructive))" strokeWidth="5"/><path d="M53 43h95" strokeWidth="5"/></> : <><path d="M59 121V24h66v13H75v84" fill={metal}/><rect x="112" y="26" width="42" height="31" rx="7" fill={metal}/><path d="m131 57 27 26m-14-26 28 20" stroke={energy} strokeDasharray="4 5"/><path d="M111 94h99v11h-99Z" fill={metal}/><path d="M125 105v21m68-21v21" strokeWidth="6"/><rect x="203" y="35" width="29" height="51" rx="3" fill={dark}/><path d="M218 86v43" stroke={metal} strokeWidth="5"/></>}
+    </> : <>
+      <path d="M140 35q-31-17-75-7v93q44-10 75 7 31-17 75-7V28q-44-10-75 7Z" fill="hsl(var(--background))" stroke={metal}/><path d="M140 35v93M81 77h40m-40 13h40m-40 13h32m40-26h40m-40 13h40m-40 13h32" stroke={metal}/>
+      {id === "curie-descobertas" ? <><circle cx="101" cy="51" r="13" fill="hsl(var(--world-skin))"/><path d="M86 49q1-24 30-5l-4 6" fill={dark}/><path d="M81 71q20-24 40 0" fill={metal}/><circle cx="179" cy="55" r="17" stroke={energy}/><circle cx="179" cy="55" r="4" fill={energy}/></> : <><path d="M164 44h30m-30 12h30" stroke="hsl(var(--destructive))"/><path d="m89 63 10-19 10 19Z" fill="hsl(var(--world-fire-core))"/><path d="M99 49v5m0 5v1" stroke={dark}/></>}
+    </>}
   </svg>;
 }
 
@@ -50,7 +74,7 @@ export default function AdventureEquipment({ revealedElements, completedIds, onC
       const unlocked = equipmentAvailable(item, revealedElements);
       return <article key={item.id} className="flex min-w-0 flex-col rounded-lg border border-border p-3">
         <div className="flex items-center justify-between gap-2"><Badge variant="secondary">{item.date}</Badge>{done ? <Check className="h-4 w-4 text-primary" aria-label="Concluído" /> : !unlocked ? <LockKeyhole className="h-4 w-4 text-muted-foreground" aria-label="Elementos ainda não descobertos" /> : <Wrench className="h-4 w-4 text-primary" />}</div>
-        <EquipmentDrawing kind={item.kind} ready={done} />
+        <EquipmentDrawing item={item} />
         <h4 className="min-h-12 text-base font-bold text-foreground">{item.name}</h4>
         <div className="my-3 flex flex-wrap gap-1">{item.symbols.map((symbol) => <Badge key={symbol} variant={revealedElements.includes(symbol) ? "default" : "outline"}>{symbol}{revealedElements.includes(symbol) ? " ✓" : " 🔒"}</Badge>)}</div>
         <Button variant={done || !unlocked ? "outline" : "default"} className="mt-auto h-auto whitespace-normal py-2" onClick={() => open(item)}>{done ? "Rever descoberta" : !unlocked ? "Ver objetivo histórico" : item.kind === "history" ? "Estudar marco histórico" : "Montar modelo"}<ArrowRight className="h-4 w-4 shrink-0" /></Button>
@@ -60,7 +84,7 @@ export default function AdventureEquipment({ revealedElements, completedIds, onC
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
         {active && <><DialogHeader><DialogTitle className="pr-6 leading-snug">{active.name}</DialogTitle></DialogHeader>
           <Badge className="w-fit" variant="secondary">{active.date} · Marco de aplicação</Badge>
-          <EquipmentDrawing kind={active.kind} ready={activeDone} />
+          <EquipmentDrawing item={active} />
           <p className="text-sm text-foreground">{active.history}</p>
           <div className="flex flex-wrap gap-1">{active.symbols.map((symbol) => <Badge key={symbol} variant={revealedElements.includes(symbol) ? "default" : "outline"}>{symbol} · {elementInfo(symbol)?.name ?? symbol} · {elementInfo(symbol)?.when}</Badge>)}</div>
           {!equipmentAvailable(active, revealedElements) && <p role="status" className="text-sm font-semibold text-muted-foreground">Faltam descobrir: {missingEquipmentElements(active, revealedElements).map((symbol) => elementInfo(symbol)?.name ?? symbol).join(", ")}.</p>}
