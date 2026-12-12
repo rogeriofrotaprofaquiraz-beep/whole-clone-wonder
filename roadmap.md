@@ -1,7 +1,7 @@
 # Roadmap (prompt-118)
-- [ ] Reposicionar etapas fora do cenário e mostrar explosão cômica com rosto sujo nas misturas erradas.
-- [ ] Liberar pistas de preparo após o primeiro erro e diferenciar visualmente os equipamentos reais.
-- [ ] Testar erro, recoleta, demonstração e imagens no computador e celular.
+- [x] Reposicionar etapas fora do cenário e mostrar explosão cômica com rosto sujo nas misturas erradas.
+- [x] Liberar pistas de preparo após o primeiro erro e diferenciar visualmente os equipamentos reais.
+- [x] Testar erro, recoleta, demonstração e imagens no computador e celular. Conferido no navegador: explosão com fumaça e “PUF!”, rosto sujo, pistas após o erro, recoleta, três etapas e oficina; celular sem transbordamento. Corrigido o cenário que cobria o botão “Voltar à coleta”. 321 testes aprovados.
 
 # Roadmap (prompt-117)
 - [x] Unificar checklist, subtópicos, exercícios e atividades em uma única estrutura editável, incluindo banco de questões e publicação por item.

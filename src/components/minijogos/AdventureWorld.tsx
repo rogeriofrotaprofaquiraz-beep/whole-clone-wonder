@@ -426,6 +426,8 @@ export default function AdventureWorld({ era, eraIndex, cycle = 0, avatar, direc
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 0.95;
     renderer.domElement.setAttribute("aria-label", `Mundo 3D: ${era.name}`);
+    // O tamanho de exibição segue o contêiner; sem isso o quadro ampliado cobre os controles abaixo.
+    Object.assign(renderer.domElement.style, { display: "block", width: "100%", height: "100%" });
     container.appendChild(renderer.domElement);
     const environment = applyStudioEnvironment(renderer, scene, 0.45);
     const hemisphere = new THREE.HemisphereLight(sky, tokenColor("--world-ground"), 1.3);
@@ -621,6 +623,8 @@ export default function AdventureWorld({ era, eraIndex, cycle = 0, avatar, direc
       act: () => void;
       trees: () => AdventureDirection[];
       minerals: () => (AdventureDirection & { id: string })[];
+      pickups: () => (AdventureDirection & { id: string })[];
+      stone: () => AdventureDirection | null;
     } };
     if (import.meta.env.DEV) debugWindow.__adventure = {
       get state() { return { ...simRef.current, player: { x: player.position.x, z: player.position.z }, collected: [...collected], prompt: lastPrompt, treesDown: trees.filter((tree) => tree.fallingAt !== null).length }; },
@@ -630,6 +634,8 @@ export default function AdventureWorld({ era, eraIndex, cycle = 0, avatar, direc
       act,
       trees: () => trees.filter((tree) => tree.fallingAt === null).map((tree) => ({ x: tree.group.position.x, z: tree.group.position.z })),
       minerals: () => resources.filter((object) => !collected.has((object.userData.resource as EraResource).id) && isMineral((object.userData.resource as EraResource).kind)).map((object) => ({ id: (object.userData.resource as EraResource).id, x: object.position.x, z: object.position.z })),
+      pickups: () => resources.filter((object) => !collected.has((object.userData.resource as EraResource).id)).map((object) => ({ id: (object.userData.resource as EraResource).id, x: object.position.x, z: object.position.z })),
+      stone: () => stonePickup ? { x: stonePickup.position.x, z: stonePickup.position.z } : null,
     };
     const animate = () => {
       frame = requestAnimationFrame(animate);
