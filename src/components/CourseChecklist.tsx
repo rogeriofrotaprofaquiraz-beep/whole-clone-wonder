@@ -5,7 +5,7 @@ import { Target } from "lucide-react";
 import { toast } from "sonner";
 import EditableChecklistGrid from "@/components/EditableChecklistGrid";
 
-type Lesson = { id: string; title: string; content?: string | null; video_url?: string | null; image_url?: string | null; slide_url?: string | null };
+type Lesson = { id: string; title: string; content?: string | null; video_url?: string | null; image_url?: string | null; slide_url?: string | null; module_title?: string | null; module_order?: number | null };
 
 export default function CourseChecklist({ courseId, lessons }: { courseId: string; lessons: Lesson[] }) {
   const [isAdmin, setIsAdmin] = useState(false);
@@ -35,12 +35,16 @@ export default function CourseChecklist({ courseId, lessons }: { courseId: strin
 
   const withContent = lessons.filter(l => (l.content || "").trim().length > 40).length;
   const withMedia = lessons.filter(l => l.video_url || l.image_url || l.slide_url).length;
+  const moduleCount = new Set(lessons.map(l => l.module_title).filter(Boolean)).size;
+  const withCuriosity = lessons.filter(l => /curiosidade/i.test(l.content || "")).length;
   const items = [
     { key: "cover", label: "Imagem de capa", ok: !!(c.image_url || c.cover_url), info: c.image_url || c.cover_url ? "ok" : "falta" },
     { key: "desc", label: "Descrição do curso", ok: (c.description || "").trim().length > 20, info: `${(c.description || "").trim().length}/21 letras` },
     { key: "hours", label: "Carga horária", ok: (c.hours || 0) > 0, info: `${c.hours || 0}h` },
     { key: "lessons", label: "Aulas cadastradas (mín. 3)", ok: lessons.length >= 3, info: `${lessons.length}/3` },
+    { key: "modules", label: "Módulos organizados", ok: moduleCount >= 3, info: `${moduleCount} módulos` },
     { key: "content", label: "Aulas com conteúdo", ok: lessons.length > 0 && withContent === lessons.length, info: `${withContent}/${lessons.length}` },
+    { key: "curiosities", label: "Aulas com curiosidades", ok: lessons.length > 0 && withCuriosity === lessons.length, info: `${withCuriosity}/${lessons.length}` },
     { key: "assess", label: "Avaliação final (mín. 5 questões)", ok: assess >= 5, info: `${assess}/5` },
     { key: "media", label: "Aulas com vídeo/imagem/slide (opcional)", ok: withMedia > 0, info: "opcional", optional: true },
     { key: "slide", label: "Slide do curso (opcional)", ok: !!c.slide_url, info: "opcional", optional: true },
