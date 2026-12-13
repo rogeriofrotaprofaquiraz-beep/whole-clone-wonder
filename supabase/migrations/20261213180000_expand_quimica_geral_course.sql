@@ -31,6 +31,9 @@ BEGIN
   UPDATE public.courses
   SET description = 'Curso completo de Química Geral, organizado em módulos e aulas progressivas. Abrange fundamentos históricos, matéria e energia, propriedades, estados físicos, misturas, estrutura atômica, tabela periódica, ligações, funções inorgânicas, reações, cálculos químicos, soluções, gases, termoquímica, cinética, equilíbrio, eletroquímica e química nuclear.',
       hours = GREATEST(COALESCE(hours, 0), 120),
+      edit_complete = true,
+      reviewed = true,
+      published = true,
       updated_at = now()
   WHERE id = cid;
 
