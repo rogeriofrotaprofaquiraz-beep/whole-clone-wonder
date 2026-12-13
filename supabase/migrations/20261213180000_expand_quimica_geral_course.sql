@@ -114,4 +114,17 @@ BEGIN
       module_order = COALESCE(module_order, 99),
       lesson_order = COALESCE(lesson_order, order_index)
   WHERE course_id = cid AND module_title IS NULL;
-END $$;
+
+  -- Mantém a navegação sequencial alinhada à ordem dos módulos.
+  WITH ordered_lessons AS (
+    SELECT id, row_number() OVER (
+      ORDER BY module_order, lesson_order, order_index, created_at
+    )::integer AS sequence_number
+    FROM public.course_lessons
+    WHERE course_id = cid
+  )
+  UPDATE public.course_lessons l
+  SET order_index = o.sequence_number
+  FROM ordered_lessons o
+  WHERE l.id = o.id;
+END $;
