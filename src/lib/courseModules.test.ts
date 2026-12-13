@@ -33,4 +33,17 @@ describe("módulos da estrutura", () => {
   it("não apresenta média final com módulos pendentes", () => {
     expect(moduleAverage([{ id: "a" }, { id: "b" }], { a: 100 })).toBeNull();
   });
+  it("usa os pesos definidos pelo professor, inclusive notas zero e pesos decimais", () => {
+    expect(moduleAverage([{ id: "a", weight: 1 }, { id: "b", weight: 3 }], { a: 100, b: 0 })).toBe(25);
+    expect(moduleAverage([{ id: "a", weight: 0.5 }, { id: "b", weight: 1.5 }], { a: 80, b: 40 })).toBe(50);
+  });
+  it("preserva pesos de módulos aninhados e o peso padrão para módulos antigos", () => {
+    const modules = courseModules([{ ...node("a"), children: [{ ...node("b", true), moduleWeight: 3 }] }]);
+    expect(modules.map(module => module.weight)).toEqual([1, 3]);
+    expect(modules.flatMap(module => module.questions).map(question => question.id)).toEqual(["q-a", "q-b"]);
+  });
+  it("não calcula média com pesos inválidos ou questionário pendente", () => {
+    for (const weight of [0, -1, NaN, Infinity]) expect(moduleAverage([{ id: "a", weight }], { a: 100 })).toBeNull();
+    expect(moduleAverage([{ id: "a", weight: 2 }, { id: "b", weight: 1 }], { a: 100 })).toBeNull();
+  });
 });

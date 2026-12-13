@@ -12,7 +12,7 @@ import { ActivityEditor } from "./ActivityBuilder";
 import { newQuestion } from "@/lib/activities";
 import LessonBankPicker from "./LessonBankPicker";
 import { bankQuestionSlide } from "@/lib/lessonQuestionBank";
-import { courseModules } from "@/lib/courseModules";
+import { courseModules, validModuleWeight } from "@/lib/courseModules";
 import {
   type Subtopic, addChild, addSiblingAfter, blank, cleanTree, flattenTree, hasOwnNumber, subtopicLabel, indentNode, moveNode, outdentNode, removeNode, updateNode,
 } from "./subtopicTree";
@@ -80,6 +80,8 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
 
   const save = async () => {
     const cleaned = cleanTree(items);
+    const invalidWeight = courseModules(cleaned, false).find(module => !validModuleWeight(module.weight ?? 1));
+    if (invalidWeight) { toast.error(`Defina um peso maior que zero para “${invalidWeight.title}”.`); return; }
     const emptyModule = courseModules(cleaned).find(module => !module.questions.length);
     if (emptyModule) { toast.error(`Adicione ao menos uma atividade postada ao questionário de “${emptyModule.title}”.`); return; }
     setSaving(true);
@@ -181,7 +183,10 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
           {!loading && <p className="text-sm text-muted-foreground mb-3">Marque “Iniciar módulo aqui” no primeiro item de cada módulo. As atividades de cada grupo formam seu questionário de encerramento; a nota vem somente desse questionário. Sem marcações, a aula mantém o formato atual.</p>}
           {items.map((s, i) => renderRow(s, [i], `${i + 1}`))}
         </div>
-        {!!courseModules(items, false).length && <section aria-label="Divisão em módulos" className="rounded-lg border border-border p-3 space-y-2"><h3 className="font-semibold">Módulos e questionários</h3>{courseModules(items, false).map(module => <p key={module.id} className="text-sm">{module.title} · {module.content.length} slides · {module.questions.length} questões</p>)}<p className="text-xs text-muted-foreground">Média final: todos os módulos têm peso igual.</p></section>}
+        {!!courseModules(items, false).length && <section aria-label="Divisão em módulos" className="rounded-lg border border-border p-3 space-y-2"><h3 className="font-semibold">Módulos e questionários</h3>{courseModules(items, false).map(module => <div key={module.id} className="flex flex-wrap items-center justify-between gap-2 text-sm"><p>{module.title} · {module.content.length} slides · {module.questions.length} questões</p><label className="flex items-center gap-2">Peso na média<Input type="number" min="0.01" step="any" aria-label={`Peso do módulo ${module.title}`} className="h-8 w-24" value={module.weight ?? 1} onChange={event => {
+          const entry = flattenTree(items).find(item => item.node.id === module.id);
+          if (entry) setItems(current => updateNode(current, entry.number.split(".").map(part => Number(part) - 1), { moduleWeight: Number(event.target.value) }));
+        }} /></label></div>)}<p className="text-xs text-muted-foreground">Média final = soma das notas multiplicadas pelos pesos ÷ soma dos pesos. Use pesos maiores que zero; módulos anteriores começam com peso 1.</p></section>}
         <div className="flex justify-between gap-2 pt-2">
           <Button variant="outline" disabled={loading} onClick={insertRoot}>
             <Plus size={14} className="mr-1" /> Adicionar subtópico

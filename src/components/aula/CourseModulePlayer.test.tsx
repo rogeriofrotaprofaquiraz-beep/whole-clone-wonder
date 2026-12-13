@@ -14,6 +14,14 @@ const modules = ["a", "b"].map(id => ({ id, title: id, content: [], questions: [
 function mount(props = {}) { return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}><CourseModulePlayer slug="test" modules={modules} onFinish={vi.fn()} {...props} /></QueryClientProvider>); }
 beforeEach(() => { db.rows = []; db.insert.mockReset().mockResolvedValue({ error: null }); localStorage.clear(); });
 describe("notas do questionário por módulo", () => {
+  it("recalcula a média com os pesos atuais sem apagar notas salvas", async () => {
+    db.rows = modules.map(module => ({ action: "course_module_score", created_at: "2026-12-13T00:00:00Z", metadata: { moduleId: module.id, pct: module.id === "a" ? 100 : 0, revision: deckRevision(module.questions) } }));
+    mount({ modules: modules.map(module => ({ ...module, weight: module.id === "a" ? 1 : 3 })) });
+    expect(await screen.findByText("Média final: 2.50 / 10")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Concluir aula" }));
+    await waitFor(() => expect(db.insert).toHaveBeenCalledTimes(1));
+    expect(db.insert.mock.calls[0][0]).toMatchObject({ action: "deck_score", metadata: { pct: 25 } });
+  });
   it("grava a nota exata, sem usar as estrelas, e só libera média depois dos dois módulos", async () => {
     mount();
     fireEvent.click(await screen.findByRole("button", { name: "Responder questionário de teste" }));

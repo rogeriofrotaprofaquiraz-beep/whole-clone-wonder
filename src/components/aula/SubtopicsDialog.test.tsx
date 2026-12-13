@@ -23,9 +23,21 @@ describe("estrutura de subtópicos do módulo", () => {
     render(<SubtopicsDialog open onClose={vi.fn()} slug="quimica" title="Química" lesson="Introdução" upload={vi.fn()} />);
     fireEvent.click(await screen.findByLabelText("Iniciar módulo no subtópico 1"));
     fireEvent.change(screen.getByLabelText("Nome do módulo no subtópico 1"), { target: { value: "Fundamentos" } });
+    fireEvent.change(screen.getByLabelText("Peso do módulo Fundamentos"), { target: { value: "3" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
     await waitFor(() => expect(db.upsert).toHaveBeenCalledTimes(1));
-    expect(db.upsert.mock.calls[0][0].subtopics[0]).toMatchObject({ moduleStart: true, moduleTitle: "Fundamentos", exercises: [{ id: "ex", activity: { questions: [{ id: "q" }] } }] });
+    expect(db.upsert.mock.calls[0][0].subtopics[0]).toMatchObject({ moduleStart: true, moduleTitle: "Fundamentos", moduleWeight: 3, exercises: [{ id: "ex", activity: { questions: [{ id: "q" }] } }] });
+  });
+
+  it("não salva peso zero ou negativo", async () => {
+    db.maybeSingle.mockResolvedValue({ data: { section_images: { __course_structure: "1" }, subtopics: [{ id: "a", title: "Matéria", content: "Texto", unified: true, moduleStart: true, moduleTitle: "Fundamentos" }] }, error: null });
+    render(<SubtopicsDialog open onClose={vi.fn()} slug="quimica" title="Química" lesson="Introdução" upload={vi.fn()} />);
+    const weight = await screen.findByLabelText("Peso do módulo Fundamentos");
+    for (const value of ["0", "-2"]) {
+      fireEvent.change(weight, { target: { value } });
+      fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+      expect(db.upsert).not.toHaveBeenCalled();
+    }
   });
 
   it("abre cada item novo para edição e salva no módulo escolhido", async () => {

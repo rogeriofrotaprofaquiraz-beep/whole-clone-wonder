@@ -4,7 +4,9 @@ import { visibleToStudent } from "./lessonVisibility";
 import type { ConvertibleSlide } from "./checklistSlides";
 import type { Question } from "./activities";
 
-export type CourseModule = { id: string; title: string; content: ConvertibleSlide[]; questions: Question[] };
+export type CourseModule = { id: string; title: string; weight?: number; content: ConvertibleSlide[]; questions: Question[] };
+
+export const validModuleWeight = (weight: number) => Number.isFinite(weight) && weight > 0;
 
 /** Boundaries use stable node IDs, including boundaries inside nested structures. */
 export function courseModules(tree: Subtopic[], publishedOnly = true): CourseModule[] {
@@ -12,7 +14,7 @@ export function courseModules(tree: Subtopic[], publishedOnly = true): CourseMod
   const modules: CourseModule[] = [];
   for (const { node, number } of flattenTree(tree)) {
     if (!modules.length || node.moduleStart) {
-      modules.push({ id: node.id, title: node.moduleTitle?.trim() || `Módulo ${modules.length + 1}`, content: [], questions: [] });
+      modules.push({ id: node.id, title: node.moduleTitle?.trim() || `Módulo ${modules.length + 1}`, weight: node.moduleWeight ?? 1, content: [], questions: [] });
     }
     const current = modules[modules.length - 1];
     // Descendants are visited separately, never projected twice.
@@ -25,10 +27,11 @@ export function courseModules(tree: Subtopic[], publishedOnly = true): CourseMod
   return modules;
 }
 
-/** All modules contribute equally; an unfinished module is not a final grade. */
-export function moduleAverage(modules: Pick<CourseModule, "id">[], grades: Record<string, number>): number | null {
-  if (!modules.length || modules.some(module => !Number.isFinite(grades[module.id]))) return null;
-  return Math.round(modules.reduce((sum, module) => sum + grades[module.id], 0) / modules.length * 100) / 100;
+/** Legacy modules default to weight 1; unfinished or invalid modules have no final grade. */
+export function moduleAverage(modules: Pick<CourseModule, "id" | "weight">[], grades: Record<string, number>): number | null {
+  if (!modules.length || modules.some(module => !Number.isFinite(grades[module.id]) || !validModuleWeight(module.weight ?? 1))) return null;
+  const totalWeight = modules.reduce((sum, module) => sum + (module.weight ?? 1), 0);
+  return Math.round(modules.reduce((sum, module) => sum + grades[module.id] * (module.weight ?? 1), 0) / totalWeight * 100) / 100;
 }
 
 export function questionnairePercent(correct: number, total: number) {
