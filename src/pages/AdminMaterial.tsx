@@ -42,6 +42,7 @@ type Lesson = {
   id: string; course_id: string; title: string; content: string | null;
   video_url: string | null; order_index: number; xp_reward: number; coin_reward: number;
   image_url?: string | null; slide_url?: string | null;
+  module_title?: string | null; module_order?: number | null; lesson_order?: number | null;
 };
 type Question = {
   q: string; options: string[]; correct: number;
@@ -353,6 +354,9 @@ export default function AdminMaterial() {
       xp_reward: editing.xp_reward,
       coin_reward: editing.coin_reward,
       order_index: editing.order_index,
+      module_title: editing.module_title ?? null,
+      module_order: editing.module_order ?? null,
+      lesson_order: editing.lesson_order ?? null,
       image_url: editing.image_url ?? null,
       slide_url: editing.slide_url ?? null,
     }).eq("id", editing.id);
@@ -930,6 +934,16 @@ export default function AdminMaterial() {
                 <div>
                   <label className="text-xs font-semibold">Ordem</label>
                   <Input type="number" value={editing.order_index} onChange={e => setEditing({ ...editing, order_index: parseInt(e.target.value) || 0 })} />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="text-xs font-semibold">Módulo / unidade do curso</label>
+                  <Input value={editing.module_title ?? ""} onChange={e => setEditing({ ...editing, module_title: e.target.value || null })} placeholder="Ex.: Módulo 01 — Fundamentos da Química" />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold">Ordem do módulo</label>
+                  <Input type="number" min="1" value={editing.module_order ?? ""} onChange={e => setEditing({ ...editing, module_order: e.target.value ? parseInt(e.target.value) : null })} placeholder="1" />
                 </div>
               </div>
               <div>
