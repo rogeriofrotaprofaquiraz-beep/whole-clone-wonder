@@ -42,6 +42,7 @@ type Lesson = {
   id: string; title: string; content: string | null; video_url: string | null;
   order_index: number; xp_reward: number; coin_reward: number;
   image_url?: string | null; slide_url?: string | null;
+  module_title?: string | null; module_order?: number | null; lesson_order?: number | null;
 };
 
 function slugify(s: string) {
@@ -260,6 +261,7 @@ export default function CursoDetalhe() {
   };
 
   const progress = lessons.length ? Math.round((done.size / lessons.length) * 100) : 0;
+  const moduleCount = new Set(lessons.map(l => l.module_title || "Conteúdos gerais")).size;
   const m = course ? areaMeta(course.area) : null;
 
   if (loading) {
@@ -292,6 +294,7 @@ export default function CursoDetalhe() {
               <div className="flex gap-2 mt-3 flex-wrap">
                 <Badge className="bg-white/20 text-white">{m!.label}</Badge>
                 <Badge className="bg-white/20 text-white">{course.level}</Badge>
+                <Badge className="bg-white/20 text-white">{moduleCount} módulos</Badge>
                 <Badge className="bg-white/20 text-white">{lessons.length} aulas</Badge>
                 <Badge className="bg-white/20 text-white">Carga horária: {course.hours}h</Badge>
               </div>
@@ -356,8 +359,10 @@ export default function CursoDetalhe() {
           <Card className="p-4">
             <h2 className="font-bold mb-3">Aulas</h2>
             <ol className="space-y-2">
-              {lessons.map((l) => {
+              {lessons.map((l, index) => {
                 const isDone = done.has(l.id);
+                const showModule = index === 0 || (lessons[index - 1]?.module_title || "Conteúdos gerais") !== (l.module_title || "Conteúdos gerais");
+                const moduleHeading = l.module_title || "Conteúdos gerais";
                 const isActive = active?.id === l.id;
                 const open = lessonOpen(l);
                 const pct = lessonPct(l);
@@ -365,6 +370,7 @@ export default function CursoDetalhe() {
                   const prev = lessons[lessons.findIndex(x => x.id === l.id) - 1];
                   return (
                     <li key={l.id}>
+                      {showModule && <div className="mt-3 mb-1 rounded-md bg-violet-100 px-3 py-2 text-xs font-black uppercase tracking-wide text-violet-900">{moduleHeading}</div>}
                       <div className="w-full p-3 rounded-lg border bg-slate-100 text-slate-500 flex items-start gap-3 cursor-not-allowed">
                         <span className="shrink-0">🔒</span>
                         <div className="flex-1">
@@ -378,6 +384,7 @@ export default function CursoDetalhe() {
                 }
                 return (
                   <li key={l.id}>
+                    {showModule && <div className="mt-3 mb-1 rounded-md bg-violet-100 px-3 py-2 text-xs font-black uppercase tracking-wide text-violet-900">{moduleHeading}</div>}
                     <button
                       onClick={() => setActive(isActive ? null : l)}
                       className={`w-full text-left p-3 rounded-lg border transition flex items-start gap-3 ${
@@ -418,6 +425,7 @@ export default function CursoDetalhe() {
               </div>
             ) : (
               <div>
+                {active.module_title && <div className="text-xs font-bold uppercase tracking-wide text-violet-700 mb-1">{active.module_title}</div>}
                 <div className="text-xs text-slate-500 mb-1">Aula {active.order_index}</div>
                 <h2 className="text-xl font-black mb-3">{active.title}</h2>
                 {active.video_url && (
@@ -506,6 +514,7 @@ export default function CursoDetalhe() {
                     <Coins size={11} />{l.coin_reward}
                   </span>
                 </div>
+                {l.module_title && <div className="text-[11px] font-bold uppercase tracking-wide text-violet-700 mb-1">{l.module_title}</div>}
                 <h3 className="font-bold text-base mb-2">{l.title}</h3>
                 {l.content && (
                   <div className="prose prose-sm max-w-none text-slate-700">
