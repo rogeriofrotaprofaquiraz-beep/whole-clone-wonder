@@ -35,7 +35,7 @@ export function buildSlides(c: any, subtopics: any[] = [], heroImg?: string): Sl
   return ensureSubtopicSlides(s, subtopics);
 }
 
-export default function TopicSlideDeck({ slug, slides, onFinish, reviewMode = false }: { slug: string; slides: Slide[]; onFinish: () => void; reviewMode?: boolean }) {
+export default function TopicSlideDeck({ slug, slides, onFinish, reviewMode = false, contentOnly = false }: { slug: string; slides: Slide[]; onFinish: () => void; reviewMode?: boolean; contentOnly?: boolean }) {
   const storeKey = `deck-progress:${slug}`;
   const revision = deckRevision(slides);
   const [i, setI] = useState(0);
@@ -70,7 +70,7 @@ export default function TopicSlideDeck({ slug, slides, onFinish, reviewMode = fa
   // Pergunta de compreensão: qual frase está correta segundo o texto do slide (sem lacuna).
   const challenge = useMemo(() => {
     const sl = slides[i];
-    if (!sl || sl.kind === "atividade") return null;
+    if (!sl || sl.kind === "atividade" || contentOnly) return null;
     const sentences = sl.lines.join(" ").split(/(?<=[.!?;])\s+/).map((x) => x.trim()).filter((x) => x.length > 25 && pickWord(x));
     if (!sentences.length) return null;
     const seed = parseInt(revision, 36) + i;
@@ -86,7 +86,7 @@ export default function TopicSlideDeck({ slug, slides, onFinish, reviewMode = fa
     if (!wrong.length) return null;
     const opts = [...wrong]; opts.splice(seed % (wrong.length + 1), 0, correct);
     return { answer: correct, opts };
-  }, [i, slides, allWords, revision]);
+  }, [i, slides, allWords, revision, contentOnly]);
   const groups = useMemo(() => groupSlides(slides), [slides]);
 
   if (!slides.length) return null;
@@ -112,8 +112,7 @@ export default function TopicSlideDeck({ slug, slides, onFinish, reviewMode = fa
     if (!challenge && !solved) setDone(final);
     if (!isLast) { setI(i + 1); return; }
     const pct = deckPercent(Object.values(final).reduce((a, b) => a + b, 0), slides.length);
-    saveDeckScore(slug, pct);
-    logDeckScore(slug, pct).catch(() => {});
+    if (!contentOnly) { saveDeckScore(slug, pct); logDeckScore(slug, pct).catch(() => {}); }
     onFinish();
   };
 
@@ -174,7 +173,7 @@ export default function TopicSlideDeck({ slug, slides, onFinish, reviewMode = fa
         <Button variant="ghost" disabled={i === 0} onClick={() => setI(i - 1)}><ChevronLeft size={18} /> Voltar</Button>
         <Button onClick={next} disabled={!canNext} className="bg-violet-700 hover:bg-violet-800">
           {!canNext && <Lock size={16} className="mr-1" />}
-          {isLast ? (reviewMode ? "Fechar revisão" : <><Trophy size={16} className="mr-1" /> Concluir</>) : <>Avançar <ChevronRight size={18} /></>}
+          {isLast ? (contentOnly ? "Abrir questionário" : reviewMode ? "Fechar revisão" : <><Trophy size={16} className="mr-1" /> Concluir</>) : <>Avançar <ChevronRight size={18} /></>}
         </Button>
       </div>
     </div>

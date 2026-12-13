@@ -3,6 +3,8 @@ import { subtopicChecklist, saveSubtopicChecklist } from "@/lib/publishChecklist
 import TopicSlideDeck, { buildSlides } from "@/components/aula/TopicSlideDeck";
 import { clearLocalDeck, getDeckScore, isAfterReset, isLessonUnlocked, lessonPercent, lessonTopics, PASS_PERCENT, slugifyTopic } from "@/lib/deckScore";
 import { structureLesson, unifiedStructure } from "@/lib/courseStructure";
+import { courseModules } from "@/lib/courseModules";
+import CourseModulePlayer from "@/components/aula/CourseModulePlayer";
 import { visibleToStudent } from "@/lib/lessonVisibility";
 import { CustomFieldsView, type CustomField } from "@/components/aula/TopicFieldsDialog";
 import SubtopicsDialog from "@/components/aula/SubtopicsDialog";
@@ -2119,6 +2121,7 @@ export default function TopicoDetalhe() {
   const courseStructure = unifiedStructure(override?.subtopics ?? [], baseDeck, override?.section_images);
   const deckSlides = structureLesson(courseStructure);
   const liveDeckSlides = deckSlides;
+  const modules = courseModules(courseStructure, !isAdmin);
   const applySectionImage = (key: string, url: string | null) => {
     setOverride((o) => {
       const cur = { ...(o?.section_images || {}) };
@@ -2191,7 +2194,11 @@ export default function TopicoDetalhe() {
           {(override as any)?.progress_reset_at && <span className="self-center text-xs text-white/70">Último reinício: {new Date((override as any).progress_reset_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</span>}</div>
         )}
         {((!isAdmin && (!deckDone || reviewing)) || (isAdmin && adminPreview)) ? (
-          <TopicSlideDeck
+          modules.length ? <CourseModulePlayer slug={slug!} modules={modules} resetAt={override?.progress_reset_at} preview={isAdmin} reviewMode={!isAdmin && reviewing} onFinish={() => {
+            if (isAdmin) { setAdminPreview(false); return; }
+            if (reviewing) { setReviewing(false); return; }
+            localStorage.setItem(`deck-done:${slug}`, "1"); setDeckDone(true);
+          }} /> : <TopicSlideDeck
             slug={slug!}
             reviewMode={!isAdmin && reviewing}
             slides={isAdmin ? liveDeckSlides : deckSlides.filter(visibleToStudent)}

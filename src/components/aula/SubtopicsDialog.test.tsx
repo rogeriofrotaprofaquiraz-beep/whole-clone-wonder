@@ -18,6 +18,16 @@ describe("estrutura de subtópicos do módulo", () => {
     db.upsert.mockReset().mockResolvedValue({ error: null });
   });
 
+  it("salva limites de módulo preservando questões publicadas e IDs", async () => {
+    db.maybeSingle.mockResolvedValue({ data: { section_images: { __course_structure: "1" }, subtopics: [{ id: "a", title: "Matéria", content: "Texto", unified: true, exercises: [{ id: "ex", title: "Avaliação", emoji: "", lines: [], kind: "atividade", status: "postado", activity: { questions: [{ id: "q", type: "vf", prompt: "Pergunta", options: ["Sim", "Não"], correct: [0] }] } }] }] }, error: null });
+    render(<SubtopicsDialog open onClose={vi.fn()} slug="quimica" title="Química" lesson="Introdução" upload={vi.fn()} />);
+    fireEvent.click(await screen.findByLabelText("Iniciar módulo no subtópico 1"));
+    fireEvent.change(screen.getByLabelText("Nome do módulo no subtópico 1"), { target: { value: "Fundamentos" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    await waitFor(() => expect(db.upsert).toHaveBeenCalledTimes(1));
+    expect(db.upsert.mock.calls[0][0].subtopics[0]).toMatchObject({ moduleStart: true, moduleTitle: "Fundamentos", exercises: [{ id: "ex", activity: { questions: [{ id: "q" }] } }] });
+  });
+
   it("abre cada item novo para edição e salva no módulo escolhido", async () => {
     render(<SubtopicsDialog open onClose={vi.fn()} slug="o-que-e-quimica" title="O que é Química" lesson="Módulo 1" courseTitle="Química Geral" upload={vi.fn()} />);
 

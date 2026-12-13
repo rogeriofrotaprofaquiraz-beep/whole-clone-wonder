@@ -12,6 +12,7 @@ import { ActivityEditor } from "./ActivityBuilder";
 import { newQuestion } from "@/lib/activities";
 import LessonBankPicker from "./LessonBankPicker";
 import { bankQuestionSlide } from "@/lib/lessonQuestionBank";
+import { courseModules } from "@/lib/courseModules";
 import {
   type Subtopic, addChild, addSiblingAfter, blank, cleanTree, flattenTree, hasOwnNumber, subtopicLabel, indentNode, moveNode, outdentNode, removeNode, updateNode,
 } from "./subtopicTree";
@@ -78,8 +79,10 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
   };
 
   const save = async () => {
-    setSaving(true);
     const cleaned = cleanTree(items);
+    const emptyModule = courseModules(cleaned).find(module => !module.questions.length);
+    if (emptyModule) { toast.error(`Adicione ao menos uma atividade postada ao questionário de “${emptyModule.title}”.`); return; }
+    setSaving(true);
     const nextDeck = structureLesson(cleaned);
     const nextSettings = unifiedSettings(cleaned, settings);
     const { error } = await supabase.from("topic_overrides")
@@ -104,6 +107,8 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
           {!hasOwnNumber(node.title) && <span className="text-xs font-bold text-foreground min-w-8">{number}</span>}
           <Input aria-label={`Título do subtópico ${number}`} autoFocus={focusId === node.id} className="h-8 flex-1 min-w-[180px]" value={node.title} placeholder={depth === 0 ? "Nome do subtópico" : "Nome do subnível"}
             onChange={e => setItems(l => updateNode(l, path, { title: e.target.value }))} />
+          <label className="flex items-center gap-1 text-xs"><input type="checkbox" aria-label={`Iniciar módulo no subtópico ${number}`} checked={!!node.moduleStart} onChange={event => setItems(current => updateNode(current, path, { moduleStart: event.target.checked }))} />Iniciar módulo aqui</label>
+          {node.moduleStart && <Input aria-label={`Nome do módulo no subtópico ${number}`} className="h-8 w-48" placeholder="Nome do módulo" value={node.moduleTitle ?? ""} onChange={event => setItems(current => updateNode(current, path, { moduleTitle: event.target.value }))} />}
           <Button size="icon" variant="ghost" className="h-7 w-7" title="Adicionar subnível dentro" onClick={() => insertChild(path)}><CornerDownRight size={14} /></Button>
           <Button size="icon" variant="ghost" className="h-7 w-7" title="Adicionar item abaixo" onClick={() => insertSibling(path)}><Plus size={14} /></Button>
           <Button size="icon" variant="ghost" className="h-7 w-7" title="Subir" onClick={() => setItems(l => moveNode(l, path, -1))}><ArrowUp size={14} /></Button>
@@ -173,8 +178,10 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
         {loading && <p className="text-sm italic text-muted-foreground">Carregando estrutura deste módulo…</p>}
         {!loading && items.length === 0 && <p className="text-sm italic text-muted-foreground">Nenhum subtópico ainda.</p>}
         <div className="space-y-1">
+          {!loading && <p className="text-sm text-muted-foreground mb-3">Marque “Iniciar módulo aqui” no primeiro item de cada módulo. As atividades de cada grupo formam seu questionário de encerramento; a nota vem somente desse questionário. Sem marcações, a aula mantém o formato atual.</p>}
           {items.map((s, i) => renderRow(s, [i], `${i + 1}`))}
         </div>
+        {!!courseModules(items, false).length && <section aria-label="Divisão em módulos" className="rounded-lg border border-border p-3 space-y-2"><h3 className="font-semibold">Módulos e questionários</h3>{courseModules(items, false).map(module => <p key={module.id} className="text-sm">{module.title} · {module.content.length} slides · {module.questions.length} questões</p>)}<p className="text-xs text-muted-foreground">Média final: todos os módulos têm peso igual.</p></section>}
         <div className="flex justify-between gap-2 pt-2">
           <Button variant="outline" disabled={loading} onClick={insertRoot}>
             <Plus size={14} className="mr-1" /> Adicionar subtópico

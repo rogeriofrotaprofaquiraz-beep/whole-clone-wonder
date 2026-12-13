@@ -22,7 +22,7 @@ describe("tentativa única nas aulas", () => {
     render(<ActivityPlayer activity={activity} progressKey="test-attempt" onDone={done} />);
     expect(screen.getByRole("button", { name: "Gelo" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
-    expect(done).toHaveBeenCalledExactlyOnceWith(0);
+    expect(done).toHaveBeenCalledExactlyOnceWith(0, 0);
   });
   it("mostra a resposta salva na revisão sem permitir alterá-la ou avançar a tentativa", () => {
     localStorage.setItem("review-attempt", JSON.stringify({ q1: { ok: false, response: 1 } }));

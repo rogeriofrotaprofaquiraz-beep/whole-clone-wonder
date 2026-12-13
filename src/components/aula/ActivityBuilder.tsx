@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { GamePlayer, GAME_TYPES } from "./ActivityGames";
 import { ACTIVITY_TYPES, OPTION_TYPES, TYPE_MENU, correctAnswer, plainWords, convertQuestion, parseChart, blanksOf, grade, isGraded, newQuestion, type Activity, type ActivityType, type Question } from "@/lib/activities";
+import { questionnairePercent } from "@/lib/courseModules";
 
 /** Grade de tipos de pergunta (estilo Wayground). */
 export function ActivityTypePicker({ onPick }: { onPick: (t: ActivityType) => void }) {
@@ -443,7 +444,7 @@ function Recorder({ video, disabled, onDone }: { video: boolean; disabled: boole
 }
 
 /** Aluno responde as perguntas do slide de atividade; ao terminar devolve estrelas (1 a 3). */
-export function ActivityPlayer({ activity, onDone, progressKey, reviewMode = false }: { activity: Activity; onDone: (stars: number) => void; progressKey?: string; reviewMode?: boolean }) {
+export function ActivityPlayer({ activity, onDone, progressKey, reviewMode = false, onProgress }: { activity: Activity; onDone: (stars: number, percent?: number) => void; progressKey?: string; reviewMode?: boolean; onProgress?: (attempts: Record<string, Attempt>) => void }) {
   const [k, setK] = useState(0);
   const [attempts, setAttempts] = useState<Record<string, Attempt>>(() => {
     try { return progressKey ? JSON.parse(localStorage.getItem(progressKey) || "{}") : {}; } catch { return {}; }
@@ -462,8 +463,9 @@ export function ActivityPlayer({ activity, onDone, progressKey, reviewMode = fal
         const updated = { ...attempts, [qs[k].id]: a };
         setAttempts(updated);
         if (progressKey) localStorage.setItem(progressKey, JSON.stringify(updated));
+        onProgress?.(updated);
       }} onResult={() => {
-        if (k + 1 >= qs.length) onDone(Math.round((qs.filter(q => attempts[q.id]?.ok).length / qs.length) * 3));
+        if (k + 1 >= qs.length) { const correct = qs.filter(q => attempts[q.id]?.ok).length; onDone(Math.round((correct / qs.length) * 3), questionnairePercent(correct, qs.length)); }
         setK(k + 1);
       }} />
     </div>
