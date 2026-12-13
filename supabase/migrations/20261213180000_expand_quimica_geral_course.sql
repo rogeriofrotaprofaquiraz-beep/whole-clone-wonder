@@ -74,7 +74,10 @@ BEGIN
   -- Complementos do curso: inserção idempotente por curso e título.
   INSERT INTO public.course_lessons
     (course_id, title, content, order_index, module_title, module_order, lesson_order, xp_reward, coin_reward)
-  SELECT cid, v.title, v.content, v.ord, v.mod_title, v.mod_ord, v.lesson_ord, v.xp, v.coins
+  SELECT cid, v.title, v.content,
+    (SELECT COALESCE(MAX(order_index), 0) FROM public.course_lessons WHERE course_id = cid)
+      + row_number() OVER (ORDER BY v.mod_ord, v.lesson_ord)::integer,
+    v.mod_title, v.mod_ord, v.lesson_ord, v.xp, v.coins
   FROM (VALUES
     ('Química, sociedade e história', E'# Química, sociedade e história\n\n## Desenvolvimento\nA história da Química passa por práticas antigas de transformação de materiais, metalurgia, cerâmica, fermentação, produção de pigmentos e medicamentos. A alquimia reuniu técnicas experimentais e reflexões filosóficas. A Química moderna consolidou-se com medidas quantitativas, linguagem própria e experimentação controlada.\n\nLavoisier contribuiu para a consolidação da conservação da massa e para uma nomenclatura sistemática. Dalton desenvolveu uma teoria atômica; Mendeleev organizou elementos e identificou padrões periódicos.\n\n## Curiosidade\nA produção de vidro, ligas metálicas e cerâmicas já exigia conhecimentos práticos sofisticados muito antes da Química se tornar uma ciência acadêmica.',1,1,2,20,10),
     ('Áreas da Química e método científico', E'# Áreas da Química e método científico\n\n## Desenvolvimento\nA Química Geral apresenta conceitos comuns às demais áreas. A Química Orgânica estuda principalmente compostos de carbono; a Inorgânica investiga ampla variedade de substâncias; a Físico-Química trata de energia, velocidade e equilíbrio; a Analítica identifica e quantifica componentes; a Bioquímica estuda processos químicos dos seres vivos.\n\nO método científico envolve observação, pergunta, hipótese, planejamento experimental, coleta de dados, análise, comunicação e revisão das explicações.\n\n## Curiosidade\nUma mesma questão, como a qualidade da água, pode mobilizar Química Analítica, Ambiental, Inorgânica e Físico-Química.',1,1,3,20,10),
