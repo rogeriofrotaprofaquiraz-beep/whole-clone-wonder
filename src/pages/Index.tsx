@@ -359,8 +359,9 @@ const Index = () => {
 
       <header className="mb-12 text-center relative">
         <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-96 h-96 bg-blue-600/10 rounded-full blur-[120px] pointer-events-none"></div>
-        <h1 className="text-5xl md:text-8xl font-black italic tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-purple-500 to-pink-500 mb-4 animate-in fade-in slide-in-from-top-10 duration-1000">
-          ELEMENTAL HEROES
+        <h1 className="elemental-heroes-title text-5xl md:text-8xl font-extrabold tracking-tight mb-4 animate-in fade-in slide-in-from-top-10 duration-1000">
+          <span className="elemental-title-word">ELEMENTAL</span>{" "}
+          <span className="heroes-title-word">HEROES</span>
         </h1>
         <p className="text-slate-400 text-sm md:text-lg max-w-3xl mx-auto leading-relaxed opacity-80">
           A fronteira final da ciência e do entretenimento. Domine os 118 elementos da Tabela Periódica, 
