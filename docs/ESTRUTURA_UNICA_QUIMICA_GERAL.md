@@ -33,6 +33,25 @@ Assim, a edição e a aprendizagem de cada tópico já convergem para o registro
 
 Organizar Química Geral em 14 módulos independentes, preservando o conteúdo existente e distribuindo-o por assunto. A lista final dos títulos e a associação dos itens legados devem ser revisadas com o professor antes da migração. Química Orgânica permanece como disciplina/curso independente.
 
+## Organização dos 14 módulos de Química Geral 2027
+
+1. Fundamentos e história da Química
+2. Matéria, corpo, objeto, energia e propriedades
+3. Estados físicos, transformações e sistemas materiais
+4. Estrutura atômica e modelos atômicos
+5. Tabela periódica e propriedades periódicas
+6. Ligações químicas, geometria e polaridade
+7. Funções inorgânicas e aplicações
+8. Reações químicas, leis ponderais e estequiometria
+9. Soluções, solubilidade e propriedades coligativas
+10. Gases e transformações gasosas
+11. Termoquímica e energia nas reações
+12. Cinética e equilíbrio químico
+13. Oxirredução e eletroquímica
+14. Química nuclear, ambiental e sustentabilidade
+
+A divisão final dos 42 itens deve preservar os IDs e o conteúdo que já existem no registro real. A fixture automatizada usa 3 itens por módulo apenas para testar a capacidade estrutural; ela não substitui nem recria os 42 itens da base.
+
 ## Modelo funcional esperado
 
 1. Um serviço/repositório curricular compartilhado carrega a estrutura e o conteúdo do curso.
