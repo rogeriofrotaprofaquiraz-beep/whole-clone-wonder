@@ -268,14 +268,14 @@ export default function AdminMaterial() {
   };
 
   const readCurricularTopic = (moduleOrder: number, topicOrder: number, title: string) => {
-    const heading = `### ${moduleOrder}.${topicOrder} ${title}`;
+    const heading = \`### \${moduleOrder}.\${topicOrder} \${title}\`;
     const start = quimicaGeral2027Text.indexOf(heading);
     if (start < 0) return { subjects: "", studyText: "" };
-    const nextTopic = quimicaGeral2027Text.indexOf("\\n### ", start + heading.length);
-    const nextModule = quimicaGeral2027Text.indexOf("\\n## MÓDULO ", start + heading.length);
+    const nextTopic = quimicaGeral2027Text.indexOf("\n### ", start + heading.length);
+    const nextModule = quimicaGeral2027Text.indexOf("\n## MÓDULO ", start + heading.length);
     const ends = [nextTopic, nextModule].filter(index => index >= 0);
     const block = quimicaGeral2027Text.slice(start, ends.length ? Math.min(...ends) : undefined);
-    const match = block.match(/\\*\\*Assuntos a abordar\\*\\*\\s*([\\s\\S]*?)\\*\\*Conteúdo de estudo\\*\\*\\s*([\\s\\S]*?)(?=\\n### |\\n## MÓDULO |$)/);
+    const match = block.match(/\*\*Assuntos a abordar\*\*\s*([\s\S]*?)\*\*Conteúdo de estudo\*\*\s*([\s\S]*?)(?=\n### |\n## MÓDULO |$)/);
     return { subjects: match?.[1]?.trim() ?? "", studyText: match?.[2]?.trim() ?? "" };
   };
 
