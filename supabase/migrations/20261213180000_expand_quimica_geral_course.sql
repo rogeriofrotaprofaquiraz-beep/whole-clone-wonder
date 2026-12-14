@@ -12,6 +12,8 @@ DO $$
 DECLARE
   cid uuid;
   course_matches integer;
+  unmapped_lessons integer;
+  module_count integer;
 BEGIN
   -- Fail closed: never apply this curriculum to another year/course by accident.
   SELECT COUNT(*) INTO course_matches
@@ -31,9 +33,6 @@ BEGIN
   UPDATE public.courses
   SET description = 'Curso completo de Química Geral, organizado em módulos e aulas progressivas. Abrange fundamentos históricos, matéria e energia, propriedades, estados físicos, misturas, estrutura atômica, tabela periódica, ligações, funções inorgânicas, reações, cálculos químicos, soluções, gases, termoquímica, cinética, equilíbrio, eletroquímica e química nuclear.',
       hours = GREATEST(COALESCE(hours, 0), 120),
-      edit_complete = true,
-      reviewed = true,
-      published = true,
       updated_at = now()
   WHERE id = cid;
 
@@ -131,12 +130,23 @@ BEGIN
     WHERE l.course_id = cid AND lower(l.title) = lower(v.title)
   );
 
-  -- Organiza aulas adicionais já existentes que ainda não receberam módulo.
-  UPDATE public.course_lessons
-  SET module_title = COALESCE(module_title, 'Conteúdos complementares'),
-      module_order = COALESCE(module_order, 99),
-      lesson_order = COALESCE(lesson_order, order_index)
-  WHERE course_id = cid AND module_title IS NULL;
+  -- Não inventa um 15º módulo nem encaixa conteúdos legados sem revisão.
+  SELECT COUNT(*) INTO unmapped_lessons
+  FROM public.course_lessons
+  WHERE course_id = cid
+    AND (module_title IS NULL OR module_order IS NULL OR lesson_order IS NULL);
+
+  IF unmapped_lessons > 0 THEN
+    RAISE EXCEPTION 'Há % aulas antigas sem módulo/ordem definidos no curso Química Geral 2027. Faça o mapeamento antes de aplicar a reorganização.', unmapped_lessons;
+  END IF;
+
+  SELECT COUNT(DISTINCT module_order) INTO module_count
+  FROM public.course_lessons
+  WHERE course_id = cid;
+
+  IF module_count <> 14 THEN
+    RAISE EXCEPTION 'A estrutura precisa conter exatamente 14 módulos; encontrados: %', module_count;
+  END IF;
 
   -- Mantém a navegação sequencial alinhada à ordem dos módulos.
   WITH ordered_lessons AS (
