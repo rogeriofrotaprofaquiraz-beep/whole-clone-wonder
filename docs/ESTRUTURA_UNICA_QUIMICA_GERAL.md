@@ -21,7 +21,13 @@ O tipo gerado em `src/integrations/supabase/types.ts` declara:
 - `topic_overrides`: conteúdo editorial por `slug`, incluindo `title`, `lesson`, `formal`, `simple`, `subtopics`, `materials`, `curiosities`, `daily_life`, `examples`, `exercises`, `published` e `updated_at`.
 - `lesson_completions`: progresso do aluno vinculado a `course_lessons.id`.
 
-O esquema tipado, isoladamente, não comprova quais componentes React carregam e salvam esses dados. Antes de implementar, localizar todos os usos dessas tabelas e confirmar a fonte efetiva de cada tela.
+A auditoria dos componentes confirmou os fluxos:
+- `TopicoDetalhe.tsx` carrega `topic_overrides` por `slug` e monta a visualização do conteúdo.
+- `SubtopicsDialog.tsx` carrega e salva `subtopics`, `slide_deck` e `section_images` no mesmo registro de `topic_overrides`.
+- `courseStructure.ts` converte a estrutura salva em slides e atividades; `courseModules.ts` agrupa os itens por `moduleStart`; `CourseModulePlayer.tsx` apresenta o conteúdo e os questionários ao estudante.
+- `CursoDetalhe.tsx` usa `course_lessons.id` para navegação e conclusões em `lesson_completions`. Esses IDs não podem ser recriados nem alterados.
+  
+Assim, a edição e a aprendizagem de cada tópico já convergem para o registro editorial compartilhado; a tabela `course_lessons` continua sendo o índice de aulas do curso e precisa manter seus IDs para preservar o progresso.
 
 ## Estrutura curricular acordada
 
@@ -36,6 +42,14 @@ Organizar Química Geral em 14 módulos independentes, preservando o conteúdo e
 5. Número hierárquico é calculado na interface a partir da ordem; não usar texto numerado como chave primária.
 6. Itens legados sem correspondência ficam preservados e aparecem em relatório de revisão, nunca descartados silenciosamente.
 7. O checklist 42/42 mede completude editorial, não deve ser apresentado como prova de sincronização da estrutura.
+
+## Alterações de código já preparadas nesta branch
+
+- Ao abrir uma árvore parcialmente convertida, o conteúdo textual, a imagem e o vídeo dos slides legados são hidratados nos nós da estrutura, evitando que o editor abra campos vazios e que uma gravação posterior apague o material anterior.
+- A migração só é considerada concluída quando existe o marcador persistido `__course_structure = "1"`; encontrar apenas um nó com `unified` não é suficiente.
+- Slides e itens antigos sem vínculo continuam sendo incorporados como nós independentes, em vez de desaparecerem da visualização.
+- Testes de regressão cobrem recuperação de conteúdo/mídia legados e uma estrutura com 14 módulos, 42 itens e 42 questões de encerramento.
+- A migration `20261213180000_expand_quimica_geral_course.sql` tinha uma referência SQL inválida a `v.mod_title`, que não existia na lista de colunas do `VALUES`. A projeção foi corrigida com um `CASE` para os 14 títulos de módulo. A seleção do curso também foi restringida a um único curso cujo título contenha “Química Geral 2027”; se não houver exatamente um, a migration falha sem escolher outro curso nem criar um curso duplicado.
 
 ## Plano de implementação seguro
 
@@ -69,6 +83,11 @@ Organizar Química Geral em 14 módulos independentes, preservando o conteúdo e
 - Testar RLS com perfis de professor e aluno.
 - Build, lint e testes passam; migration pode ser revertida.
 
-## Bloqueio técnico atual
+## Validação ainda necessária antes de aplicar no curso
 
-O acesso GitHub disponível confirmou o esquema tipado, mas não disponibilizou uma listagem completa da árvore de arquivos nem o ambiente Lovable/Supabase conectado. Portanto, este commit registra o plano seguro; **não executa alterações no banco nem afirma que a interface foi atualizada**. A implementação de código exige acesso aos componentes/rotas relevantes e a confirmação de que este repositório é o código publicado pelo projeto Base Remix.
+- O conteúdo e os 42 itens reais do curso `1 Química Geral 2027` ainda não foram lidos diretamente do Supabase; não há uma conexão de banco disponível nesta sessão.
+- A migration corrigida ainda não foi executada. Antes disso, é necessário conferir o resultado da consulta de pré-validação: curso encontrado, aulas por módulo, total de módulos, total de itens e vínculos com conclusões dos estudantes.
+- O repositório não apresentou execuções de GitHub Actions para esta branch. Portanto, os testes e o build ainda não foram executados neste ambiente.
+- A branch do GitHub está atualizada, mas a branch sincronizada internamente pelo Lovable não foi confirmada. Nenhuma alteração foi mesclada em `main` ou publicada em produção.
+
+**Não afirmar que os 42 itens reais foram validados nem que o curso foi atualizado no banco até executar a pré-validação e os testes no ambiente conectado.**
