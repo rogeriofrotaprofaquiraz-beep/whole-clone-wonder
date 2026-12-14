@@ -11,22 +11,22 @@ CREATE INDEX IF NOT EXISTS idx_course_lessons_module_order
 DO $$
 DECLARE
   cid uuid;
+  course_matches integer;
 BEGIN
+  -- Fail closed: never apply this curriculum to another year/course by accident.
+  SELECT COUNT(*) INTO course_matches
+  FROM public.courses
+  WHERE lower(btrim(title)) LIKE '%química geral 2027%';
+
+  IF course_matches <> 1 THEN
+    RAISE EXCEPTION 'Esperado exatamente um curso "Química Geral 2027"; encontrados: %', course_matches;
+  END IF;
+
   SELECT id INTO cid
   FROM public.courses
-  WHERE lower(title) LIKE '%química geral%'
+  WHERE lower(btrim(title)) LIKE '%química geral 2027%'
   ORDER BY created_at
   LIMIT 1;
-
-  IF cid IS NULL THEN
-    INSERT INTO public.courses(title, description, area, level, hours, published)
-    VALUES (
-      'Química Geral — Curso Completo',
-      'Formação progressiva em Química Geral: matéria, estrutura atômica, tabela periódica, ligações, transformações, cálculos e aplicações no cotidiano.',
-      'geral', 'medio', 120, true
-    )
-    RETURNING id INTO cid;
-  END IF;
 
   UPDATE public.courses
   SET description = 'Curso completo de Química Geral, organizado em módulos e aulas progressivas. Abrange fundamentos históricos, matéria e energia, propriedades, estados físicos, misturas, estrutura atômica, tabela periódica, ligações, funções inorgânicas, reações, cálculos químicos, soluções, gases, termoquímica, cinética, equilíbrio, eletroquímica e química nuclear.',
@@ -80,7 +80,23 @@ BEGIN
   SELECT cid, v.title, v.content,
     (SELECT COALESCE(MAX(order_index), 0) FROM public.course_lessons WHERE course_id = cid)
       + row_number() OVER (ORDER BY v.mod_ord, v.lesson_ord)::integer,
-    v.mod_title, v.mod_ord, v.lesson_ord, v.xp, v.coins
+    CASE v.mod_ord
+      WHEN 1 THEN 'Módulo 01 — Fundamentos e história da Química'
+      WHEN 2 THEN 'Módulo 02 — Matéria, corpo, objeto, energia e propriedades'
+      WHEN 3 THEN 'Módulo 03 — Estados físicos, transformações e sistemas materiais'
+      WHEN 4 THEN 'Módulo 04 — Estrutura atômica e modelos atômicos'
+      WHEN 5 THEN 'Módulo 05 — Tabela periódica e propriedades periódicas'
+      WHEN 6 THEN 'Módulo 06 — Ligações químicas, geometria e polaridade'
+      WHEN 7 THEN 'Módulo 07 — Funções inorgânicas e aplicações'
+      WHEN 8 THEN 'Módulo 08 — Reações químicas, leis ponderais e estequiometria'
+      WHEN 9 THEN 'Módulo 09 — Soluções, solubilidade e propriedades coligativas'
+      WHEN 10 THEN 'Módulo 10 — Gases e transformações gasosas'
+      WHEN 11 THEN 'Módulo 11 — Termoquímica e energia nas reações'
+      WHEN 12 THEN 'Módulo 12 — Cinética e equilíbrio químico'
+      WHEN 13 THEN 'Módulo 13 — Oxirredução e eletroquímica'
+      WHEN 14 THEN 'Módulo 14 — Química nuclear, ambiental e sustentabilidade'
+      ELSE 'Conteúdos complementares'
+    END, v.mod_ord, v.lesson_ord, v.xp, v.coins
   FROM (VALUES
     ('Química, sociedade e história', E'# Química, sociedade e história\n\n## Desenvolvimento\nA história da Química passa por práticas antigas de transformação de materiais, metalurgia, cerâmica, fermentação, produção de pigmentos e medicamentos. A alquimia reuniu técnicas experimentais e reflexões filosóficas. A Química moderna consolidou-se com medidas quantitativas, linguagem própria e experimentação controlada.\n\nLavoisier contribuiu para a consolidação da conservação da massa e para uma nomenclatura sistemática. Dalton desenvolveu uma teoria atômica; Mendeleev organizou elementos e identificou padrões periódicos.\n\n## Curiosidade\nA produção de vidro, ligas metálicas e cerâmicas já exigia conhecimentos práticos sofisticados muito antes da Química se tornar uma ciência acadêmica.',1,1,2,20,10),
     ('Áreas da Química e método científico', E'# Áreas da Química e método científico\n\n## Desenvolvimento\nA Química Geral apresenta conceitos comuns às demais áreas. A Química Orgânica estuda principalmente compostos de carbono; a Inorgânica investiga ampla variedade de substâncias; a Físico-Química trata de energia, velocidade e equilíbrio; a Analítica identifica e quantifica componentes; a Bioquímica estuda processos químicos dos seres vivos.\n\nO método científico envolve observação, pergunta, hipótese, planejamento experimental, coleta de dados, análise, comunicação e revisão das explicações.\n\n## Curiosidade\nUma mesma questão, como a qualidade da água, pode mobilizar Química Analítica, Ambiental, Inorgânica e Físico-Química.',1,1,3,20,10),
