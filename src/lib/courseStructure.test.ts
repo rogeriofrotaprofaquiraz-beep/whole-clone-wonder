@@ -30,4 +30,19 @@ describe("estrutura única do curso", () => {
     expect(structureLesson([tree[1], tree[0]]).map(slide => slide.id)).toEqual(["subtopic-b", "subtopic-questao-b", "subtopic-a", "subtopic-questao-a"]);
     expect(structureLesson([tree[1]]).map(slide => slide.id)).toEqual(["subtopic-b", "subtopic-questao-b"]);
   });
+  it("migra árvores mistas sem ocultar checklist e slides legados", () => {
+    const settings = saveChecklistItems({}, [{ id: "legacy-check", label: "Experimento antigo", done: true }]);
+    const legacySlide = { id: "legacy-slide", title: "Texto preservado", emoji: "📘", lines: ["Conteúdo antigo"], kind: "conteudo" as const, image: "imagem-antiga" };
+    const tree = unifiedStructure(
+      [{ id: "partial", title: "Item já convertido", content: "Texto novo", unified: true }],
+      [legacySlide],
+      settings,
+    );
+
+    expect(tree.map(item => item.id)).toEqual(["material-legacy-slide", "partial", "legacy-check"]);
+    expect(tree[0].material).toMatchObject({ id: "legacy-slide", image: "imagem-antiga", lines: ["Conteúdo antigo"] });
+    expect(tree.find(item => item.id === "legacy-check")?.title).toBe("Experimento antigo");
+    expect(structureLesson(tree).some(slide => slide.id === "legacy-slide")).toBe(true);
+  });
+
 });
