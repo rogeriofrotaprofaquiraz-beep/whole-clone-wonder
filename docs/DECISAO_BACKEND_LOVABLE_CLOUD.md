@@ -57,3 +57,38 @@ O inventário do código não substitui uma inspeção do banco real. Ainda é n
 
 - Supabase Knowledge Base — identificação do backend Lovable Cloud ou Supabase: https://supabase.com/kb/troubleshooting/identify-lovable-cloud-or-supabase-backend
 - Lovable Cloud — documentação/FAQ consultada para a limitação de migração de Supabase externo para Cloud: https://docs.lovable.dev/
+
+## Inventário do repositório (leitura da branch de desenvolvimento)
+
+Levantamento estático realizado em 14/12/2026. Estes números descrevem o código versionado, não o conteúdo real do banco conectado:
+
+- 65 tabelas declaradas em `src/integrations/supabase/types.ts`.
+- 6 tipos/enums declarados no arquivo de tipos.
+- 57 arquivos SQL em `supabase/migrations/`.
+- 43 arquivos SQL em `drizzle/migrations/`.
+- 8 diretórios de funções em `supabase/functions/` (incluindo funções compartilhadas).
+- O cliente frontend é criado por `@supabase/supabase-js` e depende de `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`.
+- `supabase/config.toml` declara um identificador de projeto Supabase. Isso identifica a configuração do repositório, mas não prova sozinho qual projeto está ativo no ambiente Lovable.
+
+### Limites do inventário
+
+Não foi feita conexão administrativa ao banco de produção. Portanto, não foram confirmados:
+- número real de linhas por tabela;
+- schema efetivamente aplicado versus migrations locais;
+- usuários em Auth, provedores e métodos de recuperação de senha;
+- buckets e quantidade/tamanho de objetos no Storage;
+- conteúdo de secrets, variáveis do projeto Lovable, Edge Function secrets;
+- políticas RLS, grants, triggers, cron jobs e extensões ativas no projeto remoto.
+
+Esses itens exigem leitura autenticada e controlada no painel do Supabase/Lovable ou exportação administrativa autorizada. Não compartilhar service_role keys, senhas ou tokens no chat.
+
+### Observações de segurança e validação
+
+- A árvore Git contém um arquivo `.env` versionado com variáveis de configuração frontend. Os nomes identificados são `VITE_SUPABASE_PROJECT_ID`, `VITE_SUPABASE_PUBLISHABLE_KEY` e `VITE_SUPABASE_URL`; valores não são reproduzidos neste documento. Como são variáveis `VITE_`, não devem conter segredos privilegiados. Fazer revisão do histórico do repositório e confirmar que nenhuma chave `service_role`, senha ou token foi incluído. Se houver qualquer credencial privilegiada no histórico, revogar/rotacionar imediatamente e remover o histórico com procedimento seguro.
+- O PR #1 permanece aberto em modo draft e não foi mesclado.
+- A validação automatizada associada ao commit `477e3ae` terminou com falha: 333 de 334 testes passaram; uma asserção em `src/lib/courseStructure.test.ts` falhou no caso de reabrir checklist/subtópicos sem duplicação. Isso deve ser corrigido e a suíte repetida antes de mesclar o PR. Não é evidência de falha de migração do banco.
+- O arquivo `supabase/migrations/20261213180000_expand_quimica_geral_course.sql` está versionado na branch de desenvolvimento. Não foi aplicado ao banco remoto e não deve ser executado sem revisão, backup e autorização própria.
+
+## Próxima ação segura
+
+Solicitar uma exportação/backup administrativo do Supabase atual e um inventário remoto de tabelas, RLS, Auth, Storage e funções. Comparar esse inventário com os arquivos versionados antes de desenhar qualquer transferência. Até lá, manter o backend atual e não alterar as variáveis de conexão.
