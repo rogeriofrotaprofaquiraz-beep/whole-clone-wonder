@@ -102,6 +102,14 @@ A divisão final dos 42 itens deve preservar os IDs e o conteúdo que já existe
 - Testar RLS com perfis de professor e aluno.
 - Build, lint e testes passam; migration pode ser revertida.
 
+## Validação técnica atualizada — 14/12/2026
+
+- GitHub Actions executou o workflow **Química Geral 2027 — validação** no HEAD `58b940f9dc6224b575a64247868912019a1a7d9f`; execução #30 concluída com sucesso.
+- O resultado confirma que a suíte automatizada configurada no workflow e o build passaram nesse commit.
+- Isso não substitui a inspeção dos 42 registros reais nem a validação de RLS, autenticação, Storage e permissões no Supabase conectado.
+- A migration permanece apenas versionada; não foi executada no banco remoto.
+- A branch continua separada de `main`; não houve publicação em produção.
+
 ## Validação ainda necessária antes de aplicar no curso
 
 - O conteúdo e os 42 itens reais do curso `1 Química Geral 2027` ainda não foram lidos diretamente do Supabase; não há uma conexão de banco disponível nesta sessão.
