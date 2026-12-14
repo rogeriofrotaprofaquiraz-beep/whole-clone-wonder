@@ -15,7 +15,7 @@ export function unifiedStructure(tree: Subtopic[] = [], deck: ConvertibleSlide[]
     const linked = slides.filter(slide => slide.sourceItemId === `subtopic:${node.id}`);
     linked.forEach(slide => used.add(slide));
     const material = linked.find(slide => slide.kind !== "atividade");
-    return { ...node, unified: true, material, exercises: linked.filter(slide => slide.kind === "atividade"), children: attach(node.children ?? []) };
+    return { ...node, content: node.content || material?.lines.join("\n") || "", image_url: node.image_url || material?.image, video_url: node.video_url || material?.videoUrl, unified: true, material, exercises: linked.filter(slide => slide.kind === "atividade"), children: attach(node.children ?? []) };
   });
   const result = attach(tree);
   for (const item of checklistItems(settings)) {
