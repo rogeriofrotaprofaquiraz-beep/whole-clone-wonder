@@ -30,4 +30,48 @@ describe("estrutura única do curso", () => {
     expect(structureLesson([tree[1], tree[0]]).map(slide => slide.id)).toEqual(["subtopic-b", "subtopic-questao-b", "subtopic-a", "subtopic-questao-a"]);
     expect(structureLesson([tree[1]]).map(slide => slide.id)).toEqual(["subtopic-b", "subtopic-questao-b"]);
   });
+  it("migra árvores mistas sem ocultar checklist e slides legados", () => {
+    const settings = saveChecklistItems({}, [{ id: "legacy-check", label: "Experimento antigo", done: true }]);
+    const legacySlide = { id: "legacy-slide", title: "Texto preservado", emoji: "📘", lines: ["Conteúdo antigo"], kind: "conteudo" as const, image: "imagem-antiga" };
+    const tree = unifiedStructure(
+      [{ id: "partial", title: "Item já convertido", content: "Texto novo", unified: true }],
+      [legacySlide],
+      settings,
+    );
+
+    expect(tree.map(item => item.id)).toEqual(["material-legacy-slide", "partial", "legacy-check"]);
+    expect(tree[0].material).toMatchObject({ id: "legacy-slide", image: "imagem-antiga", lines: ["Conteúdo antigo"] });
+    expect(tree.find(item => item.id === "legacy-check")?.title).toBe("Experimento antigo");
+    expect(structureLesson(tree).some(slide => slide.id === "legacy-slide")).toBe(true);
+  });
+
+  it("recupera texto e mídia de slides legados ao abrir uma árvore sem conteúdo local", () => {
+    const legacyMaterial = {
+      id: "legacy-material",
+      title: "Texto legado",
+      emoji: "📘",
+      lines: ["Conteúdo que já estava salvo.", "Segunda parte do texto."],
+      image: "https://example.test/quimica.png",
+      videoUrl: "https://example.test/aula",
+      kind: "conteudo" as const,
+      status: "postado" as const,
+      sourceItemId: "subtopic:legacy-topic",
+      sourceItemKind: "subtopic" as const,
+    };
+    const tree = unifiedStructure(
+      [{ id: "legacy-topic", title: "Matéria", content: "" }],
+      [legacyMaterial],
+    );
+
+    expect(tree[0].content).toBe("Conteúdo que já estava salvo.\nSegunda parte do texto.");
+    expect(tree[0].image_url).toBe("https://example.test/quimica.png");
+    expect(tree[0].video_url).toBe("https://example.test/aula");
+    expect(structureLesson(tree)[0]).toMatchObject({
+      id: "legacy-material",
+      lines: ["Conteúdo que já estava salvo.", "Segunda parte do texto."],
+      image: "https://example.test/quimica.png",
+      videoUrl: "https://example.test/aula",
+    });
+  });
+
 });

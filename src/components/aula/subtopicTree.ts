@@ -1,6 +1,6 @@
 import type { ConvertibleSlide } from "@/lib/checklistSlides";
 
-export type Subtopic = { id: string; title: string; content: string; image_url?: string; video_url?: string; children?: Subtopic[]; material?: ConvertibleSlide; exercises?: ConvertibleSlide[]; unified?: boolean; moduleStart?: boolean; moduleTitle?: string; moduleWeight?: number };
+export type Subtopic = { id: string; title: string; content: string; objective?: string; bnccSkills?: string[]; curiosity?: string; everydayApplication?: string; activityPrompt?: string; children?: Subtopic[]; image_url?: string; video_url?: string; material?: ConvertibleSlide; exercises?: ConvertibleSlide[]; unified?: boolean; moduleStart?: boolean; moduleTitle?: string; moduleWeight?: number };
 
 export const newId = () => Math.random().toString(36).slice(2, 10);
 export const blank = (): Subtopic => ({ id: newId(), title: "", content: "", children: [] });

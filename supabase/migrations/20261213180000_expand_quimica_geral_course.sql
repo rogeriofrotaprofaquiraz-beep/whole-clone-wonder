@@ -11,29 +11,28 @@ CREATE INDEX IF NOT EXISTS idx_course_lessons_module_order
 DO $$
 DECLARE
   cid uuid;
+  course_matches integer;
+  unmapped_lessons integer;
+  module_count integer;
 BEGIN
+  -- Fail closed: never apply this curriculum to another year/course by accident.
+  SELECT COUNT(*) INTO course_matches
+  FROM public.courses
+  WHERE lower(btrim(title)) LIKE '%química geral 2027%';
+
+  IF course_matches <> 1 THEN
+    RAISE EXCEPTION 'Esperado exatamente um curso "Química Geral 2027"; encontrados: %', course_matches;
+  END IF;
+
   SELECT id INTO cid
   FROM public.courses
-  WHERE lower(title) LIKE '%química geral%'
+  WHERE lower(btrim(title)) LIKE '%química geral 2027%'
   ORDER BY created_at
   LIMIT 1;
-
-  IF cid IS NULL THEN
-    INSERT INTO public.courses(title, description, area, level, hours, published)
-    VALUES (
-      'Química Geral — Curso Completo',
-      'Formação progressiva em Química Geral: matéria, estrutura atômica, tabela periódica, ligações, transformações, cálculos e aplicações no cotidiano.',
-      'geral', 'medio', 120, true
-    )
-    RETURNING id INTO cid;
-  END IF;
 
   UPDATE public.courses
   SET description = 'Curso completo de Química Geral, organizado em módulos e aulas progressivas. Abrange fundamentos históricos, matéria e energia, propriedades, estados físicos, misturas, estrutura atômica, tabela periódica, ligações, funções inorgânicas, reações, cálculos químicos, soluções, gases, termoquímica, cinética, equilíbrio, eletroquímica e química nuclear.',
       hours = GREATEST(COALESCE(hours, 0), 120),
-      edit_complete = true,
-      reviewed = true,
-      published = true,
       updated_at = now()
   WHERE id = cid;
 
@@ -45,31 +44,31 @@ BEGIN
   WHERE course_id = cid AND title = 'O que é Química?';
 
   UPDATE public.course_lessons SET
-    module_title = 'Módulo 02 — Matéria, corpo, objeto e energia',
+    module_title = 'Módulo 02 — Matéria, corpo, objeto, energia e propriedades',
     module_order = 2, lesson_order = 1,
     content = E'# Matéria e suas propriedades\n\n## Objetivos de aprendizagem\n- Diferenciar matéria, corpo, objeto e substância.\n- Relacionar matéria e energia em fenômenos naturais e tecnológicos.\n- Reconhecer os níveis macroscópico e microscópico da matéria.\n\n## Conceito de matéria\nMatéria é tudo aquilo que possui massa e ocupa lugar no espaço. Ela é constituída por partículas, como átomos, moléculas e íons. A matéria pode apresentar diferentes composições, estruturas e estados físicos.\n\n## Corpo e objeto\nCorpo é uma porção limitada de matéria. Objeto é um corpo que foi produzido ou selecionado para determinada finalidade. Um pedaço de madeira é um corpo; uma cadeira feita de madeira é um objeto.\n\n## Substâncias\nSubstância é um material que apresenta composição química definida e propriedades características. Substâncias simples são formadas por um único elemento químico; substâncias compostas possuem dois ou mais elementos.\n\n## Matéria e energia\nEnergia é a capacidade de promover transformações ou realizar trabalho. Em processos físicos e químicos, a energia pode ser transferida ou transformada, respeitando princípios de conservação.\n\n## O mundo microscópico\nMuitas propriedades observadas no cotidiano são explicadas pelo comportamento de partículas invisíveis a olho nu. Temperatura, pressão, dissolução e reatividade dependem de movimentos e interações microscópicas.\n\n## Curiosidade\nUma gota de água contém uma quantidade gigantesca de moléculas. Mesmo uma amostra muito pequena reúne bilhões de bilhões de partículas.\n\n## Para refletir\nO ar é matéria mesmo que não possamos segurá-lo com as mãos? Justifique usando massa e volume.'
   WHERE course_id = cid AND title = 'Matéria e suas propriedades';
 
   UPDATE public.course_lessons SET
-    module_title = 'Módulo 04 — Estrutura atômica',
+    module_title = 'Módulo 04 — Estrutura atômica e modelos atômicos',
     module_order = 4, lesson_order = 1,
     content = E'# Átomo e modelos atômicos\n\n## Objetivos de aprendizagem\n- Descrever a constituição básica do átomo.\n- Comparar os modelos de Dalton, Thomson, Rutherford, Bohr e o modelo quântico.\n- Interpretar número atômico, número de massa e espécies isotópicas.\n\n## Desenvolvimento\nO átomo é a unidade estrutural dos elementos químicos. Seu núcleo concentra prótons, de carga positiva, e nêutrons, sem carga elétrica. Os elétrons, de carga negativa, ocupam regiões ao redor do núcleo descritas pelo modelo quântico.\n\n## Evolução dos modelos\nDalton propôs átomos como unidades fundamentais da matéria; Thomson identificou o elétron; Rutherford evidenciou um núcleo pequeno e positivo; Bohr propôs níveis de energia; o modelo quântico descreve orbitais e probabilidades de localização dos elétrons.\n\n## Grandezas fundamentais\nNúmero atômico (Z) corresponde ao número de prótons. Número de massa (A) é a soma de prótons e nêutrons. Isótopos possuem o mesmo Z e diferentes números de nêutrons. Íons são átomos ou grupos de átomos que ganharam ou perderam elétrons.\n\n## Curiosidade\nSe o núcleo de um átomo tivesse o tamanho de uma pequena bolinha, a região ocupada pelos elétrons seria proporcionalmente muito maior e quase todo o volume atômico seria espaço vazio.\n\n## Para refletir\nPor que modelos científicos são modificados quando surgem novas evidências experimentais?'
   WHERE course_id = cid AND title = 'Átomo e modelos atômicos';
 
   UPDATE public.course_lessons SET
-    module_title = 'Módulo 05 — Tabela periódica e propriedades',
+    module_title = 'Módulo 05 — Tabela periódica e propriedades periódicas',
     module_order = 5, lesson_order = 1,
     content = E'# Tabela Periódica\n\n## Objetivos de aprendizagem\n- Localizar elementos químicos por grupos e períodos.\n- Diferenciar metais, ametais, semimetais e gases nobres.\n- Relacionar posição dos elementos e propriedades periódicas.\n\n## Desenvolvimento\nA Tabela Periódica moderna organiza os elementos em ordem crescente de número atômico. As linhas são chamadas períodos e as colunas, grupos ou famílias. Elementos de uma mesma família tendem a apresentar comportamentos químicos semelhantes devido à configuração de seus elétrons de valência.\n\nEntre as propriedades periódicas estão raio atômico, energia de ionização, afinidade eletrônica e eletronegatividade. Essas tendências ajudam a prever a formação de íons e ligações.\n\n## Famílias importantes\nMetais alcalinos, alcalino-terrosos, metais de transição, família do boro, família do carbono, calcogênios, halogênios e gases nobres.\n\n## Curiosidade\nA Tabela Periódica é dinâmica: novos elementos podem ser sintetizados em laboratórios, e sua confirmação depende de evidências experimentais rigorosas.\n\n## Para refletir\nPor que elementos de uma mesma família frequentemente formam compostos com fórmulas semelhantes?'
   WHERE course_id = cid AND title = 'Tabela Periódica';
 
   UPDATE public.course_lessons SET
-    module_title = 'Módulo 06 — Ligações e estrutura das substâncias',
+    module_title = 'Módulo 06 — Ligações químicas, geometria e polaridade',
     module_order = 6, lesson_order = 1,
     content = E'# Ligações químicas\n\n## Objetivos de aprendizagem\n- Explicar por que os átomos formam ligações.\n- Diferenciar ligações iônicas, covalentes e metálicas.\n- Relacionar estrutura e propriedades dos materiais.\n\n## Desenvolvimento\nAs ligações químicas são interações que mantêm átomos unidos em substâncias. A ligação iônica envolve atração entre íons de cargas opostas; a covalente envolve compartilhamento de pares de elétrons; a metálica envolve cátions organizados e elétrons deslocalizados.\n\nAs estruturas de Lewis representam elétrons de valência. A regra do octeto é uma referência útil em muitos compostos, mas possui exceções e não deve ser tratada como lei universal.\n\n## Propriedades e aplicações\nSais iônicos podem conduzir corrente quando fundidos ou dissolvidos; muitas substâncias covalentes apresentam baixa condutividade; metais conduzem eletricidade e calor e podem ser deformados sem se romper facilmente.\n\n## Curiosidade\nA maleabilidade do cobre permite transformá-lo em fios e chapas, característica essencial para instalações elétricas e equipamentos eletrônicos.\n\n## Para refletir\nComo o tipo de ligação ajuda a explicar por que o sal de cozinha e o açúcar apresentam comportamentos diferentes?'
   WHERE course_id = cid AND title = 'Ligações químicas';
 
   UPDATE public.course_lessons SET
-    module_title = 'Módulo 08 — Reações e equações químicas',
+    module_title = 'Módulo 08 — Reações químicas, leis ponderais e estequiometria',
     module_order = 8, lesson_order = 1,
     content = E'# Reações químicas e balanceamento\n\n## Objetivos de aprendizagem\n- Identificar reagentes e produtos.\n- Reconhecer evidências de transformações químicas.\n- Representar e balancear equações químicas.\n\n## Desenvolvimento\nEm uma reação química, os átomos são reorganizados e novas substâncias podem ser formadas. Evidências possíveis incluem mudança de cor, formação de gás, precipitado, emissão ou absorção de energia e alteração de odor; nenhuma evidência isolada deve ser interpretada sem contexto.\n\nEquações químicas representam reagentes e produtos por fórmulas. O balanceamento ajusta os coeficientes para conservar a quantidade de átomos de cada elemento. Não se alteram os índices das fórmulas durante o balanceamento.\n\n## Tipos de reação\nSíntese, decomposição, simples troca e dupla troca são classificações introdutórias. Combustão, neutralização, precipitação e oxirredução são outras categorias importantes.\n\n## Lei de Lavoisier\nEm um sistema fechado, a massa total dos reagentes é igual à massa total dos produtos, dentro das condições da transformação.\n\n## Curiosidade\nQuando ferro enferruja, ele incorpora oxigênio do ambiente. Se todo o sistema for considerado, a massa do material formado inclui também a massa do oxigênio incorporado.\n\n## Para refletir\nPor que uma equação química precisa estar balanceada antes de ser usada em cálculos?'
   WHERE course_id = cid AND title = 'Reações químicas e balanceamento';
@@ -80,7 +79,23 @@ BEGIN
   SELECT cid, v.title, v.content,
     (SELECT COALESCE(MAX(order_index), 0) FROM public.course_lessons WHERE course_id = cid)
       + row_number() OVER (ORDER BY v.mod_ord, v.lesson_ord)::integer,
-    v.mod_title, v.mod_ord, v.lesson_ord, v.xp, v.coins
+    CASE v.mod_ord
+      WHEN 1 THEN 'Módulo 01 — Fundamentos e história da Química'
+      WHEN 2 THEN 'Módulo 02 — Matéria, corpo, objeto, energia e propriedades'
+      WHEN 3 THEN 'Módulo 03 — Estados físicos, transformações e sistemas materiais'
+      WHEN 4 THEN 'Módulo 04 — Estrutura atômica e modelos atômicos'
+      WHEN 5 THEN 'Módulo 05 — Tabela periódica e propriedades periódicas'
+      WHEN 6 THEN 'Módulo 06 — Ligações químicas, geometria e polaridade'
+      WHEN 7 THEN 'Módulo 07 — Funções inorgânicas e aplicações'
+      WHEN 8 THEN 'Módulo 08 — Reações químicas, leis ponderais e estequiometria'
+      WHEN 9 THEN 'Módulo 09 — Soluções, solubilidade e propriedades coligativas'
+      WHEN 10 THEN 'Módulo 10 — Gases e transformações gasosas'
+      WHEN 11 THEN 'Módulo 11 — Termoquímica e energia nas reações'
+      WHEN 12 THEN 'Módulo 12 — Cinética e equilíbrio químico'
+      WHEN 13 THEN 'Módulo 13 — Oxirredução e eletroquímica'
+      WHEN 14 THEN 'Módulo 14 — Química nuclear, ambiental e sustentabilidade'
+      ELSE 'Conteúdos complementares'
+    END, v.mod_ord, v.lesson_ord, v.xp, v.coins
   FROM (VALUES
     ('Química, sociedade e história', E'# Química, sociedade e história\n\n## Desenvolvimento\nA história da Química passa por práticas antigas de transformação de materiais, metalurgia, cerâmica, fermentação, produção de pigmentos e medicamentos. A alquimia reuniu técnicas experimentais e reflexões filosóficas. A Química moderna consolidou-se com medidas quantitativas, linguagem própria e experimentação controlada.\n\nLavoisier contribuiu para a consolidação da conservação da massa e para uma nomenclatura sistemática. Dalton desenvolveu uma teoria atômica; Mendeleev organizou elementos e identificou padrões periódicos.\n\n## Curiosidade\nA produção de vidro, ligas metálicas e cerâmicas já exigia conhecimentos práticos sofisticados muito antes da Química se tornar uma ciência acadêmica.',1,1,2,20,10),
     ('Áreas da Química e método científico', E'# Áreas da Química e método científico\n\n## Desenvolvimento\nA Química Geral apresenta conceitos comuns às demais áreas. A Química Orgânica estuda principalmente compostos de carbono; a Inorgânica investiga ampla variedade de substâncias; a Físico-Química trata de energia, velocidade e equilíbrio; a Analítica identifica e quantifica componentes; a Bioquímica estuda processos químicos dos seres vivos.\n\nO método científico envolve observação, pergunta, hipótese, planejamento experimental, coleta de dados, análise, comunicação e revisão das explicações.\n\n## Curiosidade\nUma mesma questão, como a qualidade da água, pode mobilizar Química Analítica, Ambiental, Inorgânica e Físico-Química.',1,1,3,20,10),
@@ -115,12 +130,23 @@ BEGIN
     WHERE l.course_id = cid AND lower(l.title) = lower(v.title)
   );
 
-  -- Organiza aulas adicionais já existentes que ainda não receberam módulo.
-  UPDATE public.course_lessons
-  SET module_title = COALESCE(module_title, 'Conteúdos complementares'),
-      module_order = COALESCE(module_order, 99),
-      lesson_order = COALESCE(lesson_order, order_index)
-  WHERE course_id = cid AND module_title IS NULL;
+  -- Não inventa um 15º módulo nem encaixa conteúdos legados sem revisão.
+  SELECT COUNT(*) INTO unmapped_lessons
+  FROM public.course_lessons
+  WHERE course_id = cid
+    AND (module_title IS NULL OR module_order IS NULL OR lesson_order IS NULL);
+
+  IF unmapped_lessons > 0 THEN
+    RAISE EXCEPTION 'Há % aulas antigas sem módulo/ordem definidos no curso Química Geral 2027. Faça o mapeamento antes de aplicar a reorganização.', unmapped_lessons;
+  END IF;
+
+  SELECT COUNT(DISTINCT module_order) INTO module_count
+  FROM public.course_lessons
+  WHERE course_id = cid;
+
+  IF module_count <> 14 THEN
+    RAISE EXCEPTION 'A estrutura precisa conter exatamente 14 módulos; encontrados: %', module_count;
+  END IF;
 
   -- Mantém a navegação sequencial alinhada à ordem dos módulos.
   WITH ordered_lessons AS (

@@ -5,17 +5,26 @@ import { ensureChecklistSlides, type ConvertibleSlide } from "./checklistSlides"
 
 /** Adopts old content without changing question IDs, payloads or media. */
 export function unifiedStructure(tree: Subtopic[] = [], deck: ConvertibleSlide[] = [], settings?: Record<string, string> | null): Subtopic[] {
-  if (settings?.__course_structure === "1" || tree.some(node => node.unified)) return tree;
-  const slides = ensureChecklistSlides(ensureSubtopicSlides(deck, tree), checklistItems(settings));
+  // Only the persisted migration marker proves the whole structure was migrated.
+  // A single unified node is not enough: mixed legacy trees must still import
+  // their checklist entries and independent slides instead of silently hiding them.
+  if (settings?.__course_structure === "1") return tree;
+  const checklist = checklistItems(settings);
+  const checklistIds = new Set(checklist.map(item => item.id));
+  // Checklist entries are represented by the checklist source, not re-created as subtopics.
+  // Remove already-projected checklist nodes before rebuilding them from settings,
+  // otherwise reopening an unmigrated mixed tree duplicates each checklist item.
+  const curricularNodes = tree.filter(node => !checklistIds.has(node.id));
+  const slides = ensureChecklistSlides(ensureSubtopicSlides(deck, curricularNodes), checklist);
   const used = new Set<ConvertibleSlide>();
   const attach = (nodes: Subtopic[]): Subtopic[] => nodes.map(node => {
     const linked = slides.filter(slide => slide.sourceItemId === `subtopic:${node.id}`);
     linked.forEach(slide => used.add(slide));
     const material = linked.find(slide => slide.kind !== "atividade");
-    return { ...node, unified: true, material, exercises: linked.filter(slide => slide.kind === "atividade"), children: attach(node.children ?? []) };
+    return { ...node, content: node.content || material?.lines.join("\n") || "", image_url: node.image_url || material?.image, video_url: node.video_url || material?.videoUrl, unified: true, material, exercises: linked.filter(slide => slide.kind === "atividade"), children: attach(node.children ?? []) };
   });
-  const result = attach(tree);
-  for (const item of checklistItems(settings)) {
+  const result = attach(curricularNodes);
+  for (const item of checklist) {
     const linked = slides.filter(slide => slide.sourceItemId === `checklist:${item.id}`);
     linked.forEach(slide => used.add(slide));
     const material = linked.find(slide => slide.kind !== "atividade");
