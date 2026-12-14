@@ -270,13 +270,6 @@ export default function AdminMaterial() {
   const mountQuimicaGeral2027 = async (course: Course) => {
     if (!/qu[ií]mica geral 2027/i.test(course.title)) return;
     const existing = lessonsByCourse[course.id] || [];
-    const alreadyStructured = existing.some(lesson =>
-      QUIMICA_GERAL_2027.some(module => lesson.title.trim().toLowerCase() === `módulo ${String(module.order).padStart(2, "0")} — ${module.title}`.toLowerCase())
-    );
-    if (alreadyStructured) {
-      toast.error("A estrutura já começou a ser montada. Não vou duplicar módulos.");
-      return;
-    }
     const hasContent = existing.some(lesson => !!lesson.content?.trim() && !/^novo m[oó]dulo/i.test(lesson.title));
     if (hasContent && !confirm("Há módulos com conteúdo neste curso. A montagem acrescentará apenas os módulos curriculares ausentes e não substituirá o conteúdo existente. Continuar?")) return;
     if (!confirm("Montar os 14 módulos e 42 tópicos de Química Geral 2027? Os módulos existentes serão preservados; um módulo vazio chamado 'Novo módulo 1' poderá ser reaproveitado.")) return;
@@ -306,14 +299,17 @@ export default function AdminMaterial() {
           if (error) throw error;
           created.push(data as Lesson);
         } else {
-          const exact = existing.find(lesson => lesson.title.trim().toLowerCase() === moduleTitle.toLowerCase());
-          if (exact) { created.push(exact); continue; }
+          const exact = existing.find(lesson => lesson.title.trim().toLowerCase() === moduleTitle.toLowerCase())
+            || created.find(lesson => lesson.title.trim().toLowerCase() === moduleTitle.toLowerCase());
+          if (exact) { created.push(exact); }
+          else {
           const { data, error } = await supabase.from("course_lessons").insert({
             course_id: course.id, title: moduleTitle, content: body,
             order_index: module.order, xp_reward: 10, coin_reward: 5,
           }).select().single();
           if (error) throw error;
           created.push(data as Lesson);
+          }
         }
         for (const topic of module.topics) {
           const slug = topicSlug(topic.title);
@@ -323,10 +319,16 @@ export default function AdminMaterial() {
             { id: `${topic.id}-cotidiano`, title: "Química no cotidiano", content: topic.everydayApplication, children: [] },
             { id: `${topic.id}-atividade`, title: "Atividade proposta", content: topic.activity, children: [] },
           ];
-          const { error: topicError } = await supabase.from("topic_overrides").upsert({
-            slug, title: topic.title, lesson: moduleTitle, subtopics,
-          } as any, { onConflict: "slug" });
-          if (topicError) throw topicError;
+          const { data: existingTopic, error: lookupError } = await supabase
+            .from("topic_overrides").select("slug").eq("slug", slug).maybeSingle();
+          if (lookupError) throw lookupError;
+          // Nunca substitui conteúdo editorial já existente para o mesmo tópico.
+          if (!existingTopic) {
+            const { error: topicError } = await supabase.from("topic_overrides").insert({
+              slug, title: topic.title, lesson: moduleTitle, subtopics,
+            } as any);
+            if (topicError) throw topicError;
+          }
         }
       }
       await loadAll();
@@ -712,8 +714,6 @@ export default function AdminMaterial() {
                     <div className="mb-4"><CourseQuestionBank courseId={c.id} ownKey={c.discipline_key ?? undefined} /></div>
 
                     <div className="flex flex-wrap gap-2 mb-3">
-                      {/* marker */}
-                      {/* marker */}
                       {c.title.trim().toLowerCase() === "1 química geral 2027" && (
                         <Button size="sm" variant="outline" disabled={saving} onClick={() => mountQuimicaGeral2027(c)}>
                           {saving ? <Loader2 size={14} className="mr-1 animate-spin" /> : <BookOpen size={14} className="mr-1" />}
