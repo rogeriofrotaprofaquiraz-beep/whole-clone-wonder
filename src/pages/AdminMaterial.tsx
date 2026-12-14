@@ -268,7 +268,7 @@ export default function AdminMaterial() {
   };
 
   const readCurricularTopic = (moduleOrder: number, topicOrder: number, title: string) => {
-    const heading = \`### \${moduleOrder}.\${topicOrder} \${title}\`;
+    const heading = "### " + moduleOrder + "." + topicOrder + " " + title;
     const start = quimicaGeral2027Text.indexOf(heading);
     if (start < 0) return { subjects: "", studyText: "" };
     const nextTopic = quimicaGeral2027Text.indexOf("\n### ", start + heading.length);
@@ -303,7 +303,7 @@ export default function AdminMaterial() {
           "",
           `MATERIAIS COMPLEMENTARES: ${module.complementaryMaterial.join("; ")}`,
           ...(module.order === 14 ? ["", "BIBLIOGRAFIA GERAL", "Brown, T. L. et al. Química: a ciência central.", "Atkins, P.; Jones, L. Princípios de Química.", "OpenStax. Chemistry 2e. https://openstax.org/details/books/chemistry-2e", "IUPAC. Compendium of Chemical Terminology (Gold Book). https://goldbook.iupac.org/", "Brasil. Ministério da Educação. Base Nacional Comum Curricular."] : []),
-        ].join("\\n");
+        ].join("\n");
         const reusable = module.order === 1 ? placeholder : undefined;
         if (reusable) {
           const { data, error } = await supabase.from("course_lessons").update({
