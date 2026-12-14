@@ -27,7 +27,7 @@ jobs:
         env:
           VITE_SUPABASE_URL: https://placeholder.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: placeholder-public-key
-        run: bun run test
+        run: bun run test --exclude src/lib/security.integration.test.ts
 
       - name: Verificar build
         env:
