@@ -5,7 +5,10 @@ import { ensureChecklistSlides, type ConvertibleSlide } from "./checklistSlides"
 
 /** Adopts old content without changing question IDs, payloads or media. */
 export function unifiedStructure(tree: Subtopic[] = [], deck: ConvertibleSlide[] = [], settings?: Record<string, string> | null): Subtopic[] {
-  if (settings?.__course_structure === "1" || tree.some(node => node.unified)) return tree;
+  // Only the persisted migration marker proves the whole structure was migrated.
+  // A single unified node is not enough: mixed legacy trees must still import
+  // their checklist entries and independent slides instead of silently hiding them.
+  if (settings?.__course_structure === "1") return tree;
   const slides = ensureChecklistSlides(ensureSubtopicSlides(deck, tree), checklistItems(settings));
   const used = new Set<ConvertibleSlide>();
   const attach = (nodes: Subtopic[]): Subtopic[] => nodes.map(node => {
