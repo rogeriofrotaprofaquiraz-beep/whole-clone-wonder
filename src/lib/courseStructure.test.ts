@@ -45,4 +45,33 @@ describe("estrutura única do curso", () => {
     expect(structureLesson(tree).some(slide => slide.id === "legacy-slide")).toBe(true);
   });
 
+  it("recupera texto e mídia de slides legados ao abrir uma árvore sem conteúdo local", () => {
+    const legacyMaterial = {
+      id: "legacy-material",
+      title: "Texto legado",
+      emoji: "📘",
+      lines: ["Conteúdo que já estava salvo.", "Segunda parte do texto."],
+      image: "https://example.test/quimica.png",
+      videoUrl: "https://example.test/aula",
+      kind: "conteudo" as const,
+      status: "postado" as const,
+      sourceItemId: "subtopic:legacy-topic",
+      sourceItemKind: "subtopic" as const,
+    };
+    const tree = unifiedStructure(
+      [{ id: "legacy-topic", title: "Matéria", content: "" }],
+      [legacyMaterial],
+    );
+
+    expect(tree[0].content).toBe("Conteúdo que já estava salvo.\\nSegunda parte do texto.");
+    expect(tree[0].image_url).toBe("https://example.test/quimica.png");
+    expect(tree[0].video_url).toBe("https://example.test/aula");
+    expect(structureLesson(tree)[0]).toMatchObject({
+      id: "legacy-material",
+      lines: ["Conteúdo que já estava salvo.", "Segunda parte do texto."],
+      image: "https://example.test/quimica.png",
+      videoUrl: "https://example.test/aula",
+    });
+  });
+
 });
