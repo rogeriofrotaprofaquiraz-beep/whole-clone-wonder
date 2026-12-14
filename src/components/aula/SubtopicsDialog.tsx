@@ -33,7 +33,7 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
   const [openIds, setOpenIds] = useState<Set<string>>(new Set());
   const [focusId, setFocusId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useState(false);\n  const [showPreview, setShowPreview] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -199,6 +199,11 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
         </div>
         {loading && <p className="text-sm italic text-muted-foreground">Carregando estrutura deste módulo…</p>}
         {!loading && items.length === 0 && <p className="text-sm italic text-muted-foreground">Nenhum subtópico ainda.</p>}
+        {!loading && <div className="grid grid-cols-3 gap-2 rounded-lg border border-border p-3 text-center text-xs">
+          <div><strong className="block text-lg">{countAll(items)}</strong><span className="text-muted-foreground">Itens</span></div>
+          <div><strong className="block text-lg text-emerald-600">{flattenTree(items).filter(({ node }) => node.material?.status === "postado").length}</strong><span className="text-muted-foreground">Postados</span></div>
+          <div><strong className="block text-lg text-amber-600">{flattenTree(items).filter(({ node }) => !node.content.trim() || !node.objective?.trim()).length}</strong><span className="text-muted-foreground">Pendentes</span></div>
+        </div>}
         <div className="space-y-1">
           {!loading && <p className="text-sm text-muted-foreground mb-3">Marque “Iniciar módulo aqui” no primeiro item de cada módulo. As atividades de cada grupo formam seu questionário de encerramento; a nota vem somente desse questionário. Sem marcações, a aula mantém o formato atual.</p>}
           {items.map((s, i) => renderRow(s, [i], `${i + 1}`))}
@@ -207,6 +212,10 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
           const entry = flattenTree(items).find(item => item.node.id === module.id);
           if (entry) setItems(current => updateNode(current, entry.number.split(".").map(part => Number(part) - 1), { moduleWeight: Number(event.target.value) }));
         }} /></label></div>)}<p className="text-xs text-muted-foreground">Média final = soma das notas multiplicadas pelos pesos ÷ soma dos pesos. Use pesos maiores que zero; módulos anteriores começam com peso 1.</p></section>}
+        <div className="flex justify-end">
+          <Button type="button" size="sm" variant="outline" onClick={() => setShowPreview(value => !value)}>{showPreview ? "Ocultar pré-visualização" : "Pré-visualizar conteúdo"}</Button>
+        </div>
+        {showPreview && <SubtopicsView items={items} />}
         <div className="flex justify-between gap-2 pt-2">
           <Button variant="outline" disabled={loading} onClick={insertRoot}>
             <Plus size={14} className="mr-1" /> Adicionar subtópico
