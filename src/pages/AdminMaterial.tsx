@@ -24,6 +24,7 @@ import { parseBulkQuestions } from "@/lib/parseBulkQuestions";
 import TopicFieldsDialog from "@/components/aula/TopicFieldsDialog";
 import SubtopicsDialog from "@/components/aula/SubtopicsDialog";
 import { CourseQuestionBank } from "@/components/game/CourseQuestionBank";
+import { QUIMICA_GERAL_2027 } from "@/lib/quimicaGeral2027";
 
 type Course = {
   id: string; title: string; description: string | null;
@@ -262,6 +263,78 @@ export default function AdminMaterial() {
       toast.error(e?.message ?? "Falha no upload");
     } finally {
       setUploading(false);
+    }
+  };
+
+  // Monta a matriz curricular sem apagar módulos preenchidos ou recriar o curso.
+  const mountQuimicaGeral2027 = async (course: Course) => {
+    if (!/qu[ií]mica geral 2027/i.test(course.title)) return;
+    const existing = lessonsByCourse[course.id] || [];
+    const alreadyStructured = existing.some(lesson =>
+      QUIMICA_GERAL_2027.some(module => lesson.title.trim().toLowerCase() === `módulo ${String(module.order).padStart(2, "0")} — ${module.title}`.toLowerCase())
+    );
+    if (alreadyStructured) {
+      toast.error("A estrutura já começou a ser montada. Não vou duplicar módulos.");
+      return;
+    }
+    const hasContent = existing.some(lesson => !!lesson.content?.trim() && !/^novo m[oó]dulo/i.test(lesson.title));
+    if (hasContent && !confirm("Há módulos com conteúdo neste curso. A montagem acrescentará apenas os módulos curriculares ausentes e não substituirá o conteúdo existente. Continuar?")) return;
+    if (!confirm("Montar os 14 módulos e 42 tópicos de Química Geral 2027? Os módulos existentes serão preservados; um módulo vazio chamado 'Novo módulo 1' poderá ser reaproveitado.")) return;
+    setSaving(true);
+    try {
+      const ordered = [...existing].sort((a, b) => a.order_index - b.order_index);
+      const placeholder = ordered.find(lesson => /^novo m[oó]dulo 1$/i.test(lesson.title.trim()) && !lesson.content?.trim());
+      const created: Lesson[] = [];
+      for (const module of QUIMICA_GERAL_2027) {
+        const moduleTitle = `Módulo ${String(module.order).padStart(2, "0")} — ${module.title}`;
+        const body = [
+          module.objective,
+          "",
+          "TÓPICOS DE ESTUDO",
+          ...module.topics.map((topic, index) => `- ${index + 1}. ${topic.title}`),
+          "",
+          `AVALIAÇÃO DO MÓDULO: ${module.assessment}`,
+          "",
+          `MATERIAIS COMPLEMENTARES: ${module.complementaryMaterial.join("; ")}`,
+          ...(module.order === 14 ? ["", "BIBLIOGRAFIA GERAL", "Brown, T. L. et al. Química: a ciência central.", "Atkins, P.; Jones, L. Princípios de Química.", "OpenStax. Chemistry 2e. https://openstax.org/details/books/chemistry-2e", "IUPAC. Compendium of Chemical Terminology (Gold Book). https://goldbook.iupac.org/", "Brasil. Ministério da Educação. Base Nacional Comum Curricular."] : []),
+        ].join("\\n");
+        const reusable = module.order === 1 ? placeholder : undefined;
+        if (reusable) {
+          const { data, error } = await supabase.from("course_lessons").update({
+            title: moduleTitle, content: body, order_index: 1, xp_reward: reusable.xp_reward || 10, coin_reward: reusable.coin_reward || 5,
+          }).eq("id", reusable.id).select().single();
+          if (error) throw error;
+          created.push(data as Lesson);
+        } else {
+          const exact = existing.find(lesson => lesson.title.trim().toLowerCase() === moduleTitle.toLowerCase());
+          if (exact) { created.push(exact); continue; }
+          const { data, error } = await supabase.from("course_lessons").insert({
+            course_id: course.id, title: moduleTitle, content: body,
+            order_index: module.order, xp_reward: 10, coin_reward: 5,
+          }).select().single();
+          if (error) throw error;
+          created.push(data as Lesson);
+        }
+        for (const topic of module.topics) {
+          const slug = topicSlug(topic.title);
+          const subtopics = [
+            { id: `${topic.id}-objetivo`, title: "Objetivo de aprendizagem", content: topic.objective, children: [] },
+            { id: `${topic.id}-curiosidade`, title: "Curiosidade científica", content: topic.curiosity, children: [] },
+            { id: `${topic.id}-cotidiano`, title: "Química no cotidiano", content: topic.everydayApplication, children: [] },
+            { id: `${topic.id}-atividade`, title: "Atividade proposta", content: topic.activity, children: [] },
+          ];
+          const { error: topicError } = await supabase.from("topic_overrides").upsert({
+            slug, title: topic.title, lesson: moduleTitle, subtopics,
+          } as any, { onConflict: "slug" });
+          if (topicError) throw topicError;
+        }
+      }
+      await loadAll();
+      toast.success("Estrutura curricular montada: 14 módulos, 42 tópicos e bibliografia geral. Revise os conteúdos antes de marcar como revisado ou publicar.");
+    } catch (error: any) {
+      toast.error(error?.message || "Não foi possível concluir a montagem. Nenhum conteúdo existente foi removido.");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -639,6 +712,14 @@ export default function AdminMaterial() {
                     <div className="mb-4"><CourseQuestionBank courseId={c.id} ownKey={c.discipline_key ?? undefined} /></div>
 
                     <div className="flex flex-wrap gap-2 mb-3">
+                      {/* marker */}
+                      {/* marker */}
+                      {c.title.trim().toLowerCase() === "1 química geral 2027" && (
+                        <Button size="sm" variant="outline" disabled={saving} onClick={() => mountQuimicaGeral2027(c)}>
+                          {saving ? <Loader2 size={14} className="mr-1 animate-spin" /> : <BookOpen size={14} className="mr-1" />}
+                          Montar Química Geral 2027
+                        </Button>
+                      )}
                       <Button size="sm" onClick={() => addLesson(c.id)} className="bg-[#059669] hover:bg-[#047857]">
                         <Plus size={14} className="mr-1" /> Novo módulo
                       </Button>
