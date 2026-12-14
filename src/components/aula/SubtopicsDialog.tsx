@@ -130,7 +130,27 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
                 <option value="nao_editado">Não editado</option><option value="editando">Editando</option><option value="postado">Postado</option>
               </select>
             </label>
-            <Textarea aria-label={`Conteúdo do subtópico ${number}`} rows={3} value={node.content} placeholder="Conteúdo (opcional)" onChange={e => setItems(l => updateNode(l, path, { content: e.target.value }))} />
+            <section className="grid gap-3 rounded-md border border-border p-3 md:grid-cols-2" aria-label={`Planejamento pedagógico do subtópico ${number}`}>
+              <div className="md:col-span-2"><h3 className="text-sm font-semibold">Planejamento pedagógico</h3><p className="text-xs text-muted-foreground">Campos opcionais salvos junto ao tópico.</p></div>
+              <label className="space-y-1 text-xs font-medium">Objetivo de aprendizagem
+                <Textarea rows={2} value={node.objective ?? ""} placeholder="O que o estudante deverá compreender?" onChange={e => setItems(l => updateNode(l, path, { objective: e.target.value }))} />
+              </label>
+              <label className="space-y-1 text-xs font-medium">Habilidades BNCC
+                <Input value={(node.bnccSkills ?? []).join(", ")} placeholder="Ex.: EM13CNT101, EM13CNT301" onChange={e => setItems(l => updateNode(l, path, { bnccSkills: e.target.value.split(",").map(v => v.trim()).filter(Boolean) }))} />
+              </label>
+              <label className="space-y-1 text-xs font-medium">Curiosidade científica
+                <Textarea rows={2} value={node.curiosity ?? ""} placeholder="Um fato interessante sobre o tema." onChange={e => setItems(l => updateNode(l, path, { curiosity: e.target.value }))} />
+              </label>
+              <label className="space-y-1 text-xs font-medium">Aplicação no cotidiano
+                <Textarea rows={2} value={node.everydayApplication ?? ""} placeholder="Onde o conhecimento aparece na vida real?" onChange={e => setItems(l => updateNode(l, path, { everydayApplication: e.target.value }))} />
+              </label>
+              <label className="md:col-span-2 space-y-1 text-xs font-medium">Desafio ou atividade investigativa
+                <Textarea rows={2} value={node.activityPrompt ?? ""} placeholder="Proponha uma pergunta ou situação-problema." onChange={e => setItems(l => updateNode(l, path, { activityPrompt: e.target.value }))} />
+              </label>
+            </section>
+            <label className="block space-y-1 text-xs font-medium">Texto de estudo
+              <Textarea aria-label={`Conteúdo do subtópico ${number}`} rows={5} value={node.content} placeholder="Explique o conteúdo com definições e exemplos." onChange={e => setItems(l => updateNode(l, path, { content: e.target.value }))} />
+            </label>
             <div className="flex flex-wrap items-center gap-2">
               <Input className="flex-1 min-w-[180px] h-8" value={node.image_url ?? ""} placeholder="URL da imagem (opcional)" onChange={e => setItems(l => updateNode(l, path, { image_url: e.target.value }))} />
               <label className="text-xs px-2 py-1 rounded border bg-background cursor-pointer">
@@ -219,7 +239,12 @@ function ViewNode({ s, number, first }: { s: Subtopic; number: string; first: bo
   return (
     <details open={first} className="rounded-lg border border-border p-3">
       <summary className="cursor-pointer font-semibold text-foreground">{subtopicLabel(number, s.title)}</summary>
+      {s.objective && <p className="mt-2 rounded-md bg-accent p-2 text-sm"><strong>Objetivo:</strong> {s.objective}</p>}
       {s.content && <p className="mt-2 whitespace-pre-line text-foreground">{s.content}</p>}
+      {s.bnccSkills?.length ? <p className="mt-2 text-xs text-muted-foreground"><strong>BNCC:</strong> {s.bnccSkills.join(" · ")}</p> : null}
+      {s.curiosity && <p className="mt-2 text-sm"><strong>Você sabia?</strong> {s.curiosity}</p>}
+      {s.everydayApplication && <p className="mt-2 text-sm"><strong>No cotidiano:</strong> {s.everydayApplication}</p>}
+      {s.activityPrompt && <p className="mt-2 rounded-md border border-dashed p-2 text-sm"><strong>Desafio:</strong> {s.activityPrompt}</p>}
       {s.image_url && <img src={s.image_url} alt={s.title} className="mt-2 max-h-80 rounded" />}
       {s.video_url && (
         <div className="mt-2 aspect-video"><iframe src={embed(s.video_url)} className="w-full h-full rounded" allowFullScreen title={s.title} /></div>
