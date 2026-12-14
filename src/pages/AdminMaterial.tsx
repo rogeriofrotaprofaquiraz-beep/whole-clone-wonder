@@ -25,6 +25,7 @@ import TopicFieldsDialog from "@/components/aula/TopicFieldsDialog";
 import SubtopicsDialog from "@/components/aula/SubtopicsDialog";
 import { CourseQuestionBank } from "@/components/game/CourseQuestionBank";
 import { QUIMICA_GERAL_2027 } from "@/lib/quimicaGeral2027";
+import quimicaGeral2027Text from "../../docs/QUIMICA_GERAL_2027_CONTEUDOS_COMPLETOS.md?raw";
 
 type Course = {
   id: string; title: string; description: string | null;
@@ -266,6 +267,18 @@ export default function AdminMaterial() {
     }
   };
 
+  const readCurricularTopic = (moduleOrder: number, topicOrder: number, title: string) => {
+    const heading = `### ${moduleOrder}.${topicOrder} ${title}`;
+    const start = quimicaGeral2027Text.indexOf(heading);
+    if (start < 0) return { subjects: "", studyText: "" };
+    const nextTopic = quimicaGeral2027Text.indexOf("\\n### ", start + heading.length);
+    const nextModule = quimicaGeral2027Text.indexOf("\\n## MÓDULO ", start + heading.length);
+    const ends = [nextTopic, nextModule].filter(index => index >= 0);
+    const block = quimicaGeral2027Text.slice(start, ends.length ? Math.min(...ends) : undefined);
+    const match = block.match(/\\*\\*Assuntos a abordar\\*\\*\\s*([\\s\\S]*?)\\*\\*Conteúdo de estudo\\*\\*\\s*([\\s\\S]*?)(?=\\n### |\\n## MÓDULO |$)/);
+    return { subjects: match?.[1]?.trim() ?? "", studyText: match?.[2]?.trim() ?? "" };
+  };
+
   // Monta a matriz curricular sem apagar módulos preenchidos ou recriar o curso.
   const mountQuimicaGeral2027 = async (course: Course) => {
     if (!/qu[ií]mica geral 2027/i.test(course.title)) return;
@@ -313,7 +326,11 @@ export default function AdminMaterial() {
         }
         for (const topic of module.topics) {
           const slug = topicSlug(topic.title);
+          const topicOrder = module.topics.findIndex(item => item.id === topic.id) + 1;
+          const curricularText = readCurricularTopic(module.order, topicOrder, topic.title);
           const subtopics = [
+            { id: `${topic.id}-assuntos`, title: "Assuntos a abordar", content: curricularText.subjects || "Assuntos definidos no planejamento pedagógico.", children: [] },
+            { id: `${topic.id}-conteudo`, title: "Conteúdo de estudo", content: curricularText.studyText || topic.objective, children: [] },
             { id: `${topic.id}-objetivo`, title: "Objetivo de aprendizagem", content: topic.objective, children: [] },
             { id: `${topic.id}-curiosidade`, title: "Curiosidade científica", content: topic.curiosity, children: [] },
             { id: `${topic.id}-cotidiano`, title: "Química no cotidiano", content: topic.everydayApplication, children: [] },
