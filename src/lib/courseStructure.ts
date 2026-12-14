@@ -9,7 +9,7 @@ export function unifiedStructure(tree: Subtopic[] = [], deck: ConvertibleSlide[]
   // A single unified node is not enough: mixed legacy trees must still import
   // their checklist entries and independent slides instead of silently hiding them.
   if (settings?.__course_structure === "1") return tree;
-  const slides = ensureChecklistSlides(ensureSubtopicSlides(deck, tree), checklistItems(settings));
+  const checklist = checklistItems(settings);\n  const checklistIds = new Set(checklist.map(item => item.id));\n  // Checklist entries are represented by the checklist source, not re-created as subtopics.\n  const curricularNodes = tree.filter(node => !checklistIds.has(node.id));\n  const slides = ensureChecklistSlides(ensureSubtopicSlides(deck, curricularNodes), checklist);
   const used = new Set<ConvertibleSlide>();
   const attach = (nodes: Subtopic[]): Subtopic[] => nodes.map(node => {
     const linked = slides.filter(slide => slide.sourceItemId === `subtopic:${node.id}`);
