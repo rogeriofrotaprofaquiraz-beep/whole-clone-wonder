@@ -63,7 +63,7 @@ describe("estrutura única do curso", () => {
       [legacyMaterial],
     );
 
-    expect(tree[0].content).toBe("Conteúdo que já estava salvo.\\nSegunda parte do texto.");
+    expect(tree[0].content).toBe("Conteúdo que já estava salvo.\nSegunda parte do texto.");
     expect(tree[0].image_url).toBe("https://example.test/quimica.png");
     expect(tree[0].video_url).toBe("https://example.test/aula");
     expect(structureLesson(tree)[0]).toMatchObject({
