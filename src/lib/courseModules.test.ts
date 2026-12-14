@@ -46,4 +46,38 @@ describe("módulos da estrutura", () => {
     for (const weight of [0, -1, NaN, Infinity]) expect(moduleAverage([{ id: "a", weight }], { a: 100 })).toBeNull();
     expect(moduleAverage([{ id: "a", weight: 2 }, { id: "b", weight: 1 }], { a: 100 })).toBeNull();
   });
+  it("mantém os 14 módulos e os 42 itens da estrutura curricular", () => {
+    const curriculum: Subtopic[] = Array.from({ length: 14 }, (_, moduleIndex) =>
+      Array.from({ length: 3 }, (_, topicIndex) => {
+        const index = moduleIndex * 3 + topicIndex + 1;
+        return {
+          id: `item-${index}`,
+          title: `Conteúdo ${index}`,
+          content: `Texto didático ${index}`,
+          moduleStart: topicIndex === 0,
+          moduleTitle: topicIndex === 0 ? `Módulo ${String(moduleIndex + 1).padStart(2, "0")}` : undefined,
+          unified: true,
+          exercises: [{
+            id: `atividade-${index}`,
+            title: `Atividade ${index}`,
+            emoji: "🎯",
+            lines: [],
+            kind: "atividade" as const,
+            status: "postado" as const,
+            activity: { questions: [{ id: `questao-${index}`, type: "vf" as const, prompt: `Questão ${index}`, options: ["Verdadeiro", "Falso"], correct: [0] }] },
+          }],
+        };
+      }),
+    ).flat();
+
+    const modules = courseModules(curriculum);
+    expect(modules).toHaveLength(14);
+    expect(modules.flatMap(module => module.content)).toHaveLength(42);
+    expect(modules.flatMap(module => module.questions)).toHaveLength(42);
+    expect(modules.map(module => module.id)).toEqual(Array.from({ length: 14 }, (_, i) => `item-${i * 3 + 1}`));
+    expect(modules.flatMap(module => module.questions).map(question => question.id)).toEqual(
+      Array.from({ length: 42 }, (_, i) => `questao-${i + 1}`),
+    );
+  });
+
 });
