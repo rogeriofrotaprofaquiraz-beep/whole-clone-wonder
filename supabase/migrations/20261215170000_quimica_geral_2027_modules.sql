@@ -96,6 +96,23 @@ COMMENT ON TABLE public.course_module_assessment_attempts IS
   'Histórico de tentativas e notas dos estudantes nas avaliações modulares.';
 
 
+CREATE TABLE IF NOT EXISTS public.course_module_assessment_reward_ledger (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  assessment_id uuid NOT NULL REFERENCES public.course_module_assessments(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  attempt_id uuid NOT NULL REFERENCES public.course_module_assessment_attempts(id) ON DELETE CASCADE,
+  xp_awarded integer NOT NULL DEFAULT 0,
+  atoms_awarded integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (assessment_id, user_id),
+  UNIQUE (attempt_id)
+);
+ALTER TABLE public.course_module_assessment_reward_ledger ENABLE ROW LEVEL SECURITY;
+GRANT SELECT ON public.course_module_assessment_reward_ledger TO authenticated;
+CREATE POLICY "Users read own module assessment rewards"
+  ON public.course_module_assessment_reward_ledger FOR SELECT TO authenticated
+  USING (auth.uid() = user_id OR public.has_role(auth.uid(), 'admin'));
+
 -- Recebe respostas sem confiar na nota calculada pelo navegador.
 -- A correção e o registro da tentativa acontecem no banco.
 CREATE OR REPLACE FUNCTION public.submit_course_module_assessment(
@@ -120,6 +137,8 @@ DECLARE
   v_passed boolean;
   v_seen integer[] := ARRAY[]::integer[];
   v_attempt_id uuid;
+  v_rewarded boolean := false;
+  v_new_xp integer;
 BEGIN
   IF v_user IS NULL THEN
     RAISE EXCEPTION 'Autenticação necessária';
@@ -163,12 +182,34 @@ BEGIN
     (_assessment_id, v_assessment.course_id, v_user, _answers, v_correct, v_total, v_score, v_passed)
   RETURNING id INTO v_attempt_id;
 
+  IF v_passed THEN
+    INSERT INTO public.course_module_assessment_reward_ledger (assessment_id, user_id, attempt_id, xp_awarded, atoms_awarded)
+    VALUES (_assessment_id, v_user, v_attempt_id, 100, 30)
+    ON CONFLICT (assessment_id, user_id) DO NOTHING;
+    v_rewarded := FOUND;
+    IF v_rewarded THEN
+      UPDATE public.profiles
+      SET xp = COALESCE(xp, 0) + 100,
+          level = LEAST(100, FLOOR((COALESCE(xp, 0) + 100)::numeric / 250)::integer + 1),
+          updated_at = now()
+      WHERE id = v_user;
+      INSERT INTO public.player_wallet (user_id, coins, lifetime_coins)
+      VALUES (v_user, 30, 30)
+      ON CONFLICT (user_id) DO UPDATE
+      SET coins = public.player_wallet.coins + 30,
+          lifetime_coins = public.player_wallet.lifetime_coins + 30;
+    END IF;
+  END IF;
+
   RETURN jsonb_build_object(
     'attempt_id', v_attempt_id,
     'correct_count', v_correct,
     'total_questions', v_total,
     'score', v_score,
-    'passed', v_passed
+    'passed', v_passed,
+    'reward_granted', v_rewarded,
+    'xp_awarded', CASE WHEN v_rewarded THEN 100 ELSE 0 END,
+    'atoms_awarded', CASE WHEN v_rewarded THEN 30 ELSE 0 END
   );
 END;
 $function$;
