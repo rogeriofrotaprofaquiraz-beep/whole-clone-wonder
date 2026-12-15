@@ -32,7 +32,7 @@ export default function CourseHistory({ courseId, lessons, userId, isAdmin }: { 
         supabase.from("activity_logs").select("created_at,page,metadata").eq("user_id", who).eq("action", "deck_score").in("page", [...topicToLesson.keys()].slice(0, 300)),
         supabase.from("lesson_completions").select("lesson_id,completed_at").eq("user_id", who).in("lesson_id", lessons.map(l => l.id)),
         supabase.from("assessment_attempts").select("score,passed,created_at").eq("course_id", courseId).eq("user_id", who),
-        supabase.from("course_module_assessment_attempts").select("score,passed,created_at,assessment_id").eq("course_id", courseId).eq("user_id", who),
+        (supabase as any).from("course_module_assessment_attempts").select("score,passed,created_at,assessment_id").eq("course_id", courseId).eq("user_id", who),
       ]);
       const ev: Ev[] = [];
       (en.data ?? []).forEach((e: any) => ev.push({ at: e.enrolled_at, icon: "📝", text: "Matrícula no curso" }));
