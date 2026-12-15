@@ -13,6 +13,7 @@ import { areaMeta } from "@/lib/aula";
 import DOMPurify from "dompurify";
 import TopicExercise from "@/components/TopicExercise";
 import CourseChecklist from "@/components/CourseChecklist";
+import CourseModuleAssessments from "@/components/CourseModuleAssessments";
 
 function reviewCategoryFor(course: { title: string; area: string }): string {
   const t = (course.title + " " + course.area).toLowerCase();
@@ -493,6 +494,8 @@ export default function CursoDetalhe() {
             courseId={course.id}
           />
         </div>
+
+        <CourseModuleAssessments courseId={course.id} userId={user?.id} isAdmin={isAdmin} />
 
         {user?.id && <CourseHistory courseId={course.id} lessons={lessons} userId={user.id} isAdmin={isAdmin} />}
 
