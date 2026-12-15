@@ -190,7 +190,7 @@ BEGIN
     IF v_rewarded THEN
       UPDATE public.profiles
       SET xp = COALESCE(xp, 0) + 100,
-          level = LEAST(100, FLOOR((COALESCE(xp, 0) + 100)::numeric / 100)::integer + 1),
+          level = LEAST(118, FLOOR((COALESCE(xp, 0) + 100)::numeric / 100)::integer + 1),
           updated_at = now()
       WHERE id = v_user;
       INSERT INTO public.player_wallet (user_id, coins, lifetime_coins)
