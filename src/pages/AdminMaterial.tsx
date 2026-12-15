@@ -936,14 +936,18 @@ export default function AdminMaterial() {
                   <Input type="number" value={editing.order_index} onChange={e => setEditing({ ...editing, order_index: parseInt(e.target.value) || 0 })} />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
+              <div className="grid grid-cols-3 gap-2">
+                <div className="col-span-3 sm:col-span-1">
                   <label className="text-xs font-semibold">Módulo / unidade do curso</label>
-                  <Input value={editing.module_title ?? ""} onChange={e => setEditing({ ...editing, module_title: e.target.value || null })} placeholder="Ex.: Módulo 01 — Fundamentos da Química" />
+                  <Input value={editing.module_title ?? ""} onChange={e => setEditing({ ...editing, module_title: e.target.value || null })} placeholder="Módulo 01 — Introdução à Química" />
                 </div>
                 <div>
                   <label className="text-xs font-semibold">Ordem do módulo</label>
-                  <Input type="number" min="1" value={editing.module_order ?? ""} onChange={e => setEditing({ ...editing, module_order: e.target.value ? parseInt(e.target.value) : null })} placeholder="1" />
+                  <Input type="number" min="1" max="14" value={editing.module_order ?? ""} onChange={e => setEditing({ ...editing, module_order: e.target.value ? parseInt(e.target.value) : null })} placeholder="1" />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold">Ordem da aula no módulo</label>
+                  <Input type="number" min="1" value={editing.lesson_order ?? ""} onChange={e => setEditing({ ...editing, lesson_order: e.target.value ? parseInt(e.target.value) : null })} placeholder="1" />
                 </div>
               </div>
               <div>
