@@ -18,12 +18,12 @@ export default function CourseModuleAssessments({ courseId, userId, isAdmin }: {
 
   const load = async () => {
     setLoading(true);
-    const { data, error } = await supabase.from("course_module_assessments").select("id,module_order,module_title,title,passing_score,questions,questions_per_attempt").eq("course_id", courseId).order("module_order");
+    const { data, error } = await (supabase as any).from("course_module_assessments").select("id,module_order,module_title,title,passing_score,questions,questions_per_attempt").eq("course_id", courseId).order("module_order");
     if (error) { setItems([]); setLoading(false); return; }
     const rows = (data ?? []) as ModuleAssessment[];
     setItems(rows);
     if (userId && rows.length) {
-      const { data: history } = await supabase.from("course_module_assessment_attempts")
+      const { data: history } = await (supabase as any).from("course_module_assessment_attempts")
         .select("assessment_id,score,passed,created_at").eq("course_id", courseId).eq("user_id", userId).order("created_at", { ascending: false });
       const grouped: typeof attempts = {};
       (history ?? []).forEach((a: any) => { (grouped[a.assessment_id] ||= []).push(a); });
@@ -42,7 +42,7 @@ export default function CourseModuleAssessments({ courseId, userId, isAdmin }: {
     }
     setBusy(assessment.id);
     const payload = assessment.questions.map((_, index) => ({ question_index: index, answer_index: selected[index] }));
-    const { data, error } = await supabase.rpc("submit_course_module_assessment", {
+    const { data, error } = await (supabase as any).rpc("submit_course_module_assessment", {
       _assessment_id: assessment.id, _answers: payload,
     });
     setBusy(null);
