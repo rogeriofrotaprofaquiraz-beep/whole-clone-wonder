@@ -190,7 +190,7 @@ export default function CursoDetalhe() {
     setLoading(true);
     const [{ data: c }, lessonResult] = await Promise.all([
       supabase.from("courses").select("id,title,description,area,level,hours,image_url,slide_url").eq("id", id).maybeSingle(),
-      supabase.from("course_lessons").select("*").eq("course_id", id)
+      (supabase as any).from("course_lessons").select("*").eq("course_id", id)
         .order("module_order", { ascending: true, nullsFirst: false })
         .order("lesson_order", { ascending: true, nullsFirst: false })
         .order("order_index", { ascending: true }),
@@ -199,7 +199,7 @@ export default function CursoDetalhe() {
     // mantém a área de aprendizagem funcionando pela ordenação antiga.
     let lessonRows = lessonResult.data;
     if (lessonResult.error) {
-      const { data: legacyLessons } = await supabase.from("course_lessons")
+      const { data: legacyLessons } = await (supabase as any).from("course_lessons")
         .select("*").eq("course_id", id).order("order_index", { ascending: true });
       lessonRows = legacyLessons;
     }
