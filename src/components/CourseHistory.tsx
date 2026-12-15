@@ -27,11 +27,12 @@ export default function CourseHistory({ courseId, lessons, userId, isAdmin }: { 
     (async () => {
       const topicToLesson = new Map<string, { topic: string; lesson: Lesson }>();
       lessons.forEach(l => lessonTopics(l.content).forEach(t => topicToLesson.set(slugifyTopic(t), { topic: t, lesson: l })));
-      const [en, logs, lc, at] = await Promise.all([
+      const [en, logs, lc, at, moduleAt] = await Promise.all([
         supabase.from("course_enrollments").select("enrolled_at").eq("course_id", courseId).eq("user_id", who),
         supabase.from("activity_logs").select("created_at,page,metadata").eq("user_id", who).eq("action", "deck_score").in("page", [...topicToLesson.keys()].slice(0, 300)),
         supabase.from("lesson_completions").select("lesson_id,completed_at").eq("user_id", who).in("lesson_id", lessons.map(l => l.id)),
         supabase.from("assessment_attempts").select("score,passed,created_at").eq("course_id", courseId).eq("user_id", who),
+        supabase.from("course_module_assessment_attempts").select("score,passed,created_at,assessment_id").eq("course_id", courseId).eq("user_id", who),
       ]);
       const ev: Ev[] = [];
       (en.data ?? []).forEach((e: any) => ev.push({ at: e.enrolled_at, icon: "📝", text: "Matrícula no curso" }));
@@ -44,6 +45,7 @@ export default function CourseHistory({ courseId, lessons, userId, isAdmin }: { 
         ev.push({ at: c.completed_at, icon: "🏁", text: `Concluiu a Aula ${l?.order_index}: ${l?.title}` });
       });
       (at.data ?? []).forEach((a: any) => ev.push({ at: a.created_at, icon: a.passed ? "🎓" : "❌", text: `Avaliação final: nota ${a.score}${a.passed ? " (aprovado)" : ""}` }));
+      (moduleAt.data ?? []).forEach((a: any) => ev.push({ at: a.created_at, icon: a.passed ? "🧪" : "📝", text: `Avaliação de módulo: nota ${Number(a.score).toFixed(1)}${a.passed ? " (aprovado)" : ""}` }));
       ev.sort((a, b) => a.at.localeCompare(b.at));
       setEvents(ev);
     })();
