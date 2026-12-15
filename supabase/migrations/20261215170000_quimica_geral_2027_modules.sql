@@ -60,7 +60,8 @@ ALTER TABLE public.course_module_assessment_attempts ENABLE ROW LEVEL SECURITY;
 
 GRANT SELECT ON public.course_module_assessments TO authenticated;
 GRANT INSERT, UPDATE, DELETE ON public.course_module_assessments TO authenticated;
-GRANT SELECT, INSERT ON public.course_module_assessment_attempts TO authenticated;
+GRANT SELECT ON public.course_module_assessment_attempts TO authenticated;
+REVOKE INSERT, UPDATE, DELETE ON public.course_module_assessment_attempts FROM authenticated;
 GRANT ALL ON public.course_module_assessments TO service_role;
 GRANT ALL ON public.course_module_assessment_attempts TO service_role;
 
