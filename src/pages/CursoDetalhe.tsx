@@ -189,7 +189,10 @@ export default function CursoDetalhe() {
     setLoading(true);
     const [{ data: c }, { data: ls }] = await Promise.all([
       supabase.from("courses").select("id,title,description,area,level,hours,image_url,slide_url").eq("id", id).maybeSingle(),
-      supabase.from("course_lessons").select("*").eq("course_id", id).order("order_index"),
+      supabase.from("course_lessons").select("*").eq("course_id", id)
+        .order("module_order", { ascending: true, nullsFirst: false })
+        .order("lesson_order", { ascending: true, nullsFirst: false })
+        .order("order_index", { ascending: true }),
     ]);
     setCourse(c as any);
     setLessons((ls ?? []) as Lesson[]);
