@@ -93,3 +93,84 @@ COMMENT ON TABLE public.course_module_assessments IS
   'Avaliações individuais vinculadas a cada módulo de um curso.';
 COMMENT ON TABLE public.course_module_assessment_attempts IS
   'Histórico de tentativas e notas dos estudantes nas avaliações modulares.';
+
+
+-- Recebe respostas sem confiar na nota calculada pelo navegador.
+-- A correção e o registro da tentativa acontecem no banco.
+CREATE OR REPLACE FUNCTION public.submit_course_module_assessment(
+  _assessment_id uuid,
+  _answers jsonb
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $function$
+DECLARE
+  v_user uuid := auth.uid();
+  v_assessment public.course_module_assessments%ROWTYPE;
+  v_question jsonb;
+  v_answer jsonb;
+  v_index integer;
+  v_choice integer;
+  v_correct integer := 0;
+  v_total integer;
+  v_score numeric(5,2);
+  v_passed boolean;
+  v_seen integer[] := ARRAY[]::integer[];
+  v_attempt_id uuid;
+BEGIN
+  IF v_user IS NULL THEN
+    RAISE EXCEPTION 'Autenticação necessária';
+  END IF;
+  SELECT * INTO v_assessment
+  FROM public.course_module_assessments
+  WHERE id = _assessment_id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Avaliação não encontrada'; END IF;
+  IF jsonb_typeof(_answers) <> 'array' THEN
+    RAISE EXCEPTION 'Formato de respostas inválido';
+  END IF;
+
+  v_total := jsonb_array_length(v_assessment.questions);
+  IF v_total = 0 OR jsonb_array_length(_answers) <> v_total THEN
+    RAISE EXCEPTION 'Responda a todas as questões';
+  END IF;
+
+  FOR v_answer IN SELECT value FROM jsonb_array_elements(_answers)
+  LOOP
+    v_index := (v_answer->>'question_index')::integer;
+    v_choice := (v_answer->>'answer_index')::integer;
+    IF v_index < 0 OR v_index >= v_total OR v_choice < 0 THEN
+      RAISE EXCEPTION 'Resposta fora do intervalo permitido';
+    END IF;
+    IF v_index = ANY(v_seen) THEN RAISE EXCEPTION 'Questão respondida mais de uma vez'; END IF;
+    v_seen := array_append(v_seen, v_index);
+    v_question := v_assessment.questions->v_index;
+    IF v_choice >= jsonb_array_length(v_question->'options') THEN
+      RAISE EXCEPTION 'Alternativa inválida';
+    END IF;
+    IF v_choice = (v_question->>'correct')::integer THEN
+      v_correct := v_correct + 1;
+    END IF;
+  END LOOP;
+
+  v_score := round((v_correct::numeric / v_total::numeric) * 10, 2);
+  v_passed := v_score >= v_assessment.passing_score;
+  INSERT INTO public.course_module_assessment_attempts
+    (assessment_id, course_id, user_id, answers, correct_count, total_questions, score, passed)
+  VALUES
+    (_assessment_id, v_assessment.course_id, v_user, _answers, v_correct, v_total, v_score, v_passed)
+  RETURNING id INTO v_attempt_id;
+
+  RETURN jsonb_build_object(
+    'attempt_id', v_attempt_id,
+    'correct_count', v_correct,
+    'total_questions', v_total,
+    'score', v_score,
+    'passed', v_passed
+  );
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.submit_course_module_assessment(uuid, jsonb) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.submit_course_module_assessment(uuid, jsonb) TO authenticated;
