@@ -188,15 +188,23 @@ export default function CursoDetalhe() {
   const load = async () => {
     if (!id) return;
     setLoading(true);
-    const [{ data: c }, { data: ls }] = await Promise.all([
+    const [{ data: c }, lessonResult] = await Promise.all([
       supabase.from("courses").select("id,title,description,area,level,hours,image_url,slide_url").eq("id", id).maybeSingle(),
       supabase.from("course_lessons").select("*").eq("course_id", id)
         .order("module_order", { ascending: true, nullsFirst: false })
         .order("lesson_order", { ascending: true, nullsFirst: false })
         .order("order_index", { ascending: true }),
     ]);
+    // Compatibilidade temporária: se as migrações ainda não chegaram ao banco,
+    // mantém a área de aprendizagem funcionando pela ordenação antiga.
+    let lessonRows = lessonResult.data;
+    if (lessonResult.error) {
+      const { data: legacyLessons } = await supabase.from("course_lessons")
+        .select("*").eq("course_id", id).order("order_index", { ascending: true });
+      lessonRows = legacyLessons;
+    }
     setCourse(c as any);
-    setLessons((ls ?? []) as Lesson[]);
+    setLessons((lessonRows ?? []) as Lesson[]);
     if (user?.id && ls?.length) {
       const { data: cs } = await supabase
         .from("lesson_completions")
