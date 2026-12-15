@@ -18,7 +18,7 @@ export default function CourseModuleAssessments({ courseId, userId, isAdmin }: {
 
   const load = async () => {
     setLoading(true);
-    const { data, error } = await supabase.from("course_module_assessments").select("*").eq("course_id", courseId).order("module_order");
+    const { data, error } = await supabase.from("course_module_assessments").select("id,module_order,module_title,title,passing_score,questions,questions_per_attempt").eq("course_id", courseId).order("module_order");
     if (error) { setItems([]); setLoading(false); return; }
     const rows = (data ?? []) as ModuleAssessment[];
     setItems(rows);
