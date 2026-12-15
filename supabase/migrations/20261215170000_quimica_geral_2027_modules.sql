@@ -58,7 +58,8 @@ CREATE INDEX IF NOT EXISTS course_module_assessment_attempts_assessment_idx
 ALTER TABLE public.course_module_assessments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.course_module_assessment_attempts ENABLE ROW LEVEL SECURITY;
 
-GRANT SELECT ON public.course_module_assessments TO authenticated;
+REVOKE SELECT ON public.course_module_assessments FROM authenticated;
+GRANT SELECT (id, course_id, module_order, module_title, title, passing_score, questions, questions_per_attempt) ON public.course_module_assessments TO authenticated;
 GRANT INSERT, UPDATE, DELETE ON public.course_module_assessments TO authenticated;
 GRANT SELECT ON public.course_module_assessment_attempts TO authenticated;
 REVOKE INSERT, UPDATE, DELETE ON public.course_module_assessment_attempts FROM authenticated;
@@ -151,7 +152,7 @@ BEGIN
     RAISE EXCEPTION 'Formato de respostas inválido';
   END IF;
 
-  v_total := jsonb_array_length(v_assessment.questions);
+  v_total := jsonb_array_length(v_assessment.question_bank);
   IF v_total = 0 OR jsonb_array_length(_answers) <> v_total THEN
     RAISE EXCEPTION 'Responda a todas as questões';
   END IF;
@@ -165,7 +166,7 @@ BEGIN
     END IF;
     IF v_index = ANY(v_seen) THEN RAISE EXCEPTION 'Questão respondida mais de uma vez'; END IF;
     v_seen := array_append(v_seen, v_index);
-    v_question := v_assessment.questions->v_index;
+    v_question := v_assessment.question_bank->v_index;
     IF v_choice >= jsonb_array_length(v_question->'options') THEN
       RAISE EXCEPTION 'Alternativa inválida';
     END IF;
