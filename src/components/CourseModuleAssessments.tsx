@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { CheckCircle2, ClipboardCheck, Loader2 } from "lucide-react";
 
-type Question = { q: string; options: string[]; correct: number; context?: string; explanation?: string; image_url?: string };
+type Question = { q: string; options: string[]; context?: string; explanation?: string; image_url?: string };
 type ModuleAssessment = { id: string; module_order: number; module_title: string; title: string; passing_score: number; questions: Question[]; questions_per_attempt: number };
 
 export default function CourseModuleAssessments({ courseId, userId, isAdmin }: { courseId: string; userId?: string; isAdmin: boolean }) {
@@ -48,7 +48,7 @@ export default function CourseModuleAssessments({ courseId, userId, isAdmin }: {
     setBusy(null);
     if (error) { toast.error("Não foi possível registrar a avaliação: " + error.message); return; }
     const result = Array.isArray(data) ? data[0] : data;
-    toast.success(`Avaliação registrada: ${Number(result?.score ?? 0).toFixed(1)}/10`);
+    toast.success(`Avaliação registrada: ${Number(result?.score ?? 0).toFixed(1)}/10${result?.reward_granted ? " · +100 XP · +30 Átomos" : ""}`);
     await load();
   };
 
