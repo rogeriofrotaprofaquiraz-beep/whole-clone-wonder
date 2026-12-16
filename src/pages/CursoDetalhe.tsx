@@ -273,7 +273,9 @@ export default function CursoDetalhe() {
   };
 
   const progress = lessons.length ? Math.round((done.size / lessons.length) * 100) : 0;
-  const moduleCount = new Set(lessons.map(l => l.module_title || "Conteúdos gerais")).size;
+  const moduleCount = new Set(lessons
+    .filter(l => l.module_order != null)
+    .map(l => `${l.module_order}|${l.module_title ?? ""}`)).size;
   const m = course ? areaMeta(course.area) : null;
 
   if (loading) {

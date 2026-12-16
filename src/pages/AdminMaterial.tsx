@@ -273,9 +273,19 @@ export default function AdminMaterial() {
   const addLesson = async (courseId: string) => {
     const existing = lessonsByCourse[courseId] || [];
     const nextOrder = existing.length ? Math.max(...existing.map(l => l.order_index)) + 1 : 1;
+    const assigned = existing.filter(l => Number.isInteger(l.module_order) && (l.module_order ?? 0) > 0)
+      .sort((a, b) => (b.module_order ?? 0) - (a.module_order ?? 0))[0];
+    const moduleOrder = assigned?.module_order ?? null;
+    const moduleTitle = assigned?.module_title ?? null;
+    const sameModule = existing.filter(l => l.module_order === moduleOrder && l.module_title === moduleTitle);
+    const nextLessonOrder = sameModule.length
+      ? Math.max(...sameModule.map(l => l.lesson_order ?? l.order_index)) + 1
+      : 1;
     const { data, error } = await supabase.from("course_lessons").insert({
       course_id: courseId, title: `Nova aula ${nextOrder}`, content: "",
-      order_index: nextOrder, xp_reward: 10, coin_reward: 5,
+      order_index: nextOrder, module_title: moduleTitle, module_order: moduleOrder,
+      lesson_order: moduleOrder == null ? null : nextLessonOrder,
+      xp_reward: 10, coin_reward: 5,
     }).select().single();
     if (error) { toast.error(error.message); return; }
     setLessonsByCourse(prev => ({
@@ -370,7 +380,11 @@ export default function AdminMaterial() {
     setLessonsByCourse(prev => {
       const arr = (prev[editing.course_id] || [])
         .map(l => l.id === editing.id ? editing : l)
-        .sort((a, b) => a.order_index - b.order_index);
+        .sort((a, b) =>
+          (a.module_order ?? Number.MAX_SAFE_INTEGER) - (b.module_order ?? Number.MAX_SAFE_INTEGER) ||
+          (a.lesson_order ?? a.order_index) - (b.lesson_order ?? b.order_index) ||
+          a.order_index - b.order_index
+        );
       return { ...prev, [editing.course_id]: arr };
     });
     toast.success("Aula atualizada");
