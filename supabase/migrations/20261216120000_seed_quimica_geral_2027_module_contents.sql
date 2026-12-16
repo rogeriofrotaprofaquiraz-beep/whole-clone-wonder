@@ -12,7 +12,7 @@ BEGIN
 
   WITH lessons(title, module_order, module_title, lesson_order, content) AS (
     VALUES
-    ('Química, sociedade e história',1,'Módulo 01 — Introdução à Química',2,$q$
+    ('Química, sociedade e história',1,'Módulo 01 — Introdução à Química',3,$q$
 # Química, sociedade e história
 ## Objetivos
 - Reconhecer a construção histórica do conhecimento químico.
@@ -35,7 +35,7 @@ Investigue a história de um material presente em casa — vidro, sabão, alumí
 ## Habilidade BNCC relacionada
 EM13CNT104 — avaliar benefícios e riscos de materiais e produtos considerando composição, toxicidade e reatividade.
 $q$),
-    ('Áreas da Química e método científico',1,'Módulo 01 — Introdução à Química',3,$q$
+    ('Áreas da Química e método científico',1,'Módulo 01 — Introdução à Química',4,$q$
 # Áreas da Química e método científico
 ## Objetivos
 - Distinguir áreas de estudo da Química.
