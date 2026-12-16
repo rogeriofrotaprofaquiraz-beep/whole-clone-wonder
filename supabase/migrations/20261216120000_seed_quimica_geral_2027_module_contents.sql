@@ -44,7 +44,62 @@ $q$),
 - Avaliar dados e conclusões com senso crítico.
 
 ## Conteúdo
-A Química Geral estuda conceitos fundamentais da matéria, suas propriedades e transformações. A Química Orgânica investiga principalmente compostos de carbono; a Inorgânica estuda substâncias como sais, óxidos, ácidos e bases. A Físico-química estuda termodinâmica, cinética e eletroquímica, enquanto a Bioquímica investiga moléculas e processos biológicos.
+A Química Geral estuda conceitos fundamentais da matéria, suas propriedades e transformações. A Química Orgânica investiga principalmente compostos de carbono; a Inorgânica estuda substâncias como sais, óxidos, ácidos, bases e metais; a Físico-Química relaciona fenômenos químicos a energia, velocidade e equilíbrio; a Analítica identifica e quantifica componentes; a Bioquímica estuda processos químicos dos seres vivos; e a Ambiental investiga processos e impactos no ambiente.
+
+Uma investigação começa com observação e delimitação de um problema. Em seguida, formula-se uma pergunta, propõe-se uma hipótese testável, planeja-se um procedimento, coletam-se dados, analisam-se resultados e comunicam-se conclusões. Nem toda investigação segue uma sequência rígida: novas evidências podem exigir revisão das hipóteses.
+
+É importante distinguir hipótese, teoria e lei. Hipótese é uma explicação provisória testável; teoria científica é uma explicação ampla sustentada por evidências; lei descreve uma regularidade observada. Uma teoria não se transforma simplesmente em lei.
+
+## Segurança e qualidade dos dados
+Experimentos exigem planejamento, identificação de riscos, uso de equipamentos de proteção e descarte correto. Medidas devem registrar unidades, instrumentos e condições. Repetições ajudam a avaliar variabilidade e confiabilidade.
+
+## Atividade investigativa
+Compare a dissolução de açúcar em água fria e morna, mantendo iguais a massa de açúcar e o volume de água. Registre o tempo de dissolução, identifique variáveis e explique por que o teste não demonstra que a quantidade máxima dissolvida seja necessariamente maior.
+
+## Habilidade BNCC relacionada
+EM13CNT301 — construir questões, elaborar hipóteses, previsões e estimativas, empregar instrumentos e interpretar modelos e resultados.
+$q$),
+    ('Matéria, propriedades e estados físicos',1,'Módulo 01 — Introdução à Química',3,$q$
+# Matéria, propriedades e estados físicos
+## Objetivos
+- Definir matéria e reconhecer suas propriedades.
+- Diferenciar propriedades gerais e específicas.
+- Explicar os estados físicos pelo modelo de partículas.
+
+## Conteúdo
+Matéria é tudo aquilo que possui massa e ocupa lugar no espaço. Um corpo é uma porção limitada de matéria; objeto é um corpo produzido para determinada finalidade. Massa mede a quantidade de matéria de um corpo, enquanto volume representa o espaço ocupado.
+
+Propriedades gerais são comuns a toda matéria (massa, volume, impenetrabilidade, divisibilidade). Propriedades específicas permitem identificar substâncias (densidade, ponto de fusão, ponto de ebulição, solubilidade).
+
+Os estados físicos (sólido, líquido, gasoso) dependem da energia cinética das partículas e das forças de atração entre elas. No sólido, partículas vibram em posições fixas; no líquido, deslizam umas sobre as outras; no gasoso, movem-se livremente com alta energia.
+
+## Mudanças de estado
+Fusão (sólido para líquido), vaporização (líquido para gás), condensação (gás para líquido), solidificação (líquido para sólido), sublimação (sólido para gás).
+
+## Habilidade BNCC relacionada
+EM13CNT101 — analisar fenômenos naturais e processos tecnológicos com base nas interações e transformações de matéria e energia.
+$q$),
+    ('Substâncias puras e misturas',1,'Módulo 01 — Introdução à Química',4,$q$
+# Substâncias puras e misturas
+## Objetivos
+- Diferenciar substâncias puras de misturas.
+- Identificar sistemas homogêneos e heterogêneos.
+- Reconhecer métodos de separação de misturas.
+
+## Conteúdo
+Substância pura possui composição fixa e propriedades constantes (PF, PE, densidade). Mistura é a união de duas ou mais substâncias, mantendo suas propriedades individuais.
+
+Sistemas homogêneos apresentam uma única fase (ex: água salgada). Sistemas heterogêneos apresentam duas ou mais fases (ex: água e óleo).
+
+## Separação de misturas
+- Sólido-sólido: catação, ventilação, levigação, separação magnética, flotação.
+- Sólido-líquido: filtração, decantação, centrifugação.
+- Líquido-líquido: decantação (funil), destilação.
+- Líquido-gás: destilação simples.
+
+## Habilidade BNCC relacionada
+EM13CNT104 — avaliar benefícios e riscos de materiais e produtos considerando composição, toxicidade e reatividade.
+$q$)ses. A Físico-química estuda termodinâmica, cinética e eletroquímica, enquanto a Bioquímica investiga moléculas e processos biológicos.
 
 O método científico envolve observação de fenômenos, formulação de perguntas, levantamento de hipóteses, planejamento e realização de experimentos com controle de variáveis, análise de evidências e formulação de conclusões. Modelos e teorias são propostos e testados continuamente.
 
