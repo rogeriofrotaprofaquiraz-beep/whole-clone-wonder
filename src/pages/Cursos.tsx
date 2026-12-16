@@ -1,17 +1,16 @@
-import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, BookOpen, GraduationCap, Loader2 } from "lucide-react";
-import { toast } from "sonner";
-import { areaMeta, AREAS, LEVELS } from "@/lib/aula";
-import { useFeatureAccess } from "@/lib/featureAccess";
-import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Plus } from "lucide-react";
-import { usePermission } from "@/lib/permissions";
+import React, { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { supabase } from '@/integrations/supabase/client';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { ChevronRight, ChevronDown, BookOpen, Layers, CheckCircle2, Eye, ShieldAlert, Sparkles, FolderTree, ArrowLeft, GraduationCap, Loader2, Plus } from 'lucide-react';
+import { toast } from 'sonner';
+import { areaMeta, AREAS, LEVELS } from '@/lib/aula';
+import { useFeatureAccess } from '@/lib/featureAccess';
+import { Input } from '@/components/ui/input';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { usePermission } from '@/lib/permissions';
 
 type Course = {
   id: string;
@@ -27,6 +26,10 @@ export default function Cursos() {
   const navigate = useNavigate();
   const [user, setUser] = useState<any>(null);
   const [courses, setCourses] = useState<Course[]>([]);
+  const [topicsMap, setTopicsMap] = useState<Record<string, any[]>>({});
+  const [subtopicsMap, setSubtopicsMap] = useState<Record<string, any[]>>({});
+  const [expandedCourses, setExpandedCourses] = useState<Record<string, boolean>>({});
+  const [expandedTopics, setExpandedTopics] = useState<Record<string, boolean>>({});
   const [enrolled, setEnrolled] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const { can } = useFeatureAccess();
