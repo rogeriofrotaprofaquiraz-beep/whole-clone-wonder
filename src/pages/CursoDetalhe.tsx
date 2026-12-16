@@ -39,6 +39,14 @@ function reviewCategoryFor(course: { title: string; area: string }): string {
 }
 
 type Course = { id: string; title: string; description: string | null; area: string; level: string; hours: number; image_url?: string | null; slide_url?: string | null };
+
+const MODULE_01_INTRO_TOPICS = [
+  "Conceito e importância da Química",
+  "Matéria, corpo e objeto",
+  "Estados físicos da matéria e mudanças de estado",
+  "Substâncias puras e misturas",
+  "Métodos de separação de misturas"
+];
 type Lesson = {
   id: string; title: string; content: string | null; video_url: string | null;
   order_index: number; xp_reward: number; coin_reward: number;
@@ -371,6 +379,10 @@ export default function CursoDetalhe() {
 
         <div className="grid md:grid-cols-[1fr_1.4fr] gap-4">
           <Card className="p-4">
+            <div className="mb-4 p-3 bg-violet-50 border border-violet-200 rounded-lg">
+              <h3 className="text-xs font-black uppercase tracking-wide text-violet-900 mb-1">MÓDULO 01 — INTRODUÇÃO À QUÍMICA</h3>
+              <p className="text-xs text-violet-700">Tópicos principais: {MODULE_01_INTRO_TOPICS.join(" • ")}</p>
+            </div>
             <h2 className="font-bold mb-3">Aulas</h2>
             <ol className="space-y-2">
               {lessons.map((l, index) => {
