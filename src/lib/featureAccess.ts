@@ -50,7 +50,7 @@ export function resolveAccess(rules: Rule[], roles: string[], classIds: string[]
   if (cls.length) return cls.some((r) => r.allowed);
   const glob = rel.filter((r) => !r.class_id);
   if (glob.length) return glob.some((r) => r.allowed);
-  return true;
+  return false;
 }
 
 export function useFeatureAccess() {
