@@ -205,11 +205,11 @@ export default function CursoDetalhe() {
     }
     setCourse(c as any);
     setLessons((lessonRows ?? []) as Lesson[]);
-    if (user?.id && ls?.length) {
+    if (user?.id && lessonRows?.length) {
       const { data: cs } = await supabase
         .from("lesson_completions")
         .select("lesson_id")
-        .in("lesson_id", ls.map((l: any) => l.id))
+        .in("lesson_id", lessonRows.map((l: any) => l.id))
         .eq("user_id", user.id);
       setDone(new Set((cs ?? []).map((x: any) => x.lesson_id)));
     }
@@ -224,7 +224,7 @@ export default function CursoDetalhe() {
       (rs ?? []).forEach((r: any) => { resets[r.slug] = r.progress_reset_at; });
       const { data: lr } = await (supabase as any).from("student_lesson_resets").select("lesson_id,reset_at").eq("user_id", user.id).eq("course_id", id);
       (lr ?? []).forEach((r: any) => {
-        const l = (ls ?? []).find((x: any) => x.id === r.lesson_id);
+        const l = (lessonRows ?? []).find((x: any) => x.id === r.lesson_id);
         lessonTopics((l as any)?.content).forEach(t => {
           const s = slugifyTopic(t);
           if (!resets[s] || new Date(r.reset_at) > new Date(resets[s])) resets[s] = r.reset_at;
