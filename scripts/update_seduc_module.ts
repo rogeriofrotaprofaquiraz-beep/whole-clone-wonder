@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 const supabase = createClient(process.env.VITE_SUPABASE_URL!, process.env.VITE_SUPABASE_ANON_KEY!);
 
 const COURSE_ID = '002e70d6-2c79-4664-b179-945dc25a770e';
+// Módulo 01 — Introdução à Química vinculado e publicado no Lovable.
 
 const topics = [
   {
