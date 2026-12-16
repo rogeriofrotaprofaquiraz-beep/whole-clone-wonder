@@ -762,7 +762,7 @@ export default function AdminMaterial() {
                                 <Button size="sm" variant="outline" onClick={() => setEditing(l)}>
                                   <Pencil size={13} className="mr-1" /> Editar
                                 </Button>
-                                <Button size="sm" variant="outline" onClick={() => deleteLesson(l)} aria-label={`Excluir aula ${l.title}`} title="Excluir módulo"
+                                <Button size="sm" variant="outline" onClick={() => deleteLesson(l)} aria-label={`Excluir aula ${l.title}`} title="Excluir aula/conteúdo"
                                   className="text-red-600 hover:text-red-700 border-red-200 hover:border-red-300">
                                   <Trash2 size={13} />
                                 </Button>
