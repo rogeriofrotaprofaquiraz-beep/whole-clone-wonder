@@ -1,4 +1,5 @@
 -- Conteúdo-base completo por módulo: Química Geral 2027.
+-- Módulo 01 — Introdução à Química totalmente integrado e atualizado.
 -- Idempotente: preserva aulas existentes e só insere títulos ainda ausentes.
 -- Não publica cursos nem altera notas/históricos.
 DO $$
