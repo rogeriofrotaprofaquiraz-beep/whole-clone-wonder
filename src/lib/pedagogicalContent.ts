@@ -69,6 +69,66 @@ export function classifyTopic(title: string): string {
 /* Mapa completo por categoria. Cada bloco foi escrito para ser
    pedagogicamente autoaplicável, sem depender de laboratório especializado. */
 const PACKS: Record<string, Omit<PedagogicalPack, "categoria">> = {
+  "fundamentos-materia": {
+    fundamental: {
+      ideiaCentral: "A materia possui massa e ocupa espaco, apresentando estados fisicos, substancias puras e misturas.",
+      analogia: "Uma salada de frutas e uma mistura heterogenea, enquanto a agua pura e uma substancia com propriedades constantes.",
+      vocabulario: [
+        { termo: "Substancia Pura", explicacao: "Material com composicao fixa e propriedades definidas." },
+        { termo: "Mistura", explicacao: "Combinacao de duas ou mais substancias sem reacao quimica." }
+      ],
+      pratica: {
+        titulo: "Separacao de Misturas",
+        objetivo: "Diferenciar misturas homogeneas e heterogeneas.",
+        materiais: ["Agua", "Oleoo", "Sal", "Areia", "Copos"],
+        passos: ["Misture agua e oleo", "Misture agua e sal", "Observe as fases"],
+        discussao: ["Qual mistura e homogenea?", "Como separar cada componente?"]
+      },
+      perguntas: ["O que e uma substancia simples?", "Como calcular densidade?"]
+    },
+    medio: {
+      aprofundamento: "Estudo detalhado de sistemas materiais, propriedades especificas (densidade, ponto de fusao e ebulicao) e metodos de separacao fisico-quimica.",
+      conexoes: ["Fisica: estados da materia e calorimetria."],
+      exemploResolvido: {
+        enunciado: "Determine a densidade de um bloco de 50g que ocupa 25cm³.",
+        resolucao: ["d = m / V", "d = 50 / 25"],
+        resposta: "2 g/cm³"
+      },
+      questoesVestibular: ["(ENEM) Descreva um metodo de separacao para agua e oleo."],
+      autoavaliacao: ["Sei diferenciar mistura homogenea de heterogenea."]
+    },
+    bnccSugerida: ["EF06CI01", "EM13CNT301"]
+  },
+  "estrutura-atomica": {
+    fundamental: {
+      ideiaCentral: "O atomo e formado por protons, neutrons e eletrons.",
+      analogia: "O nucleo e o sol e os eletrons sao os planetas.",
+      vocabulario: [
+        { termo: "Numero Atomico", explicacao: "Quantidade de protons no nucleo (Z)." },
+        { termo: "Isotopos", explicacao: "Atomos com mesmo Z e massas diferentes." }
+      ],
+      pratica: {
+        titulo: "Montando Modelos Atomicos",
+        objetivo: "Visualizar a distribuicao das particulas subatomicas.",
+        materiais: ["Bolinhas de massa de modelar", "Palitos"],
+        passos: ["Modele protons e neutrons no centro", "Adicione eletrons nas camadas"],
+        discussao: ["O que define o elemento quimico?"]
+      },
+      perguntas: ["O que e um ion?"]
+    },
+    medio: {
+      aprofundamento: "Evolucao dos modelos atomicos de Dalton a Bohr e introducao ao modelo cuantico com numeros cuanticos e distribuicao pelo Diagrama de Pauling.",
+      conexoes: ["Fisica: espectros de emissao."],
+      exemploResolvido: {
+        enunciado: "Escreva a distribuicao do sodio (Z=11).",
+        resolucao: ["1s² 2s² 2p⁶ 3s¹"],
+        resposta: "1s² 2s² 2p⁶ 3s¹"
+      },
+      questoesVestibular: ["(FUVEST) Caracterize isotopos."],
+      autoavaliacao: ["Sei fazer distribuicao eletronica."]
+    },
+    bnccSugerida: ["EF09CI03", "EM13CNT302"]
+  },
   seduc_pedagogia: {
     fundamental: {
       ideiaCentral: "A educação no Ceará busca a equidade e o sucesso do aluno, focando em competências para a vida e cidadania crítica, integrando o saber científico ao cotidiano.",
