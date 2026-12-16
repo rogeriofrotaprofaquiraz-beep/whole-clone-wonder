@@ -13,7 +13,7 @@ BEGIN
 
   WITH lessons(title, module_order, module_title, lesson_order, content) AS (
     VALUES
-    ('Química, sociedade e história',1,'Módulo 01 — Introdução à Química',3,$q$
+    ('Química, sociedade e história',1,'Módulo 01 — Introdução à Química',1,$q$
 # Química, sociedade e história
 ## Objetivos
 - Reconhecer a construção histórica do conhecimento químico.
@@ -35,6 +35,24 @@ Investigue a história de um material presente em casa — vidro, sabão, alumí
 
 ## Habilidade BNCC relacionada
 EM13CNT104 — avaliar benefícios e riscos de materiais e produtos considerando composição, toxicidade e reatividade.
+$q$),
+    ('Áreas da Química e método científico',1,'Módulo 01 — Introdução à Química',2,$q$
+# Áreas da Química e método científico
+## Objetivos
+- Distinguir áreas de estudo da Química.
+- Identificar etapas de uma investigação científica.
+- Avaliar dados e conclusões com senso crítico.
+
+## Conteúdo
+A Química Geral estuda conceitos fundamentais da matéria, suas propriedades e transformações. A Química Orgânica investiga principalmente compostos de carbono; a Inorgânica estuda substâncias como sais, óxidos, ácidos e bases. A Físico-química estuda termodinâmica, cinética e eletroquímica, enquanto a Bioquímica investiga moléculas e processos biológicos.
+
+O método científico envolve observação de fenômenos, formulação de perguntas, levantamento de hipóteses, planejamento e realização de experimentos com controle de variáveis, análise de evidências e formulação de conclusões. Modelos e teorias são propostos e testados continuamente.
+
+## Investigação e segurança
+A segurança em laboratório e no manuseio de produtos exige uso de EPIs, leitura de rótulos, descarte correto de resíduos e conhecimento sobre procedimentos de emergência.
+
+## Habilidade BNCC relacionada
+EM13CNT301 — elaborar hipóteses, controlar variáveis e interpretar resultados experimentais.
 $q$),
     ('Áreas da Química e método científico',1,'Módulo 01 — Introdução à Química',4,$q$
 # Áreas da Química e método científico
