@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 const supabase = createClient(process.env.VITE_SUPABASE_URL!, process.env.VITE_SUPABASE_ANON_KEY!);
 
-const COURSE_ID = 'bea67f55-082c-47a0-844e-dbd59e2386d7';
+const COURSE_ID = '002e70d6-2c79-4664-b179-945dc25a770e';
 
 const topics = [
   {
