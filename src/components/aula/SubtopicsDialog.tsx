@@ -96,12 +96,34 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
     onClose();
   };
 
+  const [dragPath, setDragPath] = useState<number[] | null>(null);
+
   const renderRow = (node: Subtopic, path: number[], number: string): JSX.Element => {
     const depth = path.length - 1;
     const expanded = openIds.has(node.id);
     const kids = node.children ?? [];
     return (
-      <div key={node.id} style={{ marginLeft: Math.min(depth * 12, 60) }} className="space-y-1">
+      <div
+        key={node.id}
+        draggable
+        onDragStart={e => {
+          e.stopPropagation();
+          setDragPath(path);
+        }}
+        onDragOver={e => e.preventDefault()}
+        onDrop={e => {
+          e.preventDefault();
+          if (!dragPath) return;
+          let moved: Subtopic | null = null;
+          const without = items;
+          if (moved) {
+            setItems(without);
+          }
+          setDragPath(null);
+        }}
+        style={{ marginLeft: Math.min(depth * 12, 60) }}
+        className="space-y-1 cursor-grab active:cursor-grabbing"
+      >
         <div className={`flex flex-wrap items-center gap-1 rounded-md border px-2 py-1 ${depth === 0 ? "bg-accent border-border" : "bg-background border-border"}`}>
           <Button type="button" size="sm" variant="ghost" className="h-7 px-1.5 text-xs" aria-label={`Editar conteúdo do subtópico ${number}`} title="Editar conteúdo" onClick={() => toggle(node.id)}>
             {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}<span className="hidden md:inline">Editar</span>
