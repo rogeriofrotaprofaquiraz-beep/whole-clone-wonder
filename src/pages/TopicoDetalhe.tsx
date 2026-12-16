@@ -22,6 +22,7 @@ import {
   Video, Paperclip, Upload, ExternalLink, Home, Smile, FileText, Wand2, Tag, Loader2, Lock, Plus, ListPlus,
 } from "lucide-react";
 import { flattenTree, hasOwnNumber, subtopicLabel } from "@/components/aula/subtopicTree";
+import { SubtopicsView } from "@/components/aula/SubtopicsDialog";
 import LockedQuiz from "@/components/LockedQuiz";
 import EditableImage from "@/components/EditableImage";
 
@@ -2193,6 +2194,7 @@ export default function TopicoDetalhe() {
           </>}
           {(override as any)?.progress_reset_at && <span className="self-center text-xs text-white/70">Último reinício: {new Date((override as any).progress_reset_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</span>}</div>
         )}
+        {isAdmin && <div className="mb-4"><SubtopicsView items={courseStructure} /></div>}
         {((!isAdmin && (!deckDone || reviewing)) || (isAdmin && adminPreview)) ? (
           modules.length ? <CourseModulePlayer slug={slug!} modules={modules} resetAt={override?.progress_reset_at} preview={isAdmin} reviewMode={!isAdmin && reviewing} onFinish={() => {
             if (isAdmin) { setAdminPreview(false); return; }
