@@ -116,6 +116,11 @@ export default function AdminMaterial() {
         .from("course_lessons").select("*").in("course_id", ids).order("order_index");
       const grouped: Record<string, Lesson[]> = {};
       (ls ?? []).forEach((l: any) => { (grouped[l.course_id] ||= []).push(l as Lesson); });
+      Object.values(grouped).forEach(items => items.sort((a, b) =>
+        (a.module_order ?? Number.MAX_SAFE_INTEGER) - (b.module_order ?? Number.MAX_SAFE_INTEGER) ||
+        (a.lesson_order ?? a.order_index) - (b.lesson_order ?? b.order_index) ||
+        a.order_index - b.order_index
+      ));
       setLessonsByCourse(grouped);
 
       const [{ data: en }, { data: dn }] = await Promise.all([
@@ -269,7 +274,7 @@ export default function AdminMaterial() {
     const existing = lessonsByCourse[courseId] || [];
     const nextOrder = existing.length ? Math.max(...existing.map(l => l.order_index)) + 1 : 1;
     const { data, error } = await supabase.from("course_lessons").insert({
-      course_id: courseId, title: `Novo módulo ${nextOrder}`, content: "",
+      course_id: courseId, title: `Nova aula ${nextOrder}`, content: "",
       order_index: nextOrder, xp_reward: 10, coin_reward: 5,
     }).select().single();
     if (error) { toast.error(error.message); return; }
@@ -280,13 +285,13 @@ export default function AdminMaterial() {
   };
 
   const deleteLesson = async (lesson: Lesson) => {
-    if (!confirm(`Excluir o módulo "${lesson.title}"?`)) return;
+    if (!confirm(`Excluir a aula/conteúdo "${lesson.title}"?`)) return;
     const { error } = await supabase.from("course_lessons").delete().eq("id", lesson.id);
     if (error) { toast.error(error.message); return; }
     setLessonsByCourse(prev => ({
       ...prev, [lesson.course_id]: (prev[lesson.course_id] || []).filter(l => l.id !== lesson.id),
     }));
-    toast.success("Módulo excluído");
+    toast.success("Aula/conteúdo excluído");
   };
 
   // ===== Tópicos (linhas com marcador no conteúdo da aula) =====
@@ -598,7 +603,7 @@ export default function AdminMaterial() {
                           <option value="olimpiada">🏅 Olimpíada</option>
                           {!["fundamental","medio","olimpiada"].includes(c.level) && <option value={c.level}>{c.level}</option>}
                         </select>
-                        <Badge variant="outline">{ls.length} módulos</Badge>
+                        <Badge variant="outline">{ls.length} aulas/conteúdos</Badge>
                         <Badge variant="outline"><Users size={11} className="mr-1" />{st.enroll}</Badge>
                         <Badge variant="outline"><CheckCircle2 size={11} className="mr-1" />{st.done} concluídas</Badge>
                       </div>
@@ -640,7 +645,7 @@ export default function AdminMaterial() {
 
                     <div className="flex flex-wrap gap-2 mb-3">
                       <Button size="sm" onClick={() => addLesson(c.id)} className="bg-[#059669] hover:bg-[#047857]">
-                        <Plus size={14} className="mr-1" /> Novo módulo
+                        <Plus size={14} className="mr-1" /> Nova aula / conteúdo
                       </Button>
                       <Button size="sm" variant="outline" onClick={() => setCourseForm({
                         id: c.id, title: c.title, description: c.description ?? "", area: c.area, level: c.level, hours: c.hours ?? 40,
@@ -716,8 +721,33 @@ export default function AdminMaterial() {
                       <p className="text-sm text-slate-500 italic">Nenhum módulo cadastrado.</p>
                     ) : (
                       <div className="space-y-2">
-                        {ls.map((l) => (
-                          <div key={l.id} className="border rounded-lg p-3 bg-slate-50/60">
+                        {ls.map((l, lessonIndex) => {
+                          const moduleKey = l.module_order != null
+                            ? `${l.module_order}|${l.module_title ?? ""}`
+                            : "unassigned";
+                          const previous = ls[lessonIndex - 1];
+                          const previousKey = previous
+                            ? previous.module_order != null
+                              ? `${previous.module_order}|${previous.module_title ?? ""}`
+                              : "unassigned"
+                            : null;
+                          const startsModule = moduleKey !== previousKey;
+                          const moduleHeading = l.module_order != null
+                            ? `MÓDULO ${String(l.module_order).padStart(2, "0")} — ${l.module_title || "Sem título"}`
+                            : "CONTEÚDOS AINDA NÃO VINCULADOS A UM MÓDULO";
+                          return (
+                          <div key={l.id}>
+                            {startsModule && (
+                              <div className="mt-4 mb-2 px-3 py-2 rounded-lg bg-violet-100 border border-violet-200 text-[#4C1D95]">
+                                <div className="text-xs font-black tracking-wide">{moduleHeading}</div>
+                                <div className="text-[10px] opacity-75">
+                                  {ls.filter(item => (item.module_order != null
+                                    ? `${item.module_order}|${item.module_title ?? ""}`
+                                    : "unassigned") === moduleKey).length} aula(s)/conteúdo(s)
+                                </div>
+                              </div>
+                            )}
+                          <div className="border rounded-lg p-3 bg-slate-50/60">
                             <div className="flex items-start gap-3">
                               <div className="w-8 h-8 rounded-lg bg-[#4C1D95] text-white font-black flex items-center justify-center shrink-0 text-sm">{l.order_index}</div>
                               <div className="flex-1 min-w-0">
@@ -732,7 +762,7 @@ export default function AdminMaterial() {
                                 <Button size="sm" variant="outline" onClick={() => setEditing(l)}>
                                   <Pencil size={13} className="mr-1" /> Editar
                                 </Button>
-                                <Button size="sm" variant="outline" onClick={() => deleteLesson(l)} aria-label={`Excluir módulo ${l.title}`} title="Excluir módulo"
+                                <Button size="sm" variant="outline" onClick={() => deleteLesson(l)} aria-label={`Excluir aula ${l.title}`} title="Excluir aula/conteúdo"
                                   className="text-red-600 hover:text-red-700 border-red-200 hover:border-red-300">
                                   <Trash2 size={13} />
                                 </Button>
@@ -820,7 +850,9 @@ export default function AdminMaterial() {
                               );
                             })()}
                           </div>
-                        ))}
+                          </div>
+                          );
+                        })}
                       </div>
                     )}
                   </AccordionContent>
