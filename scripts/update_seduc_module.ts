@@ -47,14 +47,17 @@ const topics = [
 ];
 
 async function run() {
-  console.log("Iniciando atualização dos tópicos do Módulo 00...");
+  console.log("Iniciando atualização dos tópicos do Módulo 01...");
   
   for (const t of topics) {
     const { error } = await supabase
       .from('course_lessons')
       .update({
         title: t.title,
-        content: t.content
+        content: t.content,
+        module_title: 'Módulo 01 — Introdução à Química',
+        module_order: 1,
+        lesson_order: t.order_index
       })
       .eq('course_id', COURSE_ID)
       .eq('order_index', t.order_index);
