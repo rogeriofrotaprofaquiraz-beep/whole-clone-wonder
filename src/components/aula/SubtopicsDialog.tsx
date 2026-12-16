@@ -108,21 +108,58 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
         draggable
         onDragStart={e => {
           e.stopPropagation();
+          e.dataTransfer.setData("text/plain", JSON.stringify(path));
           setDragPath(path);
         }}
         onDragOver={e => e.preventDefault()}
         onDrop={e => {
           e.preventDefault();
-          if (!dragPath) return;
-          let moved: Subtopic | null = null;
-          const without = items;
-          if (moved) {
-            setItems(without);
-          }
+          e.stopPropagation();
+          if (!dragPath || JSON.stringify(dragPath) === JSON.stringify(path)) return;
+          
+          // Move node from dragPath to path position
+          let targetList = [...items];
+          let sourceNode: Subtopic | null = null;
+          
+          // Helper to extract & remove
+          const extractNode = (list: Subtopic[], currPath: number[]): Subtopic[] => {
+            if (currPath.length === 1) {
+              sourceNode = list[currPath[0]];
+              return list.filter((_, idx) => idx !== currPath[0]);
+            }
+            return list.map((item, idx) => {
+              if (idx === currPath[0] && item.children) {
+                return { ...item, children: extractNode(item.children, currPath.slice(1)) };
+              }
+              return item;
+            });
+          };
+          
+          const cleanedList = extractNode(targetList, dragPath);
+          if (!sourceNode) return;
+          
+          // Helper to insert at path
+          const insertAt = (list: Subtopic[], targetPath: number[], nodeToInsert: Subtopic): Subtopic[] => {
+            if (targetPath.length === 1) {
+              const copy = [...list];
+              copy.splice(targetPath[0] + 1, 0, nodeToInsert);
+              return copy;
+            }
+            return list.map((item, idx) => {
+              if (idx === targetPath[0] && item.children) {
+                return { ...item, children: insertAt(item.children, targetPath.slice(1), nodeToInsert) };
+              }
+              return item;
+            });
+          };
+          
+          const finalTree = insertAt(cleanedList, path, sourceNode);
+          setItems(finalTree);
           setDragPath(null);
+          toast.success("Subtópico reordenado com sucesso!");
         }}
         style={{ marginLeft: Math.min(depth * 12, 60) }}
-        className="space-y-1 cursor-grab active:cursor-grabbing"
+        className="space-y-1"
       >
         <div className={`flex flex-wrap items-center gap-1 rounded-md border px-2 py-1 ${depth === 0 ? "bg-accent border-border" : "bg-background border-border"}`}>
           <Button type="button" size="sm" variant="ghost" className="h-7 px-1.5 text-xs" aria-label={`Editar conteúdo do subtópico ${number}`} title="Editar conteúdo" onClick={() => toggle(node.id)}>
@@ -135,6 +172,9 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
           {node.moduleStart && <Input aria-label={`Nome do módulo no subtópico ${number}`} className="h-8 w-48" placeholder="Nome do módulo" value={node.moduleTitle ?? ""} onChange={event => setItems(current => updateNode(current, path, { moduleTitle: event.target.value }))} />}
           <Button size="icon" variant="ghost" className="h-7 w-7" title="Adicionar subnível dentro" onClick={() => insertChild(path)}><CornerDownRight size={14} /></Button>
           <Button size="icon" variant="ghost" className="h-7 w-7" title="Adicionar item abaixo" onClick={() => insertSibling(path)}><Plus size={14} /></Button>
+          <div draggable={true} onDragStart={e => { e.stopPropagation(); setDragPath(path); }} className="cursor-grab active:cursor-grabbing inline-flex items-center text-muted-foreground p-1 hover:text-foreground" title="Clique e arraste para mover">
+            <ArrowUp size={12} className="mr-[-4px]" /><ArrowDown size={12} />
+          </div>
           <Button size="icon" variant="ghost" className="h-7 w-7" title="Subir" onClick={() => setItems(l => moveNode(l, path, -1))}><ArrowUp size={14} /></Button>
           <Button size="icon" variant="ghost" className="h-7 w-7" title="Descer" onClick={() => setItems(l => moveNode(l, path, 1))}><ArrowDown size={14} /></Button>
           <Button size="icon" variant="ghost" className="h-7 w-7" title="Virar subnível do item acima" disabled={path[path.length - 1] === 0} onClick={() => setItems(l => indentNode(l, path))}><IndentIncrease size={14} /></Button>
