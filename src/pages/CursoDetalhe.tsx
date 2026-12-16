@@ -188,6 +188,20 @@ export default function CursoDetalhe() {
   const [scores, setScores] = useState<Record<string, number>>({});
   const [isAdmin, setIsAdmin] = useState(false);
 
+  const [bgMode, setBgMode] = useState<"gradient" | "texture" | "custom">(() => {
+    return localStorage.getItem(`course_bg_${id}`) || "gradient";
+  });
+  const [customBgUrl, setCustomBgUrl] = useState(() => localStorage.getItem(`course_bg_url_${id}`) || "");
+
+  useEffect(() => {
+    if (course?.title && course.title.toLowerCase().includes("química geral")) {
+      if (!localStorage.getItem(`course_bg_${id}`)) {
+        setBgMode("texture");
+        setCustomBgUrl("/uploads/1797463327521-0-image.png");
+      }
+    }
+  }, [course?.title, id]);
+
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setUser(data.user));
@@ -296,8 +310,21 @@ export default function CursoDetalhe() {
     </div>;
   }
 
+  const isChemistryGeneral = course?.title?.toLowerCase().includes("química geral");
+  const activeBgStyle = bgMode === "texture" || isChemistryGeneral ? {
+    backgroundImage: `linear-gradient(to bottom, rgba(15, 23, 42, 0.85), rgba(15, 23, 42, 0.95)), url('${customBgUrl || "/uploads/1797463327521-0-image.png"}')`,
+    backgroundSize: "cover",
+    backgroundPosition: "center",
+    backgroundAttachment: "fixed"
+  } : bgMode === "custom" && customBgUrl ? {
+    backgroundImage: `linear-gradient(to bottom, rgba(15, 23, 42, 0.85), rgba(15, 23, 42, 0.95)), url('${customBgUrl}')`,
+    backgroundSize: "cover",
+    backgroundPosition: "center",
+    backgroundAttachment: "fixed"
+  } : {};
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-[#4C1D95] to-slate-900 p-4">
+    <div className="min-h-screen text-emerald-300 font-semibold p-4 relative transition-all duration-500" style={activeBgStyle}>
       <div className="max-w-5xl mx-auto py-6">
         <Link to={backTo} className={`inline-flex items-center gap-2 mb-4 ${editingPreview ? "rounded-md bg-slate-900 px-4 py-2 font-semibold text-white hover:bg-slate-800" : "text-white/80 hover:text-white"}`}>
           <ArrowLeft size={18} /> {editingPreview ? "Fechar visualização e voltar à edição" : "Cursos"}

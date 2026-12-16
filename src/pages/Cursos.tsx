@@ -105,7 +105,7 @@ export default function Cursos() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-[#4C1D95] to-slate-900 p-4">
+    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-purple-950 to-slate-950 p-4">
       <div className="max-w-5xl mx-auto py-6">
         <div className="flex items-center justify-between mb-6 text-white">
           <Link to="/" className="inline-flex items-center gap-2 text-white/80 hover:text-white">
@@ -147,7 +147,7 @@ export default function Cursos() {
                       {m.emoji}
                     </div>
                     <div className="flex-1">
-                      <h3 className="font-black text-lg leading-tight">{c.title}</h3>
+                      <h3 className="font-black text-lg leading-tight text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-fuchsia-200 to-amber-200 drop-shadow-[0_0_10px_rgba(56,189,248,0.4)]">{c.title}</h3>
                       <div className="flex gap-1 mt-1 flex-wrap">
                         <Badge variant="secondary">{m.label}</Badge>
                         <Badge variant="outline">{c.level}</Badge>
