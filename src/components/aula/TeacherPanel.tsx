@@ -197,16 +197,16 @@ export function TeacherPanel({ userId, view = "gestao" }: { userId: string; view
       <Tabs value={view === "partidas" ? "partidas" : undefined} defaultValue="disciplinas" className="space-y-4">
         <TabsList className={view === "partidas" ? "hidden" : "grid grid-cols-3 h-auto w-full"}>
           <TabsTrigger value="disciplinas" className="py-2 font-bold">📚 Central de Disciplinas</TabsTrigger>
+          <TabsTrigger value="aula" className="py-2 font-bold">📄 Criar Conteúdo de Aula</TabsTrigger>
           <TabsTrigger value="banco" className="py-2 font-bold">🗃️ Banco de Questões</TabsTrigger>
-          <TabsTrigger value="aula" className="py-2 font-bold">📄 Gerar pela aula</TabsTrigger>
         </TabsList>
 
       <TabsContent value="disciplinas" className="space-y-4">
         <Card className="p-6">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="text-lg font-bold">Central de Disciplinas</h3>
-              <p className="text-xs text-muted-foreground">Gerenciamento pedagógico centralizado por disciplina e conteúdos vinculados.</p>
+              <h3 className="text-lg font-bold">Central de Disciplinas & Conteúdos de Aula</h3>
+              <p className="text-xs text-muted-foreground">Gerenciamento pedagógico centralizado por disciplina, tópicos de aula e banco de questões integrado.</p>
             </div>
             <Button size="sm" onClick={() => setDiscDialog(true)}>＋ Nova Disciplina</Button>
           </div>
@@ -218,11 +218,11 @@ export function TeacherPanel({ userId, view = "gestao" }: { userId: string; view
                     <span className="w-3 h-3 rounded-full shrink-0" style={{ background: d.color }} />
                     <h4 className="font-bold text-base">{d.label}</h4>
                   </div>
-                  <p className="text-xs text-muted-foreground">{(d.topics?.length ?? 0)} tópicos cadastrados · {discStats[d.key] ?? 0} questões</p>
+                  <p className="text-xs text-muted-foreground">{(d.topics?.length ?? 0)} tópicos cadastrados · {discStats[d.key] ?? 0} questões no banco</p>
                 </div>
-                <div className="flex items-center gap-2 pt-2 border-t">
-                  <Button size="sm" className="flex-1" onClick={() => navigate(`/professor/disciplina/${d.key}`)}>Acessar Disciplina</Button>
-                  <Button size="sm" variant="outline" onClick={() => { setOpenDisc(d); }}>Detalhes</Button>
+                <div className="flex flex-wrap items-center gap-2 pt-2 border-t">
+                  <Button size="sm" className="flex-1" onClick={() => { setDiscKey(d.key); setArea(d.area as AreaValue); setTopic(""); setOpenDisc(d); }}>Gerenciar Tópicos & Aulas</Button>
+                  <Button size="sm" variant="secondary" onClick={() => navigate(`/professor/disciplina/${d.key}`)}>Abrir Curso</Button>
                 </div>
               </div>
             ))}
