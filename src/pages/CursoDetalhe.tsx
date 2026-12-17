@@ -328,6 +328,7 @@ export default function CursoDetalhe() {
             <div className="flex gap-2">
               <Button size="sm" variant="secondary" onClick={() => updateBg("gradient")}>Gradiente</Button>
               <Button size="sm" variant="secondary" onClick={() => updateBg("texture", "/uploads/1797463327521-0-image.png")}>Textura</Button>
+              <Button size="sm" variant="outline" onClick={() => toast.info("Funcionalidade de vinculação de conteúdos não implementada no backend")}>Vincular Conteúdos</Button>
             </div>
           )}
         </div>
