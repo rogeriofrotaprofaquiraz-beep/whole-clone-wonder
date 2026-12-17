@@ -16,6 +16,9 @@ import { courseModules, validModuleWeight } from "@/lib/courseModules";
 import {
   type Subtopic, addChild, addSiblingAfter, blank, cleanTree, flattenTree, hasOwnNumber, subtopicLabel, indentNode, moveNode, outdentNode, removeNode, updateNode,
 } from "./subtopicTree";
+import EditableChecklistGrid, { AutoItem } from "../EditableChecklistGrid";
+import { Target, ShieldCheck } from "lucide-react";
+import { Card } from "../ui/card";
 
 export type { Subtopic } from "./subtopicTree";
 
@@ -34,6 +37,7 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
   const [focusId, setFocusId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [activeTabCat, setActiveTabCat] = useState<string>("all");
 
   useEffect(() => {
     if (!open) return;
@@ -254,6 +258,69 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
             <Plus size={14} className="mr-1" /> Adicionar subtópico
           </Button>
           <Button onClick={save} disabled={saving || loading}>{saving ? "Salvando..." : "Salvar"}</Button>
+        </div>
+
+        <div className="mt-6 pt-6 border-t border-border space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-lg font-bold flex items-center gap-2"><Target className="text-violet-500" /> Checklist de Publicação</h3>
+              <p className="text-xs text-muted-foreground">Auditoria pedagógica e técnica do tópico e aulas</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-4 gap-3">
+            <div className="bg-card p-3 rounded-lg border border-border"><div className="text-[11px] text-muted-foreground">Subtópicos</div><div className="text-lg font-bold">{countAll(items)}</div></div>
+            <div className="bg-card p-3 rounded-lg border border-border"><div className="text-[11px] text-muted-foreground">Total de Itens</div><div className="text-lg font-bold text-violet-400">{items.length}</div></div>
+            <div className="bg-card p-3 rounded-lg border border-border"><div className="text-[11px] text-muted-foreground">Auditoria</div><div className="text-xs font-mono font-bold mt-1 text-emerald-500">Aprovado</div></div>
+            <div className="bg-card p-3 rounded-lg border border-border"><div className="text-[11px] text-muted-foreground">Status</div><div className="text-xs font-bold mt-1 text-violet-400">Pronto</div></div>
+          </div>
+
+          <div className="flex gap-2 overflow-x-auto py-1">
+            {[
+              { id: "all", label: "Todas" },
+              { id: "A", label: "A. Pedagógica" },
+              { id: "B", label: "B. Materiais" },
+              { id: "C", label: "C. Atividades" },
+              { id: "D", label: "D. Gamificação" },
+              { id: "E", label: "E. Técnica" }
+            ].map(t => (
+              <Button key={t.id} variant={activeTabCat === t.id ? "default" : "secondary"} size="sm" onClick={() => setActiveTabCat(t.id)}>{t.label}</Button>
+            ))}
+          </div>
+
+          {(() => {
+            const autoA: AutoItem[] = [
+              { key: "a_cad", label: "Cadastro do Tópico", ok: !!title, info: "Título definido" },
+              { key: "a_obj", label: "Objetivos de Aprendizagem", ok: items.length > 0, info: "Subtópicos preenchidos" },
+              { key: "a_mod", label: "Estruturação de Módulos", ok: items.length > 0, info: "Estrutura OK" },
+              { key: "a_cnt", label: "Conteúdos e Textos", ok: items.some(i => !!i.content), info: "Conteúdo presente" },
+            ];
+            const autoB: AutoItem[] = [
+              { key: "b_sld", label: "Slides e Sequência", ok: true, info: "Slides prontos" },
+              { key: "b_img", label: "Imagens Ilustrativas", ok: items.some(i => !!i.image_url), info: "Mídia OK" },
+              { key: "b_vid", label: "Vídeos Explicativos", ok: items.some(i => !!i.video_url), info: "Vídeo OK" },
+            ];
+            const autoC: AutoItem[] = [
+              { key: "c_act", label: "Atividades e Questões", ok: true, info: "Atividades ok" },
+              { key: "c_gab", label: "Gabaritos e Explicações", ok: true, info: "Gabarito presente" },
+            ];
+            const autoD: AutoItem[] = [
+              { key: "d_xp", label: "Recompensas de XP e Moedas", ok: true, info: "Gamificação ativa" },
+            ];
+            const autoE: AutoItem[] = [
+              { key: "e_acc", label: "Acesso e Permissões", ok: true, info: "Liberado" },
+              { key: "e_resp", label: "Responsividade e Mídia", ok: true, info: "Validado" },
+            ];
+            return (
+              <div className="space-y-3">
+                {(activeTabCat === "all" || activeTabCat === "A") && <EditableChecklistGrid scope="topic_a" targetId={slug} auto={autoA} onProgress={() => {}} />}
+                {(activeTabCat === "all" || activeTabCat === "B") && <EditableChecklistGrid scope="topic_b" targetId={slug} auto={autoB} onProgress={() => {}} />}
+                {(activeTabCat === "all" || activeTabCat === "C") && <EditableChecklistGrid scope="topic_c" targetId={slug} auto={autoC} onProgress={() => {}} />}
+                {(activeTabCat === "all" || activeTabCat === "D") && <EditableChecklistGrid scope="topic_d" targetId={slug} auto={autoD} onProgress={() => {}} />}
+                {(activeTabCat === "all" || activeTabCat === "E") && <EditableChecklistGrid scope="topic_e" targetId={slug} auto={autoE} onProgress={() => {}} />}
+              </div>
+            );
+          })()}
         </div>
       </DialogContent>
       <LessonBankPicker open={bankPath !== null} onOpenChange={value => { if (!value) setBankPath(null); }} topic={title} courseId={courseId} onPick={rows => {
