@@ -30,7 +30,7 @@ type Course = {
   area: string; level: string; published: boolean; edit_complete?: boolean; reviewed?: boolean; created_at: string;
   updated_at?: string | null;
   image_url?: string | null; slide_url?: string | null;
-  hours?: number; discipline_key?: string | null;
+  hours?: number; discipline_key?: string | null; color?: string | null;
 };
 type CourseForm = { id?: string; title: string; description: string; area: string; level: string; hours: number };
 
