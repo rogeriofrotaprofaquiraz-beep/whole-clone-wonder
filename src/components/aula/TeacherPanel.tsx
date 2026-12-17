@@ -221,7 +221,7 @@ export function TeacherPanel({ userId, view = "gestao" }: { userId: string; view
                   <p className="text-xs text-muted-foreground">{(d.topics?.length ?? 0)} tópicos cadastrados · {discStats[d.key] ?? 0} questões no banco</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 pt-2 border-t">
-                  <Button size="sm" className="flex-1" onClick={() => { setDiscKey(d.key); setArea(d.area as AreaValue); setTopic(""); setOpenDisc(d); }}>Gerenciar Tópicos & Aulas</Button>
+                  <Button size="sm" className="flex-1" onClick={() => navigate(`/professor/disciplina/${d.key}/topicos`)}>Gerenciar Tópicos & Aulas</Button>
                   <Button size="sm" variant="secondary" onClick={() => navigate(`/professor/disciplina/${d.key}`)}>Abrir Curso</Button>
                 </div>
               </div>
