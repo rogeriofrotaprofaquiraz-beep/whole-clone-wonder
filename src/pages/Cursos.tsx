@@ -20,6 +20,7 @@ type Course = {
   level: string;
   cover_url: string | null;
   hours: number;
+  color?: string;
 };
 
 export default function Cursos() {
