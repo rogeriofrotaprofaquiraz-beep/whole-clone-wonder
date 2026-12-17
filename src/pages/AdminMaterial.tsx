@@ -684,7 +684,7 @@ export default function AdminMaterial() {
                           <ImageIcon size={13} /> Imagem do módulo
                         </div>
                         {c.image_url && (
-                          <img src={c.image_url} alt="" className="max-h-32 rounded border mb-2" />
+                          <img src={c.image_url} alt="" className="max-h-32 rounded border mb-2 bg-slate-700/80 object-cover" />
                         )}
                         <div className="flex gap-2 flex-wrap">
                           <label className="cursor-pointer inline-flex items-center gap-1 text-xs px-3 py-1.5 rounded-md bg-white border hover:bg-slate-50">
