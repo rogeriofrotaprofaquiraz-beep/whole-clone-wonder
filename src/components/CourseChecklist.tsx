@@ -71,11 +71,11 @@ export default function CourseChecklist({ courseId, lessons }: { courseId: strin
           <Button key={t.id} variant={activeTabCat === t.id ? "default" : "secondary"} size="sm" onClick={() => setActiveTabCat(t.id)}>{t.label}</Button>
         ))}
       </div>
-      {(activeTabCat === "all" || activeTabCat === "A") && <EditableChecklistGrid scope="course_a" targetId={courseId} auto={catA} onProgress={() => {}} />}
-      {(activeTabCat === "all" || activeTabCat === "B") && <EditableChecklistGrid scope="course_b" targetId={courseId} auto={catB} onProgress={() => {}} />}
-      {(activeTabCat === "all" || activeTabCat === "C") && <EditableChecklistGrid scope="course_c" targetId={courseId} auto={catC} onProgress={() => {}} />}
-      {(activeTabCat === "all" || activeTabCat === "D") && <EditableChecklistGrid scope="course_d" targetId={courseId} auto={catD} onProgress={() => {}} />}
-      {(activeTabCat === "all" || activeTabCat === "E") && <EditableChecklistGrid scope="course_e" targetId={courseId} auto={catE} onProgress={() => {}} />}
+      {(activeTabCat === "all" || activeTabCat === "A") && <EditableChecklistGrid scope="course_a" targetId={courseId} auto={catA} onProgress={() => {}} onOpenItem={(key, label) => { toast.info(`Item do checklist selecionado: ${label}`); }} />}
+      {(activeTabCat === "all" || activeTabCat === "B") && <EditableChecklistGrid scope="course_b" targetId={courseId} auto={catB} onProgress={() => {}} onOpenItem={(key, label) => { toast.info(`Item do checklist selecionado: ${label}`); }} />}
+      {(activeTabCat === "all" || activeTabCat === "C") && <EditableChecklistGrid scope="course_c" targetId={courseId} auto={catC} onProgress={() => {}} onOpenItem={(key, label) => { toast.info(`Item do checklist selecionado: ${label}`); }} />}
+      {(activeTabCat === "all" || activeTabCat === "D") && <EditableChecklistGrid scope="course_d" targetId={courseId} auto={catD} onProgress={() => {}} onOpenItem={(key, label) => { toast.info(`Item do checklist selecionado: ${label}`); }} />}
+      {(activeTabCat === "all" || activeTabCat === "E") && <EditableChecklistGrid scope="course_e" targetId={courseId} auto={catE} onProgress={() => {}} onOpenItem={(key, label) => { toast.info(`Item do checklist selecionado: ${label}`); }} />}
     </Card>
   );
 }
