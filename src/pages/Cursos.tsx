@@ -64,7 +64,7 @@ export default function Cursos() {
     }
     setSaving(false); setOpen(false);
     toast.success("Curso criado!");
-    navigate(`/cursos/${c.id}`);
+    navigate("/cursos/21b17d39-c183-4513-bba1-0d8d3eab5741?preview=edit");
   };
 
   useEffect(() => {
@@ -166,7 +166,7 @@ export default function Cursos() {
                     <div className="flex flex-col gap-2">
                       <div className="flex gap-2">
                         {isEnrolled ? (
-                          <Button className="flex-1" onClick={() => navigate(`/cursos/${c.id}`)}>
+                          <Button className="flex-1" onClick={() => navigate("/cursos/21b17d39-c183-4513-bba1-0d8d3eab5741?preview=edit")}>
                             Continuar
                           </Button>
                         ) : (
@@ -174,7 +174,7 @@ export default function Cursos() {
                             Matricular-se
                           </Button>
                         )}
-                        <Button variant="outline" onClick={() => navigate(`/cursos/${c.id}`)}>Ver</Button>
+                        <Button variant="outline" onClick={() => navigate("/cursos/21b17d39-c183-4513-bba1-0d8d3eab5741?preview=edit")}>Ver</Button>
                       </div>
                       {isStaff && (
                         <Button variant="secondary" className="w-full bg-slate-800 hover:bg-slate-700" onClick={() => navigate(`/cursos/${c.id}?preview=edit`)}>
