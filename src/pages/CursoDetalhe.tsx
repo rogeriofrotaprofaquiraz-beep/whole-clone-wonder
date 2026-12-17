@@ -189,18 +189,18 @@ export default function CursoDetalhe() {
   const [isAdmin, setIsAdmin] = useState(false);
 
   const [bgMode, setBgMode] = useState<"gradient" | "texture" | "custom">(() => {
-    return localStorage.getItem(`course_bg_${id}`) || "gradient";
+    return (localStorage.getItem(`course_bg_${id}`) as any) || "gradient";
   });
   const [customBgUrl, setCustomBgUrl] = useState(() => localStorage.getItem(`course_bg_url_${id}`) || "");
 
-  useEffect(() => {
-    if (course?.title && course.title.toLowerCase().includes("química geral")) {
-      if (!localStorage.getItem(`course_bg_${id}`)) {
-        setBgMode("texture");
-        setCustomBgUrl("/uploads/1797463327521-0-image.png");
-      }
+  const updateBg = (mode: "gradient" | "texture" | "custom", url?: string) => {
+    setBgMode(mode);
+    localStorage.setItem(`course_bg_${id}`, mode);
+    if (url !== undefined) {
+      setCustomBgUrl(url);
+      localStorage.setItem(`course_bg_url_${id}`, url);
     }
-  }, [course?.title, id]);
+  };
 
 
   useEffect(() => {
@@ -310,14 +310,8 @@ export default function CursoDetalhe() {
     </div>;
   }
 
-  const isChemistryGeneral = course?.title?.toLowerCase().includes("química geral");
-  const activeBgStyle = bgMode === "texture" || isChemistryGeneral ? {
+  const activeBgStyle = bgMode === "texture" || (bgMode === "custom" && customBgUrl) ? {
     backgroundImage: `linear-gradient(to bottom, rgba(15, 23, 42, 0.85), rgba(15, 23, 42, 0.95)), url('${customBgUrl || "/uploads/1797463327521-0-image.png"}')`,
-    backgroundSize: "cover",
-    backgroundPosition: "center",
-    backgroundAttachment: "fixed"
-  } : bgMode === "custom" && customBgUrl ? {
-    backgroundImage: `linear-gradient(to bottom, rgba(15, 23, 42, 0.85), rgba(15, 23, 42, 0.95)), url('${customBgUrl}')`,
     backgroundSize: "cover",
     backgroundPosition: "center",
     backgroundAttachment: "fixed"
@@ -326,15 +320,23 @@ export default function CursoDetalhe() {
   return (
     <div className="min-h-screen text-emerald-300 font-semibold p-4 relative transition-all duration-500" style={activeBgStyle}>
       <div className="max-w-5xl mx-auto py-6">
-        <Link to={backTo} className={`inline-flex items-center gap-2 mb-4 ${editingPreview ? "rounded-md bg-slate-900 px-4 py-2 font-semibold text-white hover:bg-slate-800" : "text-white/80 hover:text-white"}`}>
-          <ArrowLeft size={18} /> {editingPreview ? "Fechar visualização e voltar à edição" : "Cursos"}
-        </Link>
+        <div className="flex items-center justify-between mb-4">
+          <Link to={backTo} className={`inline-flex items-center gap-2 ${editingPreview ? "rounded-md bg-slate-900 px-4 py-2 font-semibold text-white hover:bg-slate-800" : "text-white/80 hover:text-white"}`}>
+            <ArrowLeft size={18} /> {editingPreview ? "Fechar visualização e voltar à edição" : "Cursos"}
+          </Link>
+          {isAdmin && (
+            <div className="flex gap-2">
+              <Button size="sm" variant="secondary" onClick={() => updateBg("gradient")}>Gradiente</Button>
+              <Button size="sm" variant="secondary" onClick={() => updateBg("texture", "/uploads/1797463327521-0-image.png")}>Textura</Button>
+            </div>
+          )}
+        </div>
 
         {editingPreview && <div role="status" className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"><strong>Visualizando a disciplina:</strong> {course.title}. Ao fechar, você voltará à edição.</div>}
 
         <CourseChecklist courseId={course.id} lessons={lessons as any} />
 
-        <Card className="p-6 mb-6" style={{ background: `linear-gradient(135deg, ${m!.color}, #1e293b)`, color: "#fff", border: 0 }}>
+        <Card className="p-6 mb-6" style={{ background: bgMode === "gradient" ? `linear-gradient(135deg, ${m!.color}, #1e293b)` : "rgba(255,255,255,0.1)", color: "#fff", border: 0, backdropFilter: bgMode !== "gradient" ? "blur(8px)" : "none" }}>
           <div className="flex items-start gap-4">
             <div className="text-5xl">{m!.emoji}</div>
             <div className="flex-1">
