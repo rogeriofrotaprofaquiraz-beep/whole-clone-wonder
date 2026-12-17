@@ -93,7 +93,7 @@ const ElementCard = ({ element }: { element: PeriodicElement }) => {
       <div className={`
         aspect-[2/3] w-full rounded-[2rem] mb-6 flex items-start justify-center overflow-hidden relative group/img
         border-2 border-white/10 shadow-[0_0_40px_rgba(0,0,0,0.8)]
-        ${isGas ? 'bg-gradient-to-b from-blue-900/40 via-slate-900 to-black' : 'bg-slate-950'}
+        ${isGas ? 'bg-gradient-to-b from-slate-800/60 via-slate-800 to-slate-900' : 'bg-slate-800'}
       `}>
         {/* Floating Animation for Heros */}
         <div className="w-full h-full transition-all duration-1000 group-hover/img:scale-105">
