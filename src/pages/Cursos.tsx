@@ -160,18 +160,25 @@ export default function Cursos() {
                   {c.description && (
                     <p className="text-sm text-slate-600 mb-4 line-clamp-3">{c.description}</p>
                   )}
-                  <div className="flex gap-2">
-                    {isEnrolled ? (
-                      <Button className="flex-1" onClick={() => navigate(`/cursos/${c.id}`)}>
-                        Continuar
-                      </Button>
-                    ) : (
-                      <Button className="flex-1 bg-[#059669] hover:bg-[#047857]" onClick={() => enroll(c.id)}>
-                        Matricular-se
-                      </Button>
-                    )}
-                    <Button variant="outline" onClick={() => navigate(`/cursos/${c.id}`)}>Ver</Button>
-                  </div>
+                    <div className="flex flex-col gap-2">
+                      <div className="flex gap-2">
+                        {isEnrolled ? (
+                          <Button className="flex-1" onClick={() => navigate(`/cursos/${c.id}`)}>
+                            Continuar
+                          </Button>
+                        ) : (
+                          <Button className="flex-1 bg-[#059669] hover:bg-[#047857]" onClick={() => enroll(c.id)}>
+                            Matricular-se
+                          </Button>
+                        )}
+                        <Button variant="outline" onClick={() => navigate(`/cursos/${c.id}`)}>Ver</Button>
+                      </div>
+                      {isStaff && (
+                        <Button variant="secondary" className="w-full bg-slate-800 hover:bg-slate-700" onClick={() => navigate(`/cursos/${c.id}?preview=edit`)}>
+                          Gerenciar Tópicos & Aulas
+                        </Button>
+                      )}
+                    </div>
                 </Card>
               );
             })}
