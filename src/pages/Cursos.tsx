@@ -37,7 +37,7 @@ export default function Cursos() {
   const [isStaff, setIsStaff] = useState(false);
   const [allCourses, setAllCourses] = useState<Course[]>([]);
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ title: "", description: "", area: "geral", level: "medio", hours: 40, base: "" });
+  const [form, setForm] = useState({ title: "Curso 2027", description: "Estrutura modular de cursos para 2027", area: "quimica", level: "medio", hours: 60, base: "" });
   const [saving, setSaving] = useState(false);
   const perm = usePermission("painel_professor");
 
