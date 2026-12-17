@@ -44,7 +44,7 @@ export function MainMenu({ activeTab, setActiveTab, role }: {
       { label: "Química 2027 (Cursos)", emoji: "🧪", to: "/cursos" },
       { label: "Plano de Aula", emoji: "🗒️", to: "/plano-de-aula", show: staff },
       { label: "Desempenho dos alunos", emoji: "📊", to: "/desempenho", show: staff },
-      { label: "Conteúdo do Curso", emoji: "📝", to: "/admin/material", show: role === "admin" },
+      { label: "Conteúdo do Curso", emoji: "📝", to: "/cursos", show: role === "admin" },
       { label: "Área de Aprendizagem", emoji: "📚", to: "/cursos" },
     ]},
     { label: "Comunidade e Família", emoji: "👪", items: [
