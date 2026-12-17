@@ -142,13 +142,14 @@ export default function Cursos() {
                   )}
                   <div className="flex items-start gap-3 mb-3">
                     <div
-                      className="w-14 h-14 rounded-xl flex items-center justify-center text-3xl shrink-0"
-                      style={{ background: m.color }}
+                      className="w-16 h-16 rounded-2xl flex items-center justify-center text-3xl shrink-0 bg-gradient-to-br from-white/10 to-black/20 border border-white/10 shadow-inner"
                     >
                       {m.emoji}
                     </div>
                     <div className="flex-1">
-                      <h3 className="font-black text-lg leading-tight text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-fuchsia-200 to-amber-200 drop-shadow-[0_0_10px_rgba(56,189,248,0.4)]">{c.title}</h3>
+                      <div className="inline-block px-3 py-1 rounded-lg bg-gradient-to-r from-slate-800 to-slate-900 border border-white/10 shadow-lg mb-1">
+                        <h3 className="font-black text-lg leading-tight text-white tracking-tight">{c.title}</h3>
+                      </div>
                       <div className="flex gap-1 mt-1 flex-wrap">
                         <Badge variant="secondary">{m.label}</Badge>
                         <Badge variant="outline">{c.level}</Badge>
