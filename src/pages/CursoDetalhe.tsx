@@ -337,21 +337,9 @@ export default function CursoDetalhe() {
         {editingPreview && <div role="status" className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"><strong>Visualizando a disciplina:</strong> {course.title}. Ao fechar, você voltará à edição.</div>}
 
         {isAdmin && (
-          <Card className="p-4 mb-6 bg-slate-800 border-slate-700">
-            <h2 className="text-lg font-black text-white mb-4">Painel do Professor</h2>
-            <div className="grid md:grid-cols-2 gap-6">
-              <CourseChecklist courseId={course.id} lessons={lessons as any} />
-              <div className="space-y-4">
-                <h3 className="font-bold text-white">Gestão de Conteúdo</h3>
-                <div className="flex flex-wrap gap-2">
-                  <Button variant="secondary" size="sm">Exercícios</Button>
-                  <Button variant="secondary" size="sm">Testes</Button>
-                  <Button variant="secondary" size="sm">Jogos</Button>
-                  <Button variant="secondary" size="sm">Conteúdos</Button>
-                </div>
-              </div>
-            </div>
-          </Card>
+          <div className="mb-6">
+            <CourseChecklist courseId={course.id} lessons={lessons as any} />
+          </div>
         )}
 
         <Card className="p-6 mb-6" style={{ background: bgMode === "gradient" ? `linear-gradient(135deg, ${m!.color}, #1e293b)` : "rgba(255,255,255,0.1)", color: "#fff", border: 0, backdropFilter: bgMode !== "gradient" ? "blur(8px)" : "none" }}>
