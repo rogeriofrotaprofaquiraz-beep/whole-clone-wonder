@@ -172,7 +172,7 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
           {node.moduleStart && <Input aria-label={`Nome do módulo no subtópico ${number}`} className="h-8 w-48" placeholder="Nome do módulo" value={node.moduleTitle ?? ""} onChange={event => setItems(current => updateNode(current, path, { moduleTitle: event.target.value }))} />}
           <Button size="icon" variant="ghost" className="h-7 w-7" title="Adicionar subnível dentro" onClick={() => insertChild(path)}><CornerDownRight size={14} /></Button>
           <Button size="icon" variant="ghost" className="h-7 w-7" title="Adicionar item abaixo" onClick={() => insertSibling(path)}><Plus size={14} /></Button>
-          <div draggable={true} onDragStart={e => { e.stopPropagation(); setDragPath(path); }} className="cursor-grab active:cursor-grabbing inline-flex items-center text-muted-foreground p-1 hover:text-foreground" title="Clique e arraste para mover">
+          <div draggable={true} onDragStart={e => { e.stopPropagation(); setDragPath(path); }} className="cursor-grab active:cursor-grabbing inline-flex items-center text-muted-foreground p-1 hover:text-foreground border border-transparent hover:border-border rounded" title="Clique e arraste para mover">
             <ArrowUp size={12} className="mr-[-4px]" /><ArrowDown size={12} />
           </div>
           <Button size="icon" variant="ghost" className="h-7 w-7" title="Subir" onClick={() => setItems(l => moveNode(l, path, -1))}><ArrowUp size={14} /></Button>
@@ -241,9 +241,9 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
         </div>
         {loading && <p className="text-sm italic text-muted-foreground">Carregando estrutura deste módulo…</p>}
         {!loading && items.length === 0 && <p className="text-sm italic text-muted-foreground">Nenhum subtópico ainda.</p>}
-        <div className="space-y-1">
+        <div className="space-y-2">
           {!loading && <p className="text-sm text-muted-foreground mb-3">Marque “Iniciar módulo aqui” no primeiro item de cada módulo. As atividades de cada grupo formam seu questionário de encerramento; a nota vem somente desse questionário. Sem marcações, a aula mantém o formato atual.</p>}
-          {items.map((s, i) => renderRow(s, [i], `${i + 1}`))}
+          {items.map((s, i) => renderRow(s, [i], `${i + 1}`)).length > 0 ? items.map((s, i) => renderRow(s, [i], `${i + 1}`)) : <p className="text-sm italic text-muted-foreground">Nenhum subtópico criado.</p>}
         </div>
         {!!courseModules(items, false).length && <section aria-label="Divisão em módulos" className="rounded-lg border border-border p-3 space-y-2"><h3 className="font-semibold">Módulos e questionários</h3>{courseModules(items, false).map(module => <div key={module.id} className="flex flex-wrap items-center justify-between gap-2 text-sm"><p>{module.title} · {module.content.length} slides · {module.questions.length} questões</p><label className="flex items-center gap-2">Peso na média<Input type="number" min="0.01" step="any" aria-label={`Peso do módulo ${module.title}`} className="h-8 w-24" value={module.weight ?? 1} onChange={event => {
           const entry = flattenTree(items).find(item => item.node.id === module.id);
