@@ -148,7 +148,7 @@ export default function Cursos() {
                     </div>
                     <div className="flex-1">
                       <div className="inline-block px-3 py-1 rounded-lg bg-gradient-to-r from-slate-800 to-slate-900 border border-white/10 shadow-lg mb-1">
-                        <h3 className="font-black text-lg leading-tight text-white tracking-tight">{c.title}</h3>
+                        <h3 className="elemental-heroes-title text-lg leading-tight tracking-tight"><span className="elemental-title-word">{c.title}</span></h3>
                       </div>
                       <div className="flex gap-1 mt-1 flex-wrap">
                         <Badge variant="secondary">{m.label}</Badge>
