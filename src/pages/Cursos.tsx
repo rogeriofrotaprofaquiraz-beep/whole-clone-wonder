@@ -116,7 +116,10 @@ export default function Cursos() {
             <GraduationCap /> Cursos
           </h1>
           {isStaff ? (
-            <Button size="sm" onClick={() => setOpen(true)}><Plus size={16} className="mr-1" />Novo curso</Button>
+            <div className="flex items-center gap-2">
+              <Button size="sm" variant="outline" onClick={() => navigate("/aula")}><GraduationCap size={16} className="mr-1" />Central de Disciplinas</Button>
+              <Button size="sm" onClick={() => setOpen(true)}><Plus size={16} className="mr-1" />Novo curso</Button>
+            </div>
           ) : <div className="w-16" />}
         </div>
 
