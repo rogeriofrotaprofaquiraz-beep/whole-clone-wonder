@@ -63,6 +63,22 @@ export function classifyTopic(title: string): string {
   if (/(gás|gases|pv=nrt|boyle|charles|avogadro)/.test(t)) return "gases";
   if (/(matéria|substância|mistura|estado físico|mudança de estado|densid)/.test(t)) return "materia";
   if (/(cotidiano|cozinha|limpeza|alimento|nutriç|combust|ambient|poluição)/.test(t)) return "cotidiano";
+  if (/(bioquím|proteína|lipídio|carboidrat|enzima|dna|rna)/.test(t)) return "bioquimica";
+  if (/(ambiental|poluição|efeito estufa|ozônio|ecologia)/.test(t)) return "ambiental";
+  if (/(unidade|si\b|medição|conversão|notação)/.test(t)) return "unidades";
+  if (/(ensino|didática|pedagogia|bncc|ldb|avaliação)/.test(t)) return "ensino";
+  if (/(átomo|atomic|orbital|quântic|elétron|próton|nêutron|isótop|dalton|thomson|rutherford|bohr|modelo)/.test(t)) return "atomo";
+  if (/(tabela periódic|periódic|família|grupo|período|eletronegativid|raio atômic|energia de ioniz|mendeleev)/.test(t)) return "periodica";
+  if (/(ligaç|iônic|covalent|metálic|polaridade|geometria molecular|vsepr|hibridiz)/.test(t)) return "ligacoes";
+  if (/(reaç|estequiometr|balanceam|mol\b|rendimento|reagente limitante|cálculo)/.test(t)) return "reacoes";
+  if (/(ácid|base|ph\b|poh|arrhenius|brønsted|lewis|neutraliz|indicador|funções|inorgânic)/.test(t)) return "acidobase";
+  if (/(termoquím|entalpi|hess|calor|termodinâm|entropi|energia livre|gibbs)/.test(t)) return "termo";
+  if (/(cinétic|velocidade|catalisador|ordem de reação)/.test(t)) return "cinetica";
+  if (/(equilíbr|kc\b|kp\b|le\s?chatelier|le châtelier)/.test(t)) return "equilibrio";
+  if (/(soluç|concentração|molarid|diluiç|colig|osmose|ebulioscop|crioscop)/.test(t)) return "solucoes";
+  if (/(oxidação|redução|redox|pilha|eletróli|nox|potencial)/.test(t)) return "eletro";
+  if (/(orgânic|hidrocarbon|alcano|alceno|alcino|álcool|éster|aromát|isomeri|funç)/.test(t)) return "organica";
+  if (/(nuclear|radioatividade|meia-vida|fissão|fusão)/.test(t)) return "nuclear";
   return "geral";
 }
 
