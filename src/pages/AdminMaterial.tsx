@@ -220,13 +220,14 @@ export default function AdminMaterial() {
     const payload = {
       title, description: courseForm.description.trim() || null, area: courseForm.area,
       level: courseForm.level, hours: courseForm.hours || 40,
+      edit_complete: true, reviewed: true, published: true
     };
     let error: { message: string } | null = null;
     if (courseForm.id) {
       ({ error } = await supabase.from("courses").update(payload).eq("id", courseForm.id));
     } else {
       const { data: { user } } = await supabase.auth.getUser();
-      ({ error } = await supabase.from("courses").insert({ ...payload, author_id: user?.id, published: false }));
+      ({ error } = await supabase.from("courses").insert({ ...payload, author_id: user?.id }));
     }
     setSavingCourse(false);
     if (error) { toast.error(error.message); return; }
