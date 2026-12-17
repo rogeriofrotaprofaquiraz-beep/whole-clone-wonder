@@ -40,8 +40,8 @@ export function MainMenu({ activeTab, setActiveTab, role }: {
     ]},
     { label: "Aprendizagem", emoji: "🎓", items: [
       { label: "Escola", emoji: "🏫", to: "/escola" },
-      { label: "Química 2027", emoji: "⚗️", to: "/cursos" },
-      { label: "1 Química Geral 2027", emoji: "⚗️", to: "/cursos" },
+      { label: "QUÍMICA 2027", emoji: "⚗️", tab: "quimica2027" },
+      { label: "Química 2027 (Cursos)", emoji: "🧪", to: "/cursos" },
       { label: "Plano de Aula", emoji: "🗒️", to: "/plano-de-aula", show: staff },
       { label: "Desempenho dos alunos", emoji: "📊", to: "/desempenho", show: staff },
       { label: "Conteúdo do Curso", emoji: "📝", to: "/admin/material", show: role === "admin" },

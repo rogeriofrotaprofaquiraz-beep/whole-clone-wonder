@@ -513,6 +513,48 @@ const Index = () => {
           <Ranking />
         </TabsContent>
 
+        <TabsContent value="quimica2027" className="w-full animate-in fade-in slide-in-from-left-10 duration-500">
+          <div className="w-full bg-slate-900/90 border border-emerald-500/30 rounded-3xl p-6 md:p-8 backdrop-blur-xl shadow-[0_0_50px_rgba(16,185,129,0.15)]">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 border-b border-white/10 pb-6">
+              <div>
+                <div className="flex items-center gap-2 text-emerald-400 font-black text-xs uppercase tracking-widest mb-1">
+                  <FlaskConical className="w-4 h-4 animate-bounce" /> ELEMENTAL HEROES - Área de Aprendizagem Exclusiva
+                </div>
+                <h2 className="text-3xl font-black italic tracking-tight text-white">QUÍMICA 2027</h2>
+                <p className="text-slate-400 text-sm mt-1">Trilha oficial de estudos e desenvolvimento acelerado em Química para o projeto ELEMENTAL HEROES.</p>
+              </div>
+              <Link to="/cursos">
+                <Button className="bg-emerald-600 hover:bg-emerald-700 font-black italic rounded-xl px-6 shadow-lg shadow-emerald-600/20">
+                  ACESSAR CURSOS →
+                </Button>
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="p-4 rounded-2xl bg-black/40 border border-white/10 flex items-center gap-4">
+                <div className="w-12 h-12 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-black text-xl">⚗️</div>
+                <div>
+                  <div className="text-xs text-white/50 font-black uppercase">Projeto</div>
+                  <div className="text-sm font-bold text-white">ELEMENTAL HEROES</div>
+                </div>
+              </div>
+              <div className="p-4 rounded-2xl bg-black/40 border border-white/10 flex items-center gap-4">
+                <div className="w-12 h-12 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center font-black text-xl">⚡</div>
+                <div>
+                  <div className="text-xs text-white/50 font-black uppercase">Status</div>
+                  <div className="text-sm font-bold text-white">Ativo 2027</div>
+                </div>
+              </div>
+              <div className="p-4 rounded-2xl bg-black/40 border border-white/10 flex items-center gap-4">
+                <div className="w-12 h-12 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center font-black text-xl">🎓</div>
+                <div>
+                  <div className="text-xs text-white/50 font-black uppercase">Trilha</div>
+                  <div className="text-sm font-bold text-white">Especialização</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </TabsContent>
+
 
         <TabsContent value="quimica2027" className="w-full animate-in fade-in slide-in-from-left-10 duration-500">
           <div className="w-full bg-slate-900/90 border border-emerald-500/30 rounded-3xl p-6 md:p-8 backdrop-blur-xl shadow-[0_0_50px_rgba(16,185,129,0.15)]">
