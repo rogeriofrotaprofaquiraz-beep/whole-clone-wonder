@@ -6,7 +6,7 @@ const presentation = `<?xml version="1.0"?><p:presentation xmlns:p="http://schem
 const presentationRels = `<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Target="slides/slide1.xml"/><Relationship Id="rId2" Target="slides/slide2.xml"/></Relationships>`;
 const slide = (title: string, body: string, image = false) => `<?xml version="1.0"?><p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><p:cSld><p:spTree><p:sp><p:nvSpPr><p:nvPr><p:ph type="title"/></p:nvPr></p:nvSpPr><p:txBody><a:p><a:r><a:t>${title}</a:t></a:r></a:p></p:txBody></p:sp><p:sp><p:txBody><a:p><a:r><a:t>${body}</a:t></a:r></a:p><a:p><a:r><a:t>Segundo tópico</a:t></a:r></a:p></p:txBody></p:sp>${image ? '<p:pic><p:blipFill><a:blip r:embed="rId1"/></p:blipFill></p:pic>' : ""}</p:spTree></p:cSld></p:sld>`;
 
-describe("importação de PowerPoint", () => {
+describe("importação de apresentações", () => {
   it("mantém a ordem da apresentação, separa títulos e preserva parágrafos editáveis", async () => {
     const zip = new JSZip();
     zip.file("ppt/presentation.xml", presentation);

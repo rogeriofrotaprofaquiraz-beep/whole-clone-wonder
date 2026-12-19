@@ -207,7 +207,6 @@ async function imageObject(zip: JSZip, pic: Element, path: string, rels: Map<str
   return { id, kind: "image", ...boxOf(pic, width, height, "body"), blob, imageName: imagePath.split("/").pop() };
 }
 
-/** Lê a ordem, o tamanho, o fundo, as imagens e as caixas de texto editáveis de cada lâmina. */
 export async function parsePowerPoint(input: Blob): Promise<ImportedPowerPointSlide[]> {
   const zip = await JSZip.loadAsync(input);
   const paths = await orderedSlidePaths(zip);
