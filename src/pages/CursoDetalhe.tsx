@@ -321,9 +321,17 @@ export default function CursoDetalhe() {
   return (
     <div className="min-h-screen text-emerald-300 font-semibold p-4 relative transition-all duration-500" style={activeBgStyle}>
       <div className="max-w-5xl mx-auto py-6">
+        {editingPreview && (
+          <div className="bg-amber-300 text-amber-950 px-4 py-2.5 rounded-lg font-medium text-sm flex items-center justify-between shadow-md mb-4">
+            <span>Visualizando a disciplina: <strong>{course?.title || "Curso"}</strong>. Ao fechar, você voltará à edição.</span>
+            <Button size="sm" variant="outline" className="border-amber-900/30 bg-amber-400/50 hover:bg-amber-400 text-amber-950" onClick={() => navigate(backTo)}>
+              Fechar e voltar
+            </Button>
+          </div>
+        )}
         <div className="flex items-center justify-between mb-4">
-          <Link to={backTo} className={`inline-flex items-center gap-2 ${editingPreview ? "rounded-md bg-slate-900 px-4 py-2 font-semibold text-white hover:bg-slate-800" : "text-white/80 hover:text-white"}`}>
-            <ArrowLeft size={18} /> {editingPreview ? "Fechar visualização e voltar à edição" : "Cursos"}
+          <Link to={backTo} className="inline-flex items-center gap-2 text-white/80 hover:text-white bg-black/30 px-3 py-1.5 rounded-lg">
+            <ArrowLeft size={18} /> Voltar
           </Link>
           {isAdmin && (
             <div className="flex gap-2">
