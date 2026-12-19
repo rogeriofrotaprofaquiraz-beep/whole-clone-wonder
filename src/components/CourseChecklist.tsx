@@ -54,7 +54,6 @@ export default function CourseChecklist({ courseId, lessons }: { courseId: strin
       <div className="flex justify-between items-center mb-6">
         <div>
           <h2 className="text-xl font-black flex items-center gap-2"><Target className="text-violet-500" /> Checklist de Publicação</h2>
-          <p className="text-sm text-slate-400">Auditoria pedagógica e técnica</p>
         </div>
         <Button onClick={handlePublish} disabled={c.published || busy !== null} className={c.published ? "bg-emerald-600" : "bg-violet-600"}>
           {c.published ? "🚀 Publicado" : "Publicar Curso"}
