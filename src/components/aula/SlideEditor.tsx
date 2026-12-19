@@ -43,7 +43,7 @@ export function SlideView({ slide }: { slide: Slide }) {
   );
 }
 
-/** Editor de slide no estilo PowerPoint: prévia ao vivo + barra de formatação. */
+/** Editor de slide: prévia ao vivo, upload de imagens, tamanho real e tela cheia. */
 export function SlideEditor({ value, image, onChange }: { value: string | null; image: string | null; onChange: (v: string | null) => void }) {
   const s: Slide = parseSlide(value, image) ?? { v: 1, title: "", body: "", ...THEMES[0], size: 22, align: "left", bold: false, italic: false, layout: image ? "top" : "none", image };
   const set = (p: Partial<Slide>) => onChange(JSON.stringify({ ...s, ...p }));
