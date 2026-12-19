@@ -60,7 +60,7 @@ const ElementCard = ({ element }: { element: PeriodicElement }) => {
       ${isGas ? 'backdrop-blur-2xl bg-slate-900/40' : 'bg-slate-900'}
     `}>
       {/* Carbon Fiber / Grid Pattern */}
-      <div className="absolute inset-0 opacity-20 pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')]"></div>
+      <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#38bdf8_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none" />
 
       {/* Rarity gradient inner glow */}
       <div className={`absolute inset-0 rounded-[2rem] pointer-events-none bg-gradient-to-br ${frame.gradient} opacity-[0.08]`}></div>
