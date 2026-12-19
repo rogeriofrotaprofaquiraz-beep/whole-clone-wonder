@@ -64,13 +64,19 @@ export default function Olimpiadas() {
 
   const releaseAll = async () => {
     setBusy("release");
-    const on = students.filter((s) => picked.has(s.id)).map((s) => s.id);
-    const off = students.filter((s) => !picked.has(s.id)).map((s) => s.id);
-    const { error } = await supabase.rpc("set_olympiad_students" as any, { _on: on, _off: off });
-    setBusy(null);
-    if (error) return toast.error(error.message);
-    toast.success(`Olimpíadas liberadas para ${on.length} aluno(s)`);
-    loadStudents();
+    try {
+      const ids = Array.from(picked);
+      await supabase.from("profiles").update({ is_olympiad: false }).neq("id", "");
+      if (ids.length > 0) {
+        await supabase.from("profiles").update({ is_olympiad: true }).in("id", ids);
+      }
+      toast.success("Alunos salvos com sucesso!");
+      loadStudents();
+    } catch (e: any) {
+      toast.error(e.message || "Erro ao salvar");
+    } finally {
+      setBusy(null);
+    }
   };
 
   useEffect(() => {
