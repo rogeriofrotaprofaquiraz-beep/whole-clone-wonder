@@ -56,7 +56,7 @@ All colors MUST be HSL.
 
     --radius: 0.5rem;
 
-    /* Editor de perguntas estilo Wayground */
+    /* Editor de perguntas interativo */
     --quiz-panel: 300 38% 19%;
     --quiz-panel-foreground: 0 0% 100%;
     --quiz-1: 210 58% 41%;

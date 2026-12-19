@@ -555,7 +555,7 @@ const Index = () => {
       )}
 
       <footer className="mt-12 text-slate-600 text-[10px] flex flex-col items-center gap-2 pb-8">
-        <p>© 2026 Elemental Heroes Game - Baseado em Dados Científicos Reais</p>
+        <p>© 2026 Elemental Heroes - Baseado em Dados Científicos Reais</p>
         <div className="flex gap-4">
           <span>118 Elementos</span>
           <span>27 Atributos por Carta</span>
