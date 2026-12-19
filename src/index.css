@@ -26,11 +26,11 @@ All colors MUST be HSL.
 
 @layer base {
   :root {
-    --background: 210 20% 98%;
-    --foreground: 222 47% 11%;
+    --background: 210 30% 96%;
+    --foreground: 222 47% 12%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    --card-foreground: 222 47% 12%;
 
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
@@ -160,7 +160,7 @@ All colors MUST be HSL.
 
   body {
     @apply text-foreground font-bold;
-    background: linear-gradient(180deg, hsl(210 40% 98%) 0%, hsl(220 20% 90%) 100%);
+    background: linear-gradient(180deg, hsl(210 30% 95%) 0%, hsl(220 25% 88%) 100%);
     background-attachment: fixed;
     min-height: 100vh;
     overflow-x: hidden;
