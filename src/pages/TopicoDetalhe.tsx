@@ -25,6 +25,7 @@ import { flattenTree, hasOwnNumber, subtopicLabel } from "@/components/aula/subt
 import { SubtopicsView } from "@/components/aula/SubtopicsDialog";
 import LockedQuiz from "@/components/LockedQuiz";
 import EditableImage from "@/components/EditableImage";
+import { usePermission } from "@/lib/permissions";
 
 
 type BnccCode = { code: string; label: string; type: "BNCC" | "BNCC_DIGITAL" };
