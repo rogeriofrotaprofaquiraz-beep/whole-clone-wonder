@@ -1,16 +1,17 @@
-import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { ChevronRight, ChevronDown, BookOpen, Layers, CheckCircle2, Eye, ShieldAlert, Sparkles, FolderTree, ArrowLeft, GraduationCap, Loader2, Plus } from 'lucide-react';
-import { toast } from 'sonner';
-import { areaMeta, AREAS, LEVELS } from '@/lib/aula';
-import { useFeatureAccess } from '@/lib/featureAccess';
-import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { usePermission } from '@/lib/permissions';
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { ArrowLeft, BookOpen, GraduationCap, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { areaMeta, AREAS, LEVELS } from "@/lib/aula";
+import { useFeatureAccess } from "@/lib/featureAccess";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Plus } from "lucide-react";
+import { usePermission } from "@/lib/permissions";
 
 type Course = {
   id: string;
@@ -20,24 +21,19 @@ type Course = {
   level: string;
   cover_url: string | null;
   hours: number;
-  color?: string;
 };
 
 export default function Cursos() {
   const navigate = useNavigate();
   const [user, setUser] = useState<any>(null);
   const [courses, setCourses] = useState<Course[]>([]);
-  const [topicsMap, setTopicsMap] = useState<Record<string, any[]>>({});
-  const [subtopicsMap, setSubtopicsMap] = useState<Record<string, any[]>>({});
-  const [expandedCourses, setExpandedCourses] = useState<Record<string, boolean>>({});
-  const [expandedTopics, setExpandedTopics] = useState<Record<string, boolean>>({});
   const [enrolled, setEnrolled] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const { can } = useFeatureAccess();
   const [isStaff, setIsStaff] = useState(false);
   const [allCourses, setAllCourses] = useState<Course[]>([]);
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ title: "Curso 2027", description: "Estrutura modular de cursos para 2027", area: "quimica", level: "medio", hours: 60, base: "" });
+  const [form, setForm] = useState({ title: "", description: "", area: "geral", level: "medio", hours: 40, base: "" });
   const [saving, setSaving] = useState(false);
   const perm = usePermission("painel_professor");
 
@@ -64,7 +60,7 @@ export default function Cursos() {
     }
     setSaving(false); setOpen(false);
     toast.success("Curso criado!");
-    navigate("/cursos/21b17d39-c183-4513-bba1-0d8d3eab5741?preview=edit");
+    navigate(`/cursos/${c.id}`);
   };
 
   useEffect(() => {
@@ -106,7 +102,7 @@ export default function Cursos() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-purple-950 to-slate-950 p-4">
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-[#4C1D95] to-slate-900 p-4">
       <div className="max-w-5xl mx-auto py-6">
         <div className="flex items-center justify-between mb-6 text-white">
           <Link to="/" className="inline-flex items-center gap-2 text-white/80 hover:text-white">
@@ -116,10 +112,7 @@ export default function Cursos() {
             <GraduationCap /> Cursos
           </h1>
           {isStaff ? (
-            <div className="flex items-center gap-2">
-              <Button size="sm" variant="outline" onClick={() => navigate("/aula")}><GraduationCap size={16} className="mr-1" />Central de Disciplinas</Button>
-              <Button size="sm" onClick={() => setOpen(true)}><Plus size={16} className="mr-1" />Novo curso</Button>
-            </div>
+            <Button size="sm" onClick={() => setOpen(true)}><Plus size={16} className="mr-1" />Novo curso</Button>
           ) : <div className="w-16" />}
         </div>
 
@@ -145,14 +138,13 @@ export default function Cursos() {
                   )}
                   <div className="flex items-start gap-3 mb-3">
                     <div
-                      className="w-16 h-16 rounded-2xl flex items-center justify-center text-3xl shrink-0 bg-gradient-to-br from-white/10 to-black/20 border border-white/10 shadow-inner"
+                      className="w-14 h-14 rounded-xl flex items-center justify-center text-3xl shrink-0"
+                      style={{ background: m.color }}
                     >
                       {m.emoji}
                     </div>
                     <div className="flex-1">
-                      <div className="inline-block px-3 py-1 rounded-lg bg-gradient-to-r from-slate-800 to-slate-900 border border-white/10 shadow-lg mb-1">
-                        <h3 className="elemental-heroes-title text-lg leading-tight tracking-tight"><span className="elemental-title-word">{c.title}</span></h3>
-                      </div>
+                      <h3 className="font-black text-lg leading-tight">{c.title}</h3>
                       <div className="flex gap-1 mt-1 flex-wrap">
                         <Badge variant="secondary">{m.label}</Badge>
                         <Badge variant="outline">{c.level}</Badge>
@@ -163,25 +155,18 @@ export default function Cursos() {
                   {c.description && (
                     <p className="text-sm text-slate-600 mb-4 line-clamp-3">{c.description}</p>
                   )}
-                    <div className="flex flex-col gap-2">
-                      <div className="flex gap-2">
-                        {isEnrolled ? (
-                          <Button className="flex-1" onClick={() => navigate("/cursos/21b17d39-c183-4513-bba1-0d8d3eab5741?preview=edit")}>
-                            Continuar
-                          </Button>
-                        ) : (
-                          <Button className="flex-1 bg-[#059669] hover:bg-[#047857]" onClick={() => enroll(c.id)}>
-                            Matricular-se
-                          </Button>
-                        )}
-                        <Button variant="outline" onClick={() => navigate("/cursos/21b17d39-c183-4513-bba1-0d8d3eab5741?preview=edit")}>Ver</Button>
-                      </div>
-                      {isStaff && (
-                        <Button variant="secondary" className="w-full bg-slate-800 hover:bg-slate-700" onClick={() => navigate(`/topicos`)}>
-                          Gerenciar Tópicos & Aulas
-                        </Button>
-                      )}
-                    </div>
+                  <div className="flex gap-2">
+                    {isEnrolled ? (
+                      <Button className="flex-1" onClick={() => navigate(`/cursos/${c.id}`)}>
+                        Continuar
+                      </Button>
+                    ) : (
+                      <Button className="flex-1 bg-[#059669] hover:bg-[#047857]" onClick={() => enroll(c.id)}>
+                        Matricular-se
+                      </Button>
+                    )}
+                    <Button variant="outline" onClick={() => navigate(`/cursos/${c.id}`)}>Ver</Button>
+                  </div>
                 </Card>
               );
             })}

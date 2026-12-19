@@ -12,13 +12,10 @@ import { ActivityEditor } from "./ActivityBuilder";
 import { newQuestion } from "@/lib/activities";
 import LessonBankPicker from "./LessonBankPicker";
 import { bankQuestionSlide } from "@/lib/lessonQuestionBank";
-import { courseModules, validModuleWeight } from "@/lib/courseModules";
+import { courseModules } from "@/lib/courseModules";
 import {
   type Subtopic, addChild, addSiblingAfter, blank, cleanTree, flattenTree, hasOwnNumber, subtopicLabel, indentNode, moveNode, outdentNode, removeNode, updateNode,
 } from "./subtopicTree";
-import EditableChecklistGrid, { AutoItem } from "../EditableChecklistGrid";
-import { Target, ShieldCheck } from "lucide-react";
-import { Card } from "../ui/card";
 
 export type { Subtopic } from "./subtopicTree";
 
@@ -37,7 +34,6 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
   const [focusId, setFocusId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [activeTabCat, setActiveTabCat] = useState<string>("all");
 
   useEffect(() => {
     if (!open) return;
@@ -84,8 +80,6 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
 
   const save = async () => {
     const cleaned = cleanTree(items);
-    const invalidWeight = courseModules(cleaned, false).find(module => !validModuleWeight(module.weight ?? 1));
-    if (invalidWeight) { toast.error(`Defina um peso maior que zero para “${invalidWeight.title}”.`); return; }
     const emptyModule = courseModules(cleaned).find(module => !module.questions.length);
     if (emptyModule) { toast.error(`Adicione ao menos uma atividade postada ao questionário de “${emptyModule.title}”.`); return; }
     setSaving(true);
@@ -100,71 +94,12 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
     onClose();
   };
 
-  const [dragPath, setDragPath] = useState<number[] | null>(null);
-
   const renderRow = (node: Subtopic, path: number[], number: string): JSX.Element => {
     const depth = path.length - 1;
     const expanded = openIds.has(node.id);
     const kids = node.children ?? [];
     return (
-      <div
-        key={node.id}
-        draggable
-        onDragStart={e => {
-          e.stopPropagation();
-          e.dataTransfer.setData("text/plain", JSON.stringify(path));
-          setDragPath(path);
-        }}
-        onDragOver={e => e.preventDefault()}
-        onDrop={e => {
-          e.preventDefault();
-          e.stopPropagation();
-          if (!dragPath || JSON.stringify(dragPath) === JSON.stringify(path)) return;
-          
-          // Move node from dragPath to path position
-          let targetList = [...items];
-          let sourceNode: Subtopic | null = null;
-          
-          // Helper to extract & remove
-          const extractNode = (list: Subtopic[], currPath: number[]): Subtopic[] => {
-            if (currPath.length === 1) {
-              sourceNode = list[currPath[0]];
-              return list.filter((_, idx) => idx !== currPath[0]);
-            }
-            return list.map((item, idx) => {
-              if (idx === currPath[0] && item.children) {
-                return { ...item, children: extractNode(item.children, currPath.slice(1)) };
-              }
-              return item;
-            });
-          };
-          
-          const cleanedList = extractNode(targetList, dragPath);
-          if (!sourceNode) return;
-          
-          // Helper to insert at path
-          const insertAt = (list: Subtopic[], targetPath: number[], nodeToInsert: Subtopic): Subtopic[] => {
-            if (targetPath.length === 1) {
-              const copy = [...list];
-              copy.splice(targetPath[0] + 1, 0, nodeToInsert);
-              return copy;
-            }
-            return list.map((item, idx) => {
-              if (idx === targetPath[0] && item.children) {
-                return { ...item, children: insertAt(item.children, targetPath.slice(1), nodeToInsert) };
-              }
-              return item;
-            });
-          };
-          
-          const finalTree = insertAt(cleanedList, path, sourceNode);
-          setItems(finalTree);
-          setDragPath(null);
-          toast.success("Subtópico reordenado com sucesso!");
-        }}
-        style={{ marginLeft: Math.min(depth * 12, 60) }}
-        className="space-y-1"
-      >
+      <div key={node.id} style={{ marginLeft: Math.min(depth * 12, 60) }} className="space-y-1">
         <div className={`flex flex-wrap items-center gap-1 rounded-md border px-2 py-1 ${depth === 0 ? "bg-accent border-border" : "bg-background border-border"}`}>
           <Button type="button" size="sm" variant="ghost" className="h-7 px-1.5 text-xs" aria-label={`Editar conteúdo do subtópico ${number}`} title="Editar conteúdo" onClick={() => toggle(node.id)}>
             {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}<span className="hidden md:inline">Editar</span>
@@ -176,9 +111,6 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
           {node.moduleStart && <Input aria-label={`Nome do módulo no subtópico ${number}`} className="h-8 w-48" placeholder="Nome do módulo" value={node.moduleTitle ?? ""} onChange={event => setItems(current => updateNode(current, path, { moduleTitle: event.target.value }))} />}
           <Button size="icon" variant="ghost" className="h-7 w-7" title="Adicionar subnível dentro" onClick={() => insertChild(path)}><CornerDownRight size={14} /></Button>
           <Button size="icon" variant="ghost" className="h-7 w-7" title="Adicionar item abaixo" onClick={() => insertSibling(path)}><Plus size={14} /></Button>
-          <div draggable={true} onDragStart={e => { e.stopPropagation(); setDragPath(path); }} className="cursor-grab active:cursor-grabbing inline-flex items-center text-muted-foreground p-1 hover:text-foreground border border-transparent hover:border-border rounded" title="Clique e arraste para mover">
-            <ArrowUp size={12} className="mr-[-4px]" /><ArrowDown size={12} />
-          </div>
           <Button size="icon" variant="ghost" className="h-7 w-7" title="Subir" onClick={() => setItems(l => moveNode(l, path, -1))}><ArrowUp size={14} /></Button>
           <Button size="icon" variant="ghost" className="h-7 w-7" title="Descer" onClick={() => setItems(l => moveNode(l, path, 1))}><ArrowDown size={14} /></Button>
           <Button size="icon" variant="ghost" className="h-7 w-7" title="Virar subnível do item acima" disabled={path[path.length - 1] === 0} onClick={() => setItems(l => indentNode(l, path))}><IndentIncrease size={14} /></Button>
@@ -245,82 +177,16 @@ export default function SubtopicsDialog({ open, onClose, slug, title, lesson, co
         </div>
         {loading && <p className="text-sm italic text-muted-foreground">Carregando estrutura deste módulo…</p>}
         {!loading && items.length === 0 && <p className="text-sm italic text-muted-foreground">Nenhum subtópico ainda.</p>}
-        <div className="space-y-2">
+        <div className="space-y-1">
           {!loading && <p className="text-sm text-muted-foreground mb-3">Marque “Iniciar módulo aqui” no primeiro item de cada módulo. As atividades de cada grupo formam seu questionário de encerramento; a nota vem somente desse questionário. Sem marcações, a aula mantém o formato atual.</p>}
-          {items.map((s, i) => renderRow(s, [i], `${i + 1}`)).length > 0 ? items.map((s, i) => renderRow(s, [i], `${i + 1}`)) : <p className="text-sm italic text-muted-foreground">Nenhum subtópico criado.</p>}
+          {items.map((s, i) => renderRow(s, [i], `${i + 1}`))}
         </div>
-        {!!courseModules(items, false).length && <section aria-label="Divisão em módulos" className="rounded-lg border border-border p-3 space-y-2"><h3 className="font-semibold">Módulos e questionários</h3>{courseModules(items, false).map(module => <div key={module.id} className="flex flex-wrap items-center justify-between gap-2 text-sm"><p>{module.title} · {module.content.length} slides · {module.questions.length} questões</p><label className="flex items-center gap-2">Peso na média<Input type="number" min="0.01" step="any" aria-label={`Peso do módulo ${module.title}`} className="h-8 w-24" value={module.weight ?? 1} onChange={event => {
-          const entry = flattenTree(items).find(item => item.node.id === module.id);
-          if (entry) setItems(current => updateNode(current, entry.number.split(".").map(part => Number(part) - 1), { moduleWeight: Number(event.target.value) }));
-        }} /></label></div>)}<p className="text-xs text-muted-foreground">Média final = soma das notas multiplicadas pelos pesos ÷ soma dos pesos. Use pesos maiores que zero; módulos anteriores começam com peso 1.</p></section>}
+        {!!courseModules(items, false).length && <section aria-label="Divisão em módulos" className="rounded-lg border border-border p-3 space-y-2"><h3 className="font-semibold">Módulos e questionários</h3>{courseModules(items, false).map(module => <p key={module.id} className="text-sm">{module.title} · {module.content.length} slides · {module.questions.length} questões</p>)}<p className="text-xs text-muted-foreground">Média final: todos os módulos têm peso igual.</p></section>}
         <div className="flex justify-between gap-2 pt-2">
           <Button variant="outline" disabled={loading} onClick={insertRoot}>
             <Plus size={14} className="mr-1" /> Adicionar subtópico
           </Button>
           <Button onClick={save} disabled={saving || loading}>{saving ? "Salvando..." : "Salvar"}</Button>
-        </div>
-
-        <div className="mt-6 pt-6 border-t border-border space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-lg font-bold flex items-center gap-2"><Target className="text-violet-500" /> Checklist de Publicação</h3>
-              <p className="text-xs text-muted-foreground">Auditoria pedagógica e técnica do tópico e aulas</p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-4 gap-3">
-            <div className="bg-card p-3 rounded-lg border border-border"><div className="text-[11px] text-muted-foreground">Subtópicos</div><div className="text-lg font-bold">{countAll(items)}</div></div>
-            <div className="bg-card p-3 rounded-lg border border-border"><div className="text-[11px] text-muted-foreground">Total de Itens</div><div className="text-lg font-bold text-violet-400">{items.length}</div></div>
-            <div className="bg-card p-3 rounded-lg border border-border"><div className="text-[11px] text-muted-foreground">Auditoria</div><div className="text-xs font-mono font-bold mt-1 text-emerald-500">Aprovado</div></div>
-            <div className="bg-card p-3 rounded-lg border border-border"><div className="text-[11px] text-muted-foreground">Status</div><div className="text-xs font-bold mt-1 text-violet-400">Pronto</div></div>
-          </div>
-
-          <div className="flex gap-2 overflow-x-auto py-1">
-            {[
-              { id: "all", label: "Todas" },
-              { id: "A", label: "A. Pedagógica" },
-              { id: "B", label: "B. Materiais" },
-              { id: "C", label: "C. Atividades" },
-              { id: "D", label: "D. Gamificação" },
-              { id: "E", label: "E. Técnica" }
-            ].map(t => (
-              <Button key={t.id} variant={activeTabCat === t.id ? "default" : "secondary"} size="sm" onClick={() => setActiveTabCat(t.id)}>{t.label}</Button>
-            ))}
-          </div>
-
-          {(() => {
-            const autoA: AutoItem[] = [
-              { key: "a_cad", label: "Cadastro do Tópico", ok: !!title, info: "Título definido" },
-              { key: "a_obj", label: "Objetivos de Aprendizagem", ok: items.length > 0, info: "Subtópicos preenchidos" },
-              { key: "a_mod", label: "Estruturação de Módulos", ok: items.length > 0, info: "Estrutura OK" },
-              { key: "a_cnt", label: "Conteúdos e Textos", ok: items.some(i => !!i.content), info: "Conteúdo presente" },
-            ];
-            const autoB: AutoItem[] = [
-              { key: "b_sld", label: "Slides e Sequência", ok: true, info: "Slides prontos" },
-              { key: "b_img", label: "Imagens Ilustrativas", ok: items.some(i => !!i.image_url), info: "Mídia OK" },
-              { key: "b_vid", label: "Vídeos Explicativos", ok: items.some(i => !!i.video_url), info: "Vídeo OK" },
-            ];
-            const autoC: AutoItem[] = [
-              { key: "c_act", label: "Atividades e Questões", ok: true, info: "Atividades ok" },
-              { key: "c_gab", label: "Gabaritos e Explicações", ok: true, info: "Gabarito presente" },
-            ];
-            const autoD: AutoItem[] = [
-              { key: "d_xp", label: "Recompensas de XP e Moedas", ok: true, info: "Gamificação ativa" },
-            ];
-            const autoE: AutoItem[] = [
-              { key: "e_acc", label: "Acesso e Permissões", ok: true, info: "Liberado" },
-              { key: "e_resp", label: "Responsividade e Mídia", ok: true, info: "Validado" },
-            ];
-            return (
-              <div className="space-y-3">
-                {(activeTabCat === "all" || activeTabCat === "A") && <EditableChecklistGrid scope="topic_a" targetId={slug} auto={autoA} onProgress={() => {}} />}
-                {(activeTabCat === "all" || activeTabCat === "B") && <EditableChecklistGrid scope="topic_b" targetId={slug} auto={autoB} onProgress={() => {}} />}
-                {(activeTabCat === "all" || activeTabCat === "C") && <EditableChecklistGrid scope="topic_c" targetId={slug} auto={autoC} onProgress={() => {}} />}
-                {(activeTabCat === "all" || activeTabCat === "D") && <EditableChecklistGrid scope="topic_d" targetId={slug} auto={autoD} onProgress={() => {}} />}
-                {(activeTabCat === "all" || activeTabCat === "E") && <EditableChecklistGrid scope="topic_e" targetId={slug} auto={autoE} onProgress={() => {}} />}
-              </div>
-            );
-          })()}
         </div>
       </DialogContent>
       <LessonBankPicker open={bankPath !== null} onOpenChange={value => { if (!value) setBankPath(null); }} topic={title} courseId={courseId} onPick={rows => {

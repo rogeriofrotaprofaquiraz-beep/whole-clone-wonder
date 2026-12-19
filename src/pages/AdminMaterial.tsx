@@ -30,7 +30,7 @@ type Course = {
   area: string; level: string; published: boolean; edit_complete?: boolean; reviewed?: boolean; created_at: string;
   updated_at?: string | null;
   image_url?: string | null; slide_url?: string | null;
-  hours?: number; discipline_key?: string | null; color?: string | null;
+  hours?: number; discipline_key?: string | null;
 };
 type CourseForm = { id?: string; title: string; description: string; area: string; level: string; hours: number };
 
@@ -42,7 +42,6 @@ type Lesson = {
   id: string; course_id: string; title: string; content: string | null;
   video_url: string | null; order_index: number; xp_reward: number; coin_reward: number;
   image_url?: string | null; slide_url?: string | null;
-  module_title?: string | null; module_order?: number | null; lesson_order?: number | null;
 };
 type Question = {
   q: string; options: string[]; correct: number;
@@ -116,11 +115,6 @@ export default function AdminMaterial() {
         .from("course_lessons").select("*").in("course_id", ids).order("order_index");
       const grouped: Record<string, Lesson[]> = {};
       (ls ?? []).forEach((l: any) => { (grouped[l.course_id] ||= []).push(l as Lesson); });
-      Object.values(grouped).forEach(items => items.sort((a, b) =>
-        (a.module_order ?? Number.MAX_SAFE_INTEGER) - (b.module_order ?? Number.MAX_SAFE_INTEGER) ||
-        (a.lesson_order ?? a.order_index) - (b.lesson_order ?? b.order_index) ||
-        a.order_index - b.order_index
-      ));
       setLessonsByCourse(grouped);
 
       const [{ data: en }, { data: dn }] = await Promise.all([
@@ -220,14 +214,13 @@ export default function AdminMaterial() {
     const payload = {
       title, description: courseForm.description.trim() || null, area: courseForm.area,
       level: courseForm.level, hours: courseForm.hours || 40,
-      edit_complete: true, reviewed: true, published: true
     };
     let error: { message: string } | null = null;
     if (courseForm.id) {
       ({ error } = await supabase.from("courses").update(payload).eq("id", courseForm.id));
     } else {
       const { data: { user } } = await supabase.auth.getUser();
-      ({ error } = await supabase.from("courses").insert({ ...payload, author_id: user?.id }));
+      ({ error } = await supabase.from("courses").insert({ ...payload, author_id: user?.id, published: false }));
     }
     setSavingCourse(false);
     if (error) { toast.error(error.message); return; }
@@ -274,19 +267,9 @@ export default function AdminMaterial() {
   const addLesson = async (courseId: string) => {
     const existing = lessonsByCourse[courseId] || [];
     const nextOrder = existing.length ? Math.max(...existing.map(l => l.order_index)) + 1 : 1;
-    const assigned = existing.filter(l => Number.isInteger(l.module_order) && (l.module_order ?? 0) > 0)
-      .sort((a, b) => (b.module_order ?? 0) - (a.module_order ?? 0))[0];
-    const moduleOrder = assigned?.module_order ?? null;
-    const moduleTitle = assigned?.module_title ?? null;
-    const sameModule = existing.filter(l => l.module_order === moduleOrder && l.module_title === moduleTitle);
-    const nextLessonOrder = sameModule.length
-      ? Math.max(...sameModule.map(l => l.lesson_order ?? l.order_index)) + 1
-      : 1;
     const { data, error } = await supabase.from("course_lessons").insert({
-      course_id: courseId, title: `Nova aula ${nextOrder}`, content: "",
-      order_index: nextOrder, module_title: moduleTitle, module_order: moduleOrder,
-      lesson_order: moduleOrder == null ? null : nextLessonOrder,
-      xp_reward: 10, coin_reward: 5,
+      course_id: courseId, title: `Novo módulo ${nextOrder}`, content: "",
+      order_index: nextOrder, xp_reward: 10, coin_reward: 5,
     }).select().single();
     if (error) { toast.error(error.message); return; }
     setLessonsByCourse(prev => ({
@@ -296,13 +279,13 @@ export default function AdminMaterial() {
   };
 
   const deleteLesson = async (lesson: Lesson) => {
-    if (!confirm(`Excluir a aula/conteúdo "${lesson.title}"?`)) return;
+    if (!confirm(`Excluir o módulo "${lesson.title}"?`)) return;
     const { error } = await supabase.from("course_lessons").delete().eq("id", lesson.id);
     if (error) { toast.error(error.message); return; }
     setLessonsByCourse(prev => ({
       ...prev, [lesson.course_id]: (prev[lesson.course_id] || []).filter(l => l.id !== lesson.id),
     }));
-    toast.success("Aula/conteúdo excluído");
+    toast.success("Módulo excluído");
   };
 
   // ===== Tópicos (linhas com marcador no conteúdo da aula) =====
@@ -370,9 +353,6 @@ export default function AdminMaterial() {
       xp_reward: editing.xp_reward,
       coin_reward: editing.coin_reward,
       order_index: editing.order_index,
-      module_title: editing.module_title ?? null,
-      module_order: editing.module_order ?? null,
-      lesson_order: editing.lesson_order ?? null,
       image_url: editing.image_url ?? null,
       slide_url: editing.slide_url ?? null,
     }).eq("id", editing.id);
@@ -381,11 +361,7 @@ export default function AdminMaterial() {
     setLessonsByCourse(prev => {
       const arr = (prev[editing.course_id] || [])
         .map(l => l.id === editing.id ? editing : l)
-        .sort((a, b) =>
-          (a.module_order ?? Number.MAX_SAFE_INTEGER) - (b.module_order ?? Number.MAX_SAFE_INTEGER) ||
-          (a.lesson_order ?? a.order_index) - (b.lesson_order ?? b.order_index) ||
-          a.order_index - b.order_index
-        );
+        .sort((a, b) => a.order_index - b.order_index);
       return { ...prev, [editing.course_id]: arr };
     });
     toast.success("Aula atualizada");
@@ -618,7 +594,7 @@ export default function AdminMaterial() {
                           <option value="olimpiada">🏅 Olimpíada</option>
                           {!["fundamental","medio","olimpiada"].includes(c.level) && <option value={c.level}>{c.level}</option>}
                         </select>
-                        <Badge variant="outline">{ls.length} aulas/conteúdos</Badge>
+                        <Badge variant="outline">{ls.length} módulos</Badge>
                         <Badge variant="outline"><Users size={11} className="mr-1" />{st.enroll}</Badge>
                         <Badge variant="outline"><CheckCircle2 size={11} className="mr-1" />{st.done} concluídas</Badge>
                       </div>
@@ -660,7 +636,7 @@ export default function AdminMaterial() {
 
                     <div className="flex flex-wrap gap-2 mb-3">
                       <Button size="sm" onClick={() => addLesson(c.id)} className="bg-[#059669] hover:bg-[#047857]">
-                        <Plus size={14} className="mr-1" /> Nova aula / conteúdo
+                        <Plus size={14} className="mr-1" /> Novo módulo
                       </Button>
                       <Button size="sm" variant="outline" onClick={() => setCourseForm({
                         id: c.id, title: c.title, description: c.description ?? "", area: c.area, level: c.level, hours: c.hours ?? 40,
@@ -685,7 +661,7 @@ export default function AdminMaterial() {
                           <ImageIcon size={13} /> Imagem do módulo
                         </div>
                         {c.image_url && (
-                          <img src={c.image_url} alt="" className="max-h-32 rounded border mb-2 bg-slate-700/80 object-cover" />
+                          <img src={c.image_url} alt="" className="max-h-32 rounded border mb-2" />
                         )}
                         <div className="flex gap-2 flex-wrap">
                           <label className="cursor-pointer inline-flex items-center gap-1 text-xs px-3 py-1.5 rounded-md bg-white border hover:bg-slate-50">
@@ -705,7 +681,7 @@ export default function AdminMaterial() {
 
                       <div className="p-3 rounded-lg border border-dashed border-violet-300 bg-violet-50/40">
                         <div className="text-xs font-bold text-[#4C1D95] mb-2 flex items-center gap-1">
-                          <FileText size={13} /> Slide do módulo (Apresentação/PDF)
+                          <FileText size={13} /> Slide do módulo (PPT/PDF)
                         </div>
                         {c.slide_url && (
                           <a href={c.slide_url} target="_blank" rel="noopener"
@@ -736,33 +712,8 @@ export default function AdminMaterial() {
                       <p className="text-sm text-slate-500 italic">Nenhum módulo cadastrado.</p>
                     ) : (
                       <div className="space-y-2">
-                        {ls.map((l, lessonIndex) => {
-                          const moduleKey = l.module_order != null
-                            ? `${l.module_order}|${l.module_title ?? ""}`
-                            : "unassigned";
-                          const previous = ls[lessonIndex - 1];
-                          const previousKey = previous
-                            ? previous.module_order != null
-                              ? `${previous.module_order}|${previous.module_title ?? ""}`
-                              : "unassigned"
-                            : null;
-                          const startsModule = moduleKey !== previousKey;
-                          const moduleHeading = l.module_order != null
-                            ? `MÓDULO ${String(l.module_order).padStart(2, "0")} — ${l.module_title || "Sem título"}`
-                            : "CONTEÚDOS AINDA NÃO VINCULADOS A UM MÓDULO";
-                          return (
-                          <div key={l.id}>
-                            {startsModule && (
-                              <div className="mt-4 mb-2 px-3 py-2 rounded-lg bg-violet-100 border border-violet-200 text-[#4C1D95]">
-                                <div className="text-xs font-black tracking-wide">{moduleHeading}</div>
-                                <div className="text-[10px] opacity-75">
-                                  {ls.filter(item => (item.module_order != null
-                                    ? `${item.module_order}|${item.module_title ?? ""}`
-                                    : "unassigned") === moduleKey).length} aula(s)/conteúdo(s)
-                                </div>
-                              </div>
-                            )}
-                          <div className="border rounded-lg p-3 bg-slate-50/60">
+                        {ls.map((l) => (
+                          <div key={l.id} className="border rounded-lg p-3 bg-slate-50/60">
                             <div className="flex items-start gap-3">
                               <div className="w-8 h-8 rounded-lg bg-[#4C1D95] text-white font-black flex items-center justify-center shrink-0 text-sm">{l.order_index}</div>
                               <div className="flex-1 min-w-0">
@@ -777,7 +728,7 @@ export default function AdminMaterial() {
                                 <Button size="sm" variant="outline" onClick={() => setEditing(l)}>
                                   <Pencil size={13} className="mr-1" /> Editar
                                 </Button>
-                                <Button size="sm" variant="outline" onClick={() => deleteLesson(l)} aria-label={`Excluir aula ${l.title}`} title="Excluir aula/conteúdo"
+                                <Button size="sm" variant="outline" onClick={() => deleteLesson(l)} aria-label={`Excluir módulo ${l.title}`} title="Excluir módulo"
                                   className="text-red-600 hover:text-red-700 border-red-200 hover:border-red-300">
                                   <Trash2 size={13} />
                                 </Button>
@@ -865,9 +816,7 @@ export default function AdminMaterial() {
                               );
                             })()}
                           </div>
-                          </div>
-                          );
-                        })}
+                        ))}
                       </div>
                     )}
                   </AccordionContent>
@@ -983,20 +932,6 @@ export default function AdminMaterial() {
                   <Input type="number" value={editing.order_index} onChange={e => setEditing({ ...editing, order_index: parseInt(e.target.value) || 0 })} />
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-2">
-                <div className="col-span-3 sm:col-span-1">
-                  <label className="text-xs font-semibold">Módulo / unidade do curso</label>
-                  <Input value={editing.module_title ?? ""} onChange={e => setEditing({ ...editing, module_title: e.target.value || null })} placeholder="Módulo 01 — Introdução à Química" />
-                </div>
-                <div>
-                  <label className="text-xs font-semibold">Ordem do módulo</label>
-                  <Input type="number" min="1" max="14" value={editing.module_order ?? ""} onChange={e => setEditing({ ...editing, module_order: e.target.value ? parseInt(e.target.value) : null })} placeholder="1" />
-                </div>
-                <div>
-                  <label className="text-xs font-semibold">Ordem da aula no módulo</label>
-                  <Input type="number" min="1" value={editing.lesson_order ?? ""} onChange={e => setEditing({ ...editing, lesson_order: e.target.value ? parseInt(e.target.value) : null })} placeholder="1" />
-                </div>
-              </div>
               <div>
                 <label className="text-xs font-semibold">URL do vídeo (opcional)</label>
                 <Input value={editing.video_url ?? ""} onChange={e => setEditing({ ...editing, video_url: e.target.value || null })} placeholder="https://..." />
@@ -1049,7 +984,7 @@ export default function AdminMaterial() {
 
                 <div className="p-3 rounded-lg border border-dashed border-violet-300 bg-violet-50/40">
                   <div className="text-xs font-bold text-[#4C1D95] mb-2 flex items-center gap-1">
-                    <FileText size={13} /> Slide do capítulo (Apresentação/PDF)
+                    <FileText size={13} /> Slide do capítulo (PPT/PDF)
                   </div>
                   {editing.slide_url && (
                     <a href={editing.slide_url} target="_blank" rel="noopener"
@@ -1096,7 +1031,7 @@ export default function AdminMaterial() {
                       onChange={e => onUploadFile(e.target.files?.[0] ?? null, "image")} />
                   </label>
                   <label className="cursor-pointer inline-flex items-center gap-1 text-xs px-3 py-2 rounded-md bg-white border hover:bg-slate-50">
-                    <FileText size={13} /> Apresentação / PDF / DOC
+                    <FileText size={13} /> PowerPoint / PDF / DOC
                     <input type="file"
                       accept=".ppt,.pptx,.pdf,.doc,.docx,.xls,.xlsx,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/pdf"
                       className="hidden"

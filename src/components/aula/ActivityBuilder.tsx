@@ -7,7 +7,7 @@ import { GamePlayer, GAME_TYPES } from "./ActivityGames";
 import { ACTIVITY_TYPES, OPTION_TYPES, TYPE_MENU, correctAnswer, plainWords, convertQuestion, parseChart, blanksOf, grade, isGraded, newQuestion, type Activity, type ActivityType, type Question } from "@/lib/activities";
 import { questionnairePercent } from "@/lib/courseModules";
 
-/** Grade de tipos de pergunta (estilo slides). */
+/** Grade de tipos de pergunta (estilo Wayground). */
 export function ActivityTypePicker({ onPick }: { onPick: (t: ActivityType) => void }) {
   return (
     <div className="space-y-3">
@@ -56,7 +56,7 @@ function QuestionMedia({ q }: { q: Question }) {
 const label = (t: ActivityType) => ACTIVITY_TYPES.find(x => x.key === t)?.label || t;
 const quizColor = (k: number) => `hsl(var(--quiz-${(k % 6) + 1}))`;
 
-/** Editor estilo slides: enunciado em painel e alternativas em cartões coloridos com texto ou imagem. */
+/** Editor estilo Wayground: enunciado em painel e alternativas em cartões coloridos com texto ou imagem. */
 function OptionCardsEditor({ q, set, upload }: { q: Question; set: (p: Partial<Question>) => void; upload: (f: File) => Promise<string | null> }) {
   const opts = q.options || [];
   const imgs = opts.map((_, k) => q.optionImages?.[k] ?? null);
@@ -135,7 +135,7 @@ function OptionCardsEditor({ q, set, upload }: { q: Question; set: (p: Partial<Q
 const TONE: Record<string, string> = { teal: "bg-qtype-teal", green: "bg-qtype-green", blue: "bg-qtype-blue", purple: "bg-qtype-purple", game: "bg-qtype-game" };
 const toneOf = (t: ActivityType) => TONE[TYPE_MENU.find(m => m.key === t)?.tone || "teal"];
 
-/** Menu "Tipo" estilo slides: muda o tipo da pergunta a qualquer momento. */
+/** Menu "Tipo" estilo Wayground: muda o tipo da pergunta a qualquer momento. */
 function TypeSwitcher({ q, onChange }: { q: Question; onChange: (t: ActivityType) => void }) {
   const [open, setOpen] = useState(false);
   const cur = ACTIVITY_TYPES.find(t => t.key === q.type);

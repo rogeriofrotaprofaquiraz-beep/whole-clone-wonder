@@ -19,7 +19,7 @@ import { AvatarPromo } from "@/components/game/AvatarPromo";
 import { RARITY_FRAME, FAMILY_BADGE, getFamily, calcRarity } from "@/lib/heroStyles";
 
 import { ensureUserAccess } from "@/lib/ensureUserAccess";
-import { Swords, Brain, LayoutGrid, Settings, LogOut, User as UserIcon, Trophy, Users, Shield, List, GraduationCap, Dumbbell, Gamepad2, Atom, Activity, FlaskConical } from 'lucide-react';
+import { Swords, Brain, LayoutGrid, Settings, LogOut, User as UserIcon, Trophy, Users, Shield, List, GraduationCap, Dumbbell, Gamepad2, Atom, Activity } from 'lucide-react';
 import { toast } from "sonner";
 
 const ElementCard = ({ element }: { element: PeriodicElement }) => {
@@ -60,7 +60,7 @@ const ElementCard = ({ element }: { element: PeriodicElement }) => {
       ${isGas ? 'backdrop-blur-2xl bg-slate-900/40' : 'bg-slate-900'}
     `}>
       {/* Carbon Fiber / Grid Pattern */}
-      <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#38bdf8_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none" />
+      <div className="absolute inset-0 opacity-20 pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')]"></div>
 
       {/* Rarity gradient inner glow */}
       <div className={`absolute inset-0 rounded-[2rem] pointer-events-none bg-gradient-to-br ${frame.gradient} opacity-[0.08]`}></div>
@@ -93,7 +93,7 @@ const ElementCard = ({ element }: { element: PeriodicElement }) => {
       <div className={`
         aspect-[2/3] w-full rounded-[2rem] mb-6 flex items-start justify-center overflow-hidden relative group/img
         border-2 border-white/10 shadow-[0_0_40px_rgba(0,0,0,0.8)]
-        ${isGas ? 'bg-gradient-to-b from-slate-800/60 via-slate-800 to-slate-900' : 'bg-slate-800'}
+        ${isGas ? 'bg-gradient-to-b from-blue-900/40 via-slate-900 to-black' : 'bg-slate-950'}
       `}>
         {/* Floating Animation for Heros */}
         <div className="w-full h-full transition-all duration-1000 group-hover/img:scale-105">
@@ -331,7 +331,7 @@ const Index = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-200 flex flex-col font-sans text-gray-900 overflow-hidden">
+    <div className="min-h-screen bg-slate-950 p-4 md:p-8 flex flex-col items-center justify-start font-sans text-white overflow-hidden">
       <div className="w-full max-w-[1440px] flex justify-end mb-4">
         {session ? (
           <div className="flex items-center gap-4 bg-slate-900/50 p-2 px-4 rounded-2xl border border-white/10 backdrop-blur-xl">
@@ -357,38 +357,26 @@ const Index = () => {
         )}
       </div>
 
-      <header className="bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between shadow-sm mb-4">
-        <div className="flex items-center gap-3">
-          <span className="text-xs text-gray-500 bg-gray-100 px-2.5 py-1 rounded-md border border-gray-200 font-mono">23/64</span>
-          <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-md px-3 py-1.5 w-64">
-            <span className="text-xs font-medium text-gray-700 truncate">Apresentação sem título</span>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" className="text-xs text-gray-700 gap-1.5">
-            <Settings className="w-3.5 h-3.5" /> Configurações
-          </Button>
-          <Button variant="ghost" size="sm" className="text-xs text-gray-700 gap-1.5">
-            Visualizar
-          </Button>
-          <Button size="sm" className="bg-pink-600 hover:bg-pink-700 text-xs font-semibold gap-1.5">
-            Publicar
-          </Button>
-        </div>
+      <header className="mb-12 text-center relative">
+        <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-96 h-96 bg-blue-600/10 rounded-full blur-[120px] pointer-events-none"></div>
+        <h1 className="text-5xl md:text-8xl font-black italic tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-purple-500 to-pink-500 mb-4 animate-in fade-in slide-in-from-top-10 duration-1000">
+          ELEMENTAL HEROES
+        </h1>
+        <p className="text-slate-400 text-sm md:text-lg max-w-3xl mx-auto leading-relaxed opacity-80">
+          A fronteira final da ciência e do entretenimento. Domine os 118 elementos da Tabela Periódica, 
+          evolua suas estratégias no sistema de batalha e torne-se um Mestre Elemental.
+        </p>
       </header>
-
-      <div className="w-full flex justify-center my-2">
-        <MainMenu activeTab={activeTab} setActiveTab={setActiveTab} role={userRole} />
-      </div>
 
       {session ? (
         <Tabs defaultValue="collection" value={activeTab} onValueChange={setActiveTab} className="w-full max-w-[1440px] flex flex-col items-center">
+          <MainMenu activeTab={activeTab} setActiveTab={setActiveTab} role={userRole} />
 
 
         <TabsContent value="collection" className="w-full animate-in fade-in zoom-in-95 duration-500">
           <div className="flex flex-col lg:flex-row gap-12 items-start justify-center w-full">
         {/* Lado Esquerdo: Tabela Periódica (Mini) */}
-        <div className="flex-1 bg-white p-8 shadow-lg border border-gray-300 min-h-[500px] relative">
+        <div className="flex-1 bg-slate-950/90 p-4 md:p-8 rounded-[2rem] border border-white/10 backdrop-blur-2xl shadow-[0_0_50px_rgba(0,0,0,0.6)] relative overflow-hidden group">
           {/* Grid Background Effect */}
           <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff05_1px,transparent_1px),linear-gradient(to_bottom,#ffffff05_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none"></div>
           
@@ -524,6 +512,7 @@ const Index = () => {
           <Ranking />
         </TabsContent>
 
+
         {(userRole === 'admin' || userRole === 'teacher') && (
           <TabsContent value="admin" className="w-full animate-in fade-in slide-in-from-bottom-10 duration-500">
             <AdminPanel userRole={userRole} initialSymbol={adminEditSymbol} />
@@ -561,7 +550,7 @@ const Index = () => {
       )}
 
       <footer className="mt-12 text-slate-600 text-[10px] flex flex-col items-center gap-2 pb-8">
-        <p>© 2026 Elemental Heroes - Baseado em Dados Científicos Reais</p>
+        <p>© 2026 Elemental Heroes Game - Baseado em Dados Científicos Reais</p>
         <div className="flex gap-4">
           <span>118 Elementos</span>
           <span>27 Atributos por Carta</span>

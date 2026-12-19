@@ -77,8 +77,7 @@ export default function CourseModulePlayer({ slug, modules, resetAt, reviewMode 
   return <section className="space-y-4">
     <div className="rounded-xl bg-background text-foreground border border-border p-4 space-y-3">
       <h2 className="text-xl font-bold">Módulos e notas</h2>
-      <p className="text-sm text-muted-foreground">Cada módulo termina com um questionário. A média final usa os pesos definidos pelo professor: soma das notas multiplicadas pelos pesos ÷ soma dos pesos.</p>
-      <p className="text-sm text-muted-foreground">{modules.map(module => `${module.title}: peso ${module.weight ?? 1}`).join(" · ")}</p>
+      <p className="text-sm text-muted-foreground">Cada módulo termina com um questionário. A média final considera todos os módulos com peso igual.</p>
       <div className="flex flex-wrap gap-2">{modules.map((module, index) => <Button key={module.id} variant={module.id === current.id ? "default" : "outline"} disabled={!preview && !reviewMode && modules.slice(0, index).some(item => grades[item.id] === undefined)} onClick={() => { setSelected(module.id); setQuiz(false); setSubmitted(null); save.reset(); }}>{module.title} · {grades[module.id] === undefined ? "Pendente" : `${(grades[module.id] / 10).toFixed(2)} / 10`}</Button>)}</div>
       <p className="font-semibold">Média final: {average === null ? "aguardando todos os questionários" : `${(average / 10).toFixed(2)} / 10`}</p>
       {(average !== null || reviewMode) && <Button onClick={finish}>{reviewMode ? "Fechar revisão" : "Concluir aula"}</Button>}

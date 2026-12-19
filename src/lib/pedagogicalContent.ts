@@ -63,88 +63,12 @@ export function classifyTopic(title: string): string {
   if (/(gás|gases|pv=nrt|boyle|charles|avogadro)/.test(t)) return "gases";
   if (/(matéria|substância|mistura|estado físico|mudança de estado|densid)/.test(t)) return "materia";
   if (/(cotidiano|cozinha|limpeza|alimento|nutriç|combust|ambient|poluição)/.test(t)) return "cotidiano";
-  if (/(bioquím|proteína|lipídio|carboidrat|enzima|dna|rna)/.test(t)) return "bioquimica";
-  if (/(ambiental|poluição|efeito estufa|ozônio|ecologia)/.test(t)) return "ambiental";
-  if (/(unidade|si\b|medição|conversão|notação)/.test(t)) return "unidades";
-  if (/(ensino|didática|pedagogia|bncc|ldb|avaliação)/.test(t)) return "ensino";
-  if (/(átomo|atomic|orbital|quântic|elétron|próton|nêutron|isótop|dalton|thomson|rutherford|bohr|modelo)/.test(t)) return "atomo";
-  if (/(tabela periódic|periódic|família|grupo|período|eletronegativid|raio atômic|energia de ioniz|mendeleev)/.test(t)) return "periodica";
-  if (/(ligaç|iônic|covalent|metálic|polaridade|geometria molecular|vsepr|hibridiz)/.test(t)) return "ligacoes";
-  if (/(reaç|estequiometr|balanceam|mol\b|rendimento|reagente limitante|cálculo)/.test(t)) return "reacoes";
-  if (/(ácid|base|ph\b|poh|arrhenius|brønsted|lewis|neutraliz|indicador|funções|inorgânic)/.test(t)) return "acidobase";
-  if (/(termoquím|entalpi|hess|calor|termodinâm|entropi|energia livre|gibbs)/.test(t)) return "termo";
-  if (/(cinétic|velocidade|catalisador|ordem de reação)/.test(t)) return "cinetica";
-  if (/(equilíbr|kc\b|kp\b|le\s?chatelier|le châtelier)/.test(t)) return "equilibrio";
-  if (/(soluç|concentração|molarid|diluiç|colig|osmose|ebulioscop|crioscop)/.test(t)) return "solucoes";
-  if (/(oxidação|redução|redox|pilha|eletróli|nox|potencial)/.test(t)) return "eletro";
-  if (/(orgânic|hidrocarbon|alcano|alceno|alcino|álcool|éster|aromát|isomeri|funç)/.test(t)) return "organica";
-  if (/(nuclear|radioatividade|meia-vida|fissão|fusão)/.test(t)) return "nuclear";
   return "geral";
 }
 
 /* Mapa completo por categoria. Cada bloco foi escrito para ser
    pedagogicamente autoaplicável, sem depender de laboratório especializado. */
 const PACKS: Record<string, Omit<PedagogicalPack, "categoria">> = {
-  "fundamentos-materia": {
-    fundamental: {
-      ideiaCentral: "A materia possui massa e ocupa espaco, apresentando estados fisicos, substancias puras e misturas.",
-      analogia: "Uma salada de frutas e uma mistura heterogenea, enquanto a agua pura e uma substancia com propriedades constantes.",
-      vocabulario: [
-        { termo: "Substancia Pura", explicacao: "Material com composicao fixa e propriedades definidas." },
-        { termo: "Mistura", explicacao: "Combinacao de duas ou mais substancias sem reacao quimica." }
-      ],
-      pratica: {
-        titulo: "Separacao de Misturas",
-        objetivo: "Diferenciar misturas homogeneas e heterogeneas.",
-        materiais: ["Agua", "Oleoo", "Sal", "Areia", "Copos"],
-        passos: ["Misture agua e oleo", "Misture agua e sal", "Observe as fases"],
-        discussao: ["Qual mistura e homogenea?", "Como separar cada componente?"]
-      },
-      perguntas: ["O que e uma substancia simples?", "Como calcular densidade?"]
-    },
-    medio: {
-      aprofundamento: "Estudo detalhado de sistemas materiais, propriedades especificas (densidade, ponto de fusao e ebulicao) e metodos de separacao fisico-quimica.",
-      conexoes: ["Fisica: estados da materia e calorimetria."],
-      exemploResolvido: {
-        enunciado: "Determine a densidade de um bloco de 50g que ocupa 25cm³.",
-        resolucao: ["d = m / V", "d = 50 / 25"],
-        resposta: "2 g/cm³"
-      },
-      questoesVestibular: ["(ENEM) Descreva um metodo de separacao para agua e oleo."],
-      autoavaliacao: ["Sei diferenciar mistura homogenea de heterogenea."]
-    },
-    bnccSugerida: ["EF06CI01", "EM13CNT301"]
-  },
-  "estrutura-atomica": {
-    fundamental: {
-      ideiaCentral: "O atomo e formado por protons, neutrons e eletrons.",
-      analogia: "O nucleo e o sol e os eletrons sao os planetas.",
-      vocabulario: [
-        { termo: "Numero Atomico", explicacao: "Quantidade de protons no nucleo (Z)." },
-        { termo: "Isotopos", explicacao: "Atomos com mesmo Z e massas diferentes." }
-      ],
-      pratica: {
-        titulo: "Montando Modelos Atomicos",
-        objetivo: "Visualizar a distribuicao das particulas subatomicas.",
-        materiais: ["Bolinhas de massa de modelar", "Palitos"],
-        passos: ["Modele protons e neutrons no centro", "Adicione eletrons nas camadas"],
-        discussao: ["O que define o elemento quimico?"]
-      },
-      perguntas: ["O que e um ion?"]
-    },
-    medio: {
-      aprofundamento: "Evolucao dos modelos atomicos de Dalton a Bohr e introducao ao modelo cuantico com numeros cuanticos e distribuicao pelo Diagrama de Pauling.",
-      conexoes: ["Fisica: espectros de emissao."],
-      exemploResolvido: {
-        enunciado: "Escreva a distribuicao do sodio (Z=11).",
-        resolucao: ["1s² 2s² 2p⁶ 3s¹"],
-        resposta: "1s² 2s² 2p⁶ 3s¹"
-      },
-      questoesVestibular: ["(FUVEST) Caracterize isotopos."],
-      autoavaliacao: ["Sei fazer distribuicao eletronica."]
-    },
-    bnccSugerida: ["EF09CI03", "EM13CNT302"]
-  },
   seduc_pedagogia: {
     fundamental: {
       ideiaCentral: "A educação no Ceará busca a equidade e o sucesso do aluno, focando em competências para a vida e cidadania crítica, integrando o saber científico ao cotidiano.",

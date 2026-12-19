@@ -37,7 +37,6 @@ export default function Perfil() {
   const [photoBase64, setPhotoBase64] = useState<string | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [profileName, setProfileName] = useState<string>("");
-  const [profileXp, setProfileXp] = useState(0);
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState("");
   const saveName = async () => {
@@ -70,7 +69,7 @@ export default function Perfil() {
       loadWallet(userId),
       loadAvatar(userId),
       isAdmin(userId),
-      supabase.from("profiles").select("username,xp,level").eq("id", userId).maybeSingle(),
+      supabase.from("profiles").select("username").eq("id", userId).maybeSingle(),
     ]);
     // garante hidrogênio inicial
     const unlocked: string[] = a?.unlocked_cards ?? [];
@@ -89,7 +88,6 @@ export default function Perfil() {
     setAvatar(a);
     setAdmin(isAdm);
     setProfileName(prof.data?.username ?? "");
-    setProfileXp(Number(prof.data?.xp ?? 0));
   };
 
   useEffect(() => {
@@ -103,7 +101,7 @@ export default function Perfil() {
 
   const lifetime = wallet?.lifetime_coins ?? 0;
   const coins = wallet?.coins ?? 0;
-  const progress = useMemo(() => xpProgress(profileXp), [profileXp]);
+  const progress = useMemo(() => xpProgress(lifetime), [lifetime]);
   const level = progress.level;
   const maxAtomic = maxAtomicForLevel(level);
   // Jogador começa no Hidrogênio (nível 1) e avança um elemento por nível
@@ -324,7 +322,7 @@ export default function Perfil() {
                 <div>
                   <div className="flex justify-between text-[10px] uppercase tracking-widest text-white/60 mb-1">
                     <span>Nível {level}</span>
-                    <span className="flex items-center gap-1"><Trophy className="w-3 h-3"/>{profileXp} XP</span>
+                    <span className="flex items-center gap-1"><Trophy className="w-3 h-3"/>{lifetime} XP</span>
                   </div>
                   <Progress value={progress.percent}/>
                   <div className="text-[10px] text-white/40 mt-1">{progress.current}/{progress.needed} para o próximo nível</div>
