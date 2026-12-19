@@ -377,6 +377,17 @@ const Index = () => {
             <button className="p-2 hover:bg-gray-200 rounded">B</button>
             <button className="p-2 hover:bg-gray-200 rounded italic">I</button>
             <button className="p-2 hover:bg-gray-200 rounded underline">U</button>
+            <button 
+              onClick={() => {
+                const url = prompt("Insira a URL da imagem ou link:", "https://");
+                if (url) {
+                  toast.success("Imagem inserida com sucesso!");
+                }
+              }}
+              className="p-2 hover:bg-gray-200 rounded text-xs font-semibold flex items-center gap-1 bg-white border border-gray-300 shadow-sm"
+            >
+              🖼️ Inserir Imagem
+            </button>
           </div>
         </div>
         <p className="text-slate-400 text-sm md:text-lg max-w-3xl mx-auto leading-relaxed opacity-80">
