@@ -25,7 +25,7 @@ export const TopicSlideEditor: React.FC<TopicSlideEditorProps> = ({
   isOpen,
   onClose,
   topicTitle,
-  initialSlides = [{ id: '1', title: 'Introdução', content: 'Digite o conteúdo detalhado, notas do orador, explicação ou bullet points...' }],
+initialSlides = [{ id: '1', title: 'Introdução', content: 'Digite o conteúdo detalhado, notas do orador, explicação ou bullet points...' }],
   onSave
 }) => {
   const [slides, setSlides] = useState<SlideItem[]>(initialSlides);
@@ -85,14 +85,14 @@ export const TopicSlideEditor: React.FC<TopicSlideEditorProps> = ({
             </div>
             <div>
               <DialogTitle className="text-xl font-black tracking-tight">
-                Editor Interativo PowerPoint & Wayground
+                Editor Interativo
               </DialogTitle>
               <p className="text-xs text-slate-400">Crie slides dinâmicos, textos interativos e mídias para: <strong className="text-blue-400">{topicTitle}</strong></p>
             </div>
           </div>
         </DialogHeader>
 
-        {/* PowerPoint Ribbon Menu Bar */}
+          {/* Ribbon Menu Bar */}
         <div className="flex flex-wrap items-center gap-2 bg-slate-900/80 border border-white/10 p-2 rounded-xl text-xs overflow-x-auto">
           <div className="flex items-center gap-1 border-r border-white/10 pr-2">
             <label className="cursor-pointer flex items-center gap-1 bg-blue-600/20 hover:bg-blue-600/40 text-blue-300 px-2.5 py-1.5 rounded-lg border border-blue-500/30 transition">
@@ -121,7 +121,7 @@ export const TopicSlideEditor: React.FC<TopicSlideEditorProps> = ({
           </div>
 
           <div className="flex items-center gap-1 border-r border-white/10 pr-2">
-            <Button variant="ghost" size="sm" onClick={() => insertMarkdown('\n> 💡 **Dica Wayground**: Insira aqui o destaque científico ou curiosidade atômica.\n')} className="text-slate-300 hover:text-white hover:bg-white/10 h-8">
+            <Button variant="ghost" size="sm" onClick={() => insertMarkdown('\n> 💡 **Dica**: Insira aqui o destaque científico ou curiosidade atômica.\n')} className="text-slate-300 hover:text-white hover:bg-white/10 h-8">
               <Sparkles className="w-3.5 h-3.5 mr-1 text-yellow-400" /> Inserir Destaque
             </Button>
             <Button variant="ghost" size="sm" onClick={() => insertMarkdown('\n### Exercício Prático\n- Questão 1: ...\n')} className="text-slate-300 hover:text-white hover:bg-white/10 h-8">
@@ -190,7 +190,7 @@ export const TopicSlideEditor: React.FC<TopicSlideEditorProps> = ({
             </div>
 
             <div className="flex-1 flex flex-col">
-              <label className="text-[10px] uppercase font-bold text-slate-400 mb-1 block">Conteúdo do Slide (Markdown / Editor Wayground)</label>
+              <label className="text-[10px] uppercase font-bold text-slate-400 mb-1 block">Conteúdo do Slide (Markdown / Editor Interativo)</label>
               <Textarea
                 value={activeSlide?.content || ''}
                 onChange={(e) => handleContentChange(e.target.value)}
@@ -202,7 +202,7 @@ export const TopicSlideEditor: React.FC<TopicSlideEditorProps> = ({
             <div className="bg-blue-950/30 border border-blue-500/20 rounded-xl p-3 flex items-center gap-3">
               <Sparkles className="w-5 h-5 text-blue-400 shrink-0" />
               <p className="text-xs text-blue-200/80">
-                <strong>Dica Wayground:</strong> Use formatação rica com tópicos e destaque de termos para maior engajamento dos alunos.
+                <strong>Dica:</strong> Use formatação rica com tópicos e destaque de termos para maior engajamento dos alunos.
               </p>
             </div>
           </div>
