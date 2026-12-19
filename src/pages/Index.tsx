@@ -331,7 +331,7 @@ const Index = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 p-4 md:p-8 flex flex-col items-center justify-start font-sans text-white overflow-hidden">
+    <div className="min-h-screen bg-gray-200 flex flex-col font-sans text-gray-900 overflow-hidden">
       <div className="w-full max-w-[1440px] flex justify-end mb-4">
         {session ? (
           <div className="flex items-center gap-4 bg-slate-900/50 p-2 px-4 rounded-2xl border border-white/10 backdrop-blur-xl">
@@ -359,10 +359,26 @@ const Index = () => {
 
       <header className="mb-12 text-center relative">
         <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-96 h-96 bg-blue-600/10 rounded-full blur-[120px] pointer-events-none"></div>
-        <h1 className="elemental-heroes-title text-5xl md:text-8xl font-extrabold tracking-tight mb-4 animate-in fade-in slide-in-from-top-10 duration-1000">
-          <span className="elemental-title-word">ELEMENTAL</span>{" "}
-          <span className="heroes-title-word">HEROES</span>
-        </h1>
+        <div className="w-full bg-white border-b border-gray-300 p-2 flex items-center gap-4 text-sm text-gray-700">
+          <div className="font-bold text-lg">editor de slide</div>
+          <div className="flex gap-2 border-l pl-4">
+            <button className="px-3 py-1 hover:bg-gray-100 rounded">Arquivo</button>
+            <button className="px-3 py-1 hover:bg-gray-100 rounded">Página Inicial</button>
+            <button className="px-3 py-1 hover:bg-gray-100 rounded">Inserir</button>
+            <button className="px-3 py-1 hover:bg-gray-100 rounded">Design</button>
+          </div>
+        </div>
+        <div className="w-full bg-gray-50 border-b border-gray-300 p-2 flex gap-6">
+          <div className="flex flex-col items-center gap-1">
+            <div className="w-10 h-10 bg-gray-200 rounded border border-gray-400"></div>
+            <span className="text-[10px]">Novo Slide</span>
+          </div>
+          <div className="flex gap-2 items-center border-l pl-4">
+            <button className="p-2 hover:bg-gray-200 rounded">B</button>
+            <button className="p-2 hover:bg-gray-200 rounded italic">I</button>
+            <button className="p-2 hover:bg-gray-200 rounded underline">U</button>
+          </div>
+        </div>
         <p className="text-slate-400 text-sm md:text-lg max-w-3xl mx-auto leading-relaxed opacity-80">
           A fronteira final da ciência e do entretenimento. Domine os 118 elementos da Tabela Periódica, 
           evolua suas estratégias no sistema de batalha e torne-se um Mestre Elemental.
@@ -377,7 +393,7 @@ const Index = () => {
         <TabsContent value="collection" className="w-full animate-in fade-in zoom-in-95 duration-500">
           <div className="flex flex-col lg:flex-row gap-12 items-start justify-center w-full">
         {/* Lado Esquerdo: Tabela Periódica (Mini) */}
-        <div className="flex-1 bg-slate-950/90 p-4 md:p-8 rounded-[2rem] border border-white/10 backdrop-blur-2xl shadow-[0_0_50px_rgba(0,0,0,0.6)] relative overflow-hidden group">
+        <div className="flex-1 bg-white p-8 shadow-lg border border-gray-300 min-h-[500px] relative">
           {/* Grid Background Effect */}
           <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff05_1px,transparent_1px),linear-gradient(to_bottom,#ffffff05_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none"></div>
           
