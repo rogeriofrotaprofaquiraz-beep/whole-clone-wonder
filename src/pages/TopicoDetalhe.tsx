@@ -22,10 +22,8 @@ import {
   Video, Paperclip, Upload, ExternalLink, Home, Smile, FileText, Wand2, Tag, Loader2, Lock, Plus, ListPlus,
 } from "lucide-react";
 import { flattenTree, hasOwnNumber, subtopicLabel } from "@/components/aula/subtopicTree";
-import { SubtopicsView } from "@/components/aula/SubtopicsDialog";
 import LockedQuiz from "@/components/LockedQuiz";
 import EditableImage from "@/components/EditableImage";
-import { usePermission } from "@/lib/permissions";
 
 
 type BnccCode = { code: string; label: string; type: "BNCC" | "BNCC_DIGITAL" };
@@ -2164,9 +2162,9 @@ export default function TopicoDetalhe() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-[#4C1D95] to-slate-900">
       <div className={`${wideDeck ? "max-w-none" : "max-w-4xl"} mx-auto w-full p-2 sm:p-4 py-6`}>
-<button type="button" onClick={() => { if (adminPreview) { setAdminPreview(false); } else { navigate(back); } }} className="inline-flex items-center gap-2 text-white/80 hover:text-white mb-4">
-          <ArrowLeft size={18} /> {adminPreview ? "Fechar visualização e voltar à edição" : "Voltar"}
-        </button>
+        <Link to={back} className="inline-flex items-center gap-2 text-white/80 hover:text-white mb-4">
+          <ArrowLeft size={18} /> 
+        </Link>
 
         {isAdmin && <div role="status" className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-950">
           <div className="text-xs font-bold uppercase tracking-wide">{adminPreview ? "Visualizando como aluno" : "Modo de edição"}</div>
@@ -2195,7 +2193,6 @@ export default function TopicoDetalhe() {
           </>}
           {(override as any)?.progress_reset_at && <span className="self-center text-xs text-white/70">Último reinício: {new Date((override as any).progress_reset_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</span>}</div>
         )}
-        {isAdmin && <div className="mb-4"><SubtopicsView items={courseStructure} /></div>}
         {((!isAdmin && (!deckDone || reviewing)) || (isAdmin && adminPreview)) ? (
           modules.length ? <CourseModulePlayer slug={slug!} modules={modules} resetAt={override?.progress_reset_at} preview={isAdmin} reviewMode={!isAdmin && reviewing} onFinish={() => {
             if (isAdmin) { setAdminPreview(false); return; }

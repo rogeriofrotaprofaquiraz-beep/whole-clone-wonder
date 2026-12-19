@@ -20,7 +20,7 @@ const ICONS = ["⚗️","🧪","⚛️","🔬","🧬","💧","🔥","⚡","🌍"
 const iconSrc = (e: string) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text x="50" y="80" font-size="80" text-anchor="middle">${e}</text></svg>`)}`;
 const SIZES = [10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 48, 60];
 
-/** Slide estilo apresentação: cabeçalho e caixa de texto com fonte, tamanho e formatação; imagem principal móvel, tamanho real, suporte a upload de imagem e tela cheia. */
+/** Slide estilo PowerPoint: cabeçalho e caixa de texto com fonte, tamanho e formatação; imagem principal móvel e ajuste automático da altura. */
 export default function SlideCanvas({ slide, editable, onChange, selected, onSelect }: {
   slide: CanvasSlide; editable?: boolean; onChange?: (p: Partial<CanvasSlide>) => void;
   selected?: string | null; onSelect?: (id: string | null) => void;

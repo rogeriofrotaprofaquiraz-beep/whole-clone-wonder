@@ -1,8 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 const supabase = createClient(process.env.VITE_SUPABASE_URL!, process.env.VITE_SUPABASE_ANON_KEY!);
 
-const COURSE_ID = '002e70d6-2c79-4664-b179-945dc25a770e';
-// Módulo 01 — Introdução à Química vinculado e publicado no Lovable.
+const COURSE_ID = 'bea67f55-082c-47a0-844e-dbd59e2386d7';
 
 const topics = [
   {
@@ -48,17 +47,14 @@ const topics = [
 ];
 
 async function run() {
-  console.log("Iniciando atualização dos tópicos do Módulo 01...");
+  console.log("Iniciando atualização dos tópicos do Módulo 00...");
   
   for (const t of topics) {
     const { error } = await supabase
       .from('course_lessons')
       .update({
         title: t.title,
-        content: t.content,
-        module_title: 'Módulo 01 — Introdução à Química',
-        module_order: 1,
-        lesson_order: t.order_index
+        content: t.content
       })
       .eq('course_id', COURSE_ID)
       .eq('order_index', t.order_index);

@@ -1,6 +1,6 @@
 # Architecture
 
-- Use courseModules for stable question IDs and weighted grading.
+- Use courseModules for grading to preserve stable question IDs.
 
 - Team multiplayer races are an objective layer across all game routes: snapshot approved class-team members, use server receipt times and teacher-reviewed claims, derive speed standings from approved claims, and never convert speed points to wallet coins; this supports printable/manual games without trusting client completion flags.
 - Scope minigame checkpoints by race ID when the disputa URL parameter is present so race attempts never overwrite solo progress.

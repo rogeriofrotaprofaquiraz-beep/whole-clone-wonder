@@ -16,7 +16,7 @@ import { CONFIG_ROLES, GAME_FEATURES, PAGE_FEATURES } from "@/lib/featureAccess"
 import { AdminPanel } from "@/components/game/AdminPanel";
 
 const ALL = "__all__";
-const STAFF = ["admin", "teacher", "moderator", "coordinator", "director", "student"];
+const STAFF = ["admin", "teacher", "moderator", "coordinator", "director"];
 type Prof = { id: string; name: string; base_role: string; class_id: string | null; builtin: boolean };
 
 export default function ControleAcesso() {

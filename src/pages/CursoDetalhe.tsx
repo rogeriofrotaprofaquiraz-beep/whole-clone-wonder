@@ -12,8 +12,7 @@ import { toast } from "sonner";
 import { areaMeta } from "@/lib/aula";
 import DOMPurify from "dompurify";
 import TopicExercise from "@/components/TopicExercise";
-
-import CourseModuleAssessments from "@/components/CourseModuleAssessments";
+import CourseChecklist from "@/components/CourseChecklist";
 
 function reviewCategoryFor(course: { title: string; area: string }): string {
   const t = (course.title + " " + course.area).toLowerCase();
@@ -39,19 +38,10 @@ function reviewCategoryFor(course: { title: string; area: string }): string {
 }
 
 type Course = { id: string; title: string; description: string | null; area: string; level: string; hours: number; image_url?: string | null; slide_url?: string | null };
-
-const MODULE_01_INTRO_TOPICS = [
-  "Conceito e importância da Química",
-  "Matéria, corpo e objeto",
-  "Estados físicos da matéria e mudanças de estado",
-  "Substâncias puras e misturas",
-  "Métodos de separação de misturas"
-];
 type Lesson = {
   id: string; title: string; content: string | null; video_url: string | null;
   order_index: number; xp_reward: number; coin_reward: number;
   image_url?: string | null; slide_url?: string | null;
-  module_title?: string | null; module_order?: number | null; lesson_order?: number | null;
 };
 
 function slugify(s: string) {
@@ -188,20 +178,6 @@ export default function CursoDetalhe() {
   const [scores, setScores] = useState<Record<string, number>>({});
   const [isAdmin, setIsAdmin] = useState(false);
 
-  const [bgMode, setBgMode] = useState<"gradient" | "texture" | "custom">(() => {
-    return (localStorage.getItem(`course_bg_${id}`) as any) || "gradient";
-  });
-  const [customBgUrl, setCustomBgUrl] = useState(() => localStorage.getItem(`course_bg_url_${id}`) || "");
-
-  const updateBg = (mode: "gradient" | "texture" | "custom", url?: string) => {
-    setBgMode(mode);
-    localStorage.setItem(`course_bg_${id}`, mode);
-    if (url !== undefined) {
-      setCustomBgUrl(url);
-      localStorage.setItem(`course_bg_url_${id}`, url);
-    }
-  };
-
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setUser(data.user));
@@ -210,35 +186,23 @@ export default function CursoDetalhe() {
   const load = async () => {
     if (!id) return;
     setLoading(true);
-    const [{ data: c }, lessonResult] = await Promise.all([
+    const [{ data: c }, { data: ls }] = await Promise.all([
       supabase.from("courses").select("id,title,description,area,level,hours,image_url,slide_url").eq("id", id).maybeSingle(),
-      (supabase as any).from("course_lessons").select("*").eq("course_id", id)
-        .order("module_order", { ascending: true, nullsFirst: false })
-        .order("lesson_order", { ascending: true, nullsFirst: false })
-        .order("order_index", { ascending: true }),
+      supabase.from("course_lessons").select("*").eq("course_id", id).order("order_index"),
     ]);
-    // Compatibilidade temporária: se as migrações ainda não chegaram ao banco,
-    // mantém a área de aprendizagem funcionando pela ordenação antiga.
-    let lessonRows = lessonResult.data;
-    if (lessonResult.error) {
-      const { data: legacyLessons } = await (supabase as any).from("course_lessons")
-        .select("*").eq("course_id", id).order("order_index", { ascending: true });
-      lessonRows = legacyLessons;
-    }
     setCourse(c as any);
-    setLessons((lessonRows ?? []) as Lesson[]);
-    if (user?.id && lessonRows?.length) {
+    setLessons((ls ?? []) as Lesson[]);
+    if (user?.id && ls?.length) {
       const { data: cs } = await supabase
         .from("lesson_completions")
         .select("lesson_id")
-        .in("lesson_id", lessonRows.map((l: any) => l.id))
+        .in("lesson_id", ls.map((l: any) => l.id))
         .eq("user_id", user.id);
       setDone(new Set((cs ?? []).map((x: any) => x.lesson_id)));
     }
     if (user?.id) {
       const { data: r } = await supabase.rpc("has_role", { _user_id: user.id, _role: "admin" });
-      const { data: t } = await supabase.rpc("has_role", { _user_id: user.id, _role: "teacher" });
-      setIsAdmin(!!r || !!t);
+      setIsAdmin(!!r);
       const { data: en } = await supabase.from("course_enrollments").select("id").eq("course_id", id).eq("user_id", user.id).limit(1);
       if (!en?.length) await supabase.from("course_enrollments").insert({ course_id: id, user_id: user.id });
       const { data: lg } = await supabase.from("activity_logs").select("page,metadata,created_at").eq("user_id", user.id).eq("action", "deck_score");
@@ -247,7 +211,7 @@ export default function CursoDetalhe() {
       (rs ?? []).forEach((r: any) => { resets[r.slug] = r.progress_reset_at; });
       const { data: lr } = await (supabase as any).from("student_lesson_resets").select("lesson_id,reset_at").eq("user_id", user.id).eq("course_id", id);
       (lr ?? []).forEach((r: any) => {
-        const l = (lessonRows ?? []).find((x: any) => x.id === r.lesson_id);
+        const l = (ls ?? []).find((x: any) => x.id === r.lesson_id);
         lessonTopics((l as any)?.content).forEach(t => {
           const s = slugifyTopic(t);
           if (!resets[s] || new Date(r.reset_at) > new Date(resets[s])) resets[s] = r.reset_at;
@@ -296,9 +260,6 @@ export default function CursoDetalhe() {
   };
 
   const progress = lessons.length ? Math.round((done.size / lessons.length) * 100) : 0;
-  const moduleCount = new Set(lessons
-    .filter(l => l.module_order != null)
-    .map(l => `${l.module_order}|${l.module_title ?? ""}`)).size;
   const m = course ? areaMeta(course.area) : null;
 
   if (loading) {
@@ -311,42 +272,18 @@ export default function CursoDetalhe() {
     </div>;
   }
 
-  const activeBgStyle = bgMode === "texture" || (bgMode === "custom" && customBgUrl) ? {
-    backgroundImage: `linear-gradient(to bottom, rgba(15, 23, 42, 0.85), rgba(15, 23, 42, 0.95)), url('${customBgUrl || "/uploads/1797463327521-0-image.png"}')`,
-    backgroundSize: "cover",
-    backgroundPosition: "center",
-    backgroundAttachment: "fixed"
-  } : {};
-
   return (
-    <div className="min-h-screen text-emerald-300 font-semibold p-4 relative transition-all duration-500" style={activeBgStyle}>
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-[#4C1D95] to-slate-900 p-4">
       <div className="max-w-5xl mx-auto py-6">
-        {editingPreview && (
-          <div className="bg-amber-300 text-amber-950 px-4 py-2.5 rounded-lg font-medium text-sm flex items-center justify-between shadow-md mb-4">
-            <span>Visualizando a disciplina: <strong>{course?.title || "Curso"}</strong>. Ao fechar, você voltará à edição.</span>
-            <Button size="sm" variant="outline" className="border-amber-900/30 bg-amber-400/50 hover:bg-amber-400 text-amber-950" onClick={() => navigate(backTo)}>
-              Fechar e voltar
-            </Button>
-          </div>
-        )}
-        <div className="flex items-center justify-between mb-4">
-          <Link to={backTo} className="inline-flex items-center gap-2 text-white/80 hover:text-white bg-black/30 px-3 py-1.5 rounded-lg">
-            <ArrowLeft size={18} /> Voltar
-          </Link>
-          {isAdmin && (
-            <div className="flex gap-2">
-              <Button size="sm" variant="secondary" onClick={() => updateBg("gradient")}>Gradiente</Button>
-              <Button size="sm" variant="secondary" onClick={() => updateBg("texture", "/uploads/1797463327521-0-image.png")}>Textura</Button>
-              <Button size="sm" variant="outline" onClick={() => toast.info("Funcionalidade de vinculação de conteúdos não implementada no backend")}>Vincular Conteúdos</Button>
-            </div>
-          )}
-        </div>
+        <Link to={backTo} className={`inline-flex items-center gap-2 mb-4 ${editingPreview ? "rounded-md bg-slate-900 px-4 py-2 font-semibold text-white hover:bg-slate-800" : "text-white/80 hover:text-white"}`}>
+          <ArrowLeft size={18} /> {editingPreview ? "Fechar visualização e voltar à edição" : "Cursos"}
+        </Link>
 
         {editingPreview && <div role="status" className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"><strong>Visualizando a disciplina:</strong> {course.title}. Ao fechar, você voltará à edição.</div>}
 
+        <CourseChecklist courseId={course.id} lessons={lessons as any} />
 
-
-        <Card className="p-6 mb-6" style={{ background: bgMode === "gradient" ? `linear-gradient(135deg, ${m!.color}, #1e293b)` : "rgba(255,255,255,0.1)", color: "#fff", border: 0, backdropFilter: bgMode !== "gradient" ? "blur(8px)" : "none" }}>
+        <Card className="p-6 mb-6" style={{ background: `linear-gradient(135deg, ${m!.color}, #1e293b)`, color: "#fff", border: 0 }}>
           <div className="flex items-start gap-4">
             <div className="text-5xl">{m!.emoji}</div>
             <div className="flex-1">
@@ -355,7 +292,6 @@ export default function CursoDetalhe() {
               <div className="flex gap-2 mt-3 flex-wrap">
                 <Badge className="bg-white/20 text-white">{m!.label}</Badge>
                 <Badge className="bg-white/20 text-white">{course.level}</Badge>
-                <Badge className="bg-white/20 text-white">{moduleCount} módulos</Badge>
                 <Badge className="bg-white/20 text-white">{lessons.length} aulas</Badge>
                 <Badge className="bg-white/20 text-white">Carga horária: {course.hours}h</Badge>
               </div>
@@ -418,16 +354,10 @@ export default function CursoDetalhe() {
 
         <div className="grid md:grid-cols-[1fr_1.4fr] gap-4">
           <Card className="p-4">
-            <div className="mb-4 p-3 bg-violet-50 border border-violet-200 rounded-lg">
-              <h3 className="text-xs font-black uppercase tracking-wide text-violet-900 mb-1">MÓDULO 01 — INTRODUÇÃO À QUÍMICA</h3>
-              <p className="text-xs text-violet-700">Tópicos principais: {MODULE_01_INTRO_TOPICS.join(" • ")}</p>
-            </div>
             <h2 className="font-bold mb-3">Aulas</h2>
             <ol className="space-y-2">
-              {lessons.map((l, index) => {
+              {lessons.map((l) => {
                 const isDone = done.has(l.id);
-                const showModule = index === 0 || (lessons[index - 1]?.module_title || "Conteúdos gerais") !== (l.module_title || "Conteúdos gerais");
-                const moduleHeading = l.module_title || "Conteúdos gerais";
                 const isActive = active?.id === l.id;
                 const open = lessonOpen(l);
                 const pct = lessonPct(l);
@@ -435,7 +365,6 @@ export default function CursoDetalhe() {
                   const prev = lessons[lessons.findIndex(x => x.id === l.id) - 1];
                   return (
                     <li key={l.id}>
-                      {showModule && <div className="mt-3 mb-1 rounded-md bg-violet-100 px-3 py-2 text-xs font-black uppercase tracking-wide text-violet-900">{moduleHeading}</div>}
                       <div className="w-full p-3 rounded-lg border bg-slate-100 text-slate-500 flex items-start gap-3 cursor-not-allowed">
                         <span className="shrink-0">🔒</span>
                         <div className="flex-1">
@@ -449,7 +378,6 @@ export default function CursoDetalhe() {
                 }
                 return (
                   <li key={l.id}>
-                    {showModule && <div className="mt-3 mb-1 rounded-md bg-violet-100 px-3 py-2 text-xs font-black uppercase tracking-wide text-violet-900">{moduleHeading}</div>}
                     <button
                       onClick={() => setActive(isActive ? null : l)}
                       className={`w-full text-left p-3 rounded-lg border transition flex items-start gap-3 ${
@@ -490,7 +418,6 @@ export default function CursoDetalhe() {
               </div>
             ) : (
               <div>
-                {active.module_title && <div className="text-xs font-bold uppercase tracking-wide text-violet-700 mb-1">{active.module_title}</div>}
                 <div className="text-xs text-slate-500 mb-1">Aula {active.order_index}</div>
                 <h2 className="text-xl font-black mb-3">{active.title}</h2>
                 {active.video_url && (
@@ -556,8 +483,6 @@ export default function CursoDetalhe() {
           />
         </div>
 
-        <CourseModuleAssessments courseId={course.id} userId={user?.id} isAdmin={isAdmin} />
-
         {user?.id && <CourseHistory courseId={course.id} lessons={lessons} userId={user.id} isAdmin={isAdmin} />}
 
         <Card className="p-6 mt-6">
@@ -581,7 +506,6 @@ export default function CursoDetalhe() {
                     <Coins size={11} />{l.coin_reward}
                   </span>
                 </div>
-                {l.module_title && <div className="text-[11px] font-bold uppercase tracking-wide text-violet-700 mb-1">{l.module_title}</div>}
                 <h3 className="font-bold text-base mb-2">{l.title}</h3>
                 {l.content && (
                   <div className="prose prose-sm max-w-none text-slate-700">

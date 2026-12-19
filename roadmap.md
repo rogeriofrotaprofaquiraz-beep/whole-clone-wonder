@@ -1,4 +1,4 @@
-# Pesos dos módulos
-- [x] Permitir definir e salvar o peso de cada módulo, preservando perguntas e respostas anteriores.
-- [x] Calcular e apresentar média ponderada; módulos anteriores usam peso 1.
-- [x] Conferir edição e envio dos pesos com dados simulados, média ponderada e celular no navegador; 18 testes específicos aprovados, incluindo gravação da média e validação dos pesos.
+# Módulos e média final
+- [x] Dividir a estrutura em módulos sem perder conteúdos e questões.
+- [x] Encerrar cada módulo com questionário, registrar notas e mostrar média final com pesos iguais.
+- [x] Testar edição, notas, retomada, revisão e celular: 331 testes aprovados; fluxo conferido com respostas de teste no navegador, gravação real na Lovable Cloud confirmada e registro temporário removido.
