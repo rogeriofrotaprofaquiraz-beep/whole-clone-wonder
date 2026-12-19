@@ -359,37 +359,6 @@ const Index = () => {
 
       <header className="mb-12 text-center relative">
         <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-96 h-96 bg-blue-600/10 rounded-full blur-[120px] pointer-events-none"></div>
-        <div className="w-full bg-white border-b border-gray-300 p-2 flex items-center gap-4 text-sm text-gray-700">
-          <div className="font-bold text-lg">editor de slide</div>
-          <div className="flex gap-2 border-l pl-4">
-            <button className="px-3 py-1 hover:bg-gray-100 rounded">Arquivo</button>
-            <button className="px-3 py-1 hover:bg-gray-100 rounded">Página Inicial</button>
-            <button className="px-3 py-1 hover:bg-gray-100 rounded">Inserir</button>
-            <button className="px-3 py-1 hover:bg-gray-100 rounded">Design</button>
-          </div>
-        </div>
-        <div className="w-full bg-gray-50 border-b border-gray-300 p-2 flex gap-6">
-          <div className="flex flex-col items-center gap-1">
-            <div className="w-10 h-10 bg-gray-200 rounded border border-gray-400"></div>
-            <span className="text-[10px]">Novo Slide</span>
-          </div>
-          <div className="flex gap-2 items-center border-l pl-4">
-            <button className="p-2 hover:bg-gray-200 rounded">B</button>
-            <button className="p-2 hover:bg-gray-200 rounded italic">I</button>
-            <button className="p-2 hover:bg-gray-200 rounded underline">U</button>
-            <button 
-              onClick={() => {
-                const url = prompt("Insira a URL da imagem ou link:", "https://");
-                if (url) {
-                  toast.success("Imagem inserida com sucesso!");
-                }
-              }}
-              className="p-2 hover:bg-gray-200 rounded text-xs font-semibold flex items-center gap-1 bg-white border border-gray-300 shadow-sm"
-            >
-              🖼️ Inserir Imagem
-            </button>
-          </div>
-        </div>
         <p className="text-slate-400 text-sm md:text-lg max-w-3xl mx-auto leading-relaxed opacity-80">
           A fronteira final da ciência e do entretenimento. Domine os 118 elementos da Tabela Periódica, 
           evolua suas estratégias no sistema de batalha e torne-se um Mestre Elemental.
