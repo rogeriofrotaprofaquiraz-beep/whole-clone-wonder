@@ -27,6 +27,13 @@ export const TopicSlideEditor: React.FC<TopicSlideEditorProps> = ({
 
   const currentSlide = slides[currentIndex] || slides[0];
 
+  // Garante que o índice atual é válido ao reabrir ou alterar slides
+  React.useEffect(() => {
+    if (currentIndex >= slides.length) {
+      setCurrentIndex(Math.max(0, slides.length - 1));
+    }
+  }, [slides.length, currentIndex]);
+
   const updateCurrentSlide = (partial: Partial<CanvasSlide>) => {
     setSlides(slides.map((s, idx) => idx === currentIndex ? { ...s, ...partial } : s));
   };
