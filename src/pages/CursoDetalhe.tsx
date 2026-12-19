@@ -12,7 +12,7 @@ import { toast } from "sonner";
 import { areaMeta } from "@/lib/aula";
 import DOMPurify from "dompurify";
 import TopicExercise from "@/components/TopicExercise";
-import CourseChecklist from "@/components/CourseChecklist";
+
 import CourseModuleAssessments from "@/components/CourseModuleAssessments";
 
 function reviewCategoryFor(course: { title: string; area: string }): string {
@@ -336,11 +336,7 @@ export default function CursoDetalhe() {
 
         {editingPreview && <div role="status" className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"><strong>Visualizando a disciplina:</strong> {course.title}. Ao fechar, você voltará à edição.</div>}
 
-        {isAdmin && (
-          <div className="mb-6">
-            <CourseChecklist courseId={course.id} lessons={lessons as any} />
-          </div>
-        )}
+
 
         <Card className="p-6 mb-6" style={{ background: bgMode === "gradient" ? `linear-gradient(135deg, ${m!.color}, #1e293b)` : "rgba(255,255,255,0.1)", color: "#fff", border: 0, backdropFilter: bgMode !== "gradient" ? "blur(8px)" : "none" }}>
           <div className="flex items-start gap-4">
