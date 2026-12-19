@@ -55,7 +55,10 @@ export default function Olimpiadas() {
   const loadStudents = async () => {
     const { data: roles } = await supabase.from("user_roles").select("user_id").eq("role", "student");
     const ids = [...new Set((roles ?? []).map((r) => r.user_id))];
-    if (!ids.length) return setStudents([]);
+    if (!ids.length) {
+      setStudents([]);
+      return;
+    }Students([]);
     const { data } = await supabase.from("profiles").select("id, username, email, is_olympiad").in("id", ids);
     const list = (data ?? []) as any[];
     setStudents(list);
