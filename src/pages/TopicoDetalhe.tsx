@@ -2164,9 +2164,9 @@ export default function TopicoDetalhe() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-[#4C1D95] to-slate-900">
       <div className={`${wideDeck ? "max-w-none" : "max-w-4xl"} mx-auto w-full p-2 sm:p-4 py-6`}>
-        <Link to={back} className="inline-flex items-center gap-2 text-white/80 hover:text-white mb-4">
-          <ArrowLeft size={18} /> 
-        </Link>
+<button type="button" onClick={() => { if (adminPreview) { setAdminPreview(false); } else { navigate(back); } }} className="inline-flex items-center gap-2 text-white/80 hover:text-white mb-4">
+          <ArrowLeft size={18} /> {adminPreview ? "Fechar visualização e voltar à edição" : "Voltar"}
+        </button>
 
         {isAdmin && <div role="status" className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-950">
           <div className="text-xs font-bold uppercase tracking-wide">{adminPreview ? "Visualizando como aluno" : "Modo de edição"}</div>
