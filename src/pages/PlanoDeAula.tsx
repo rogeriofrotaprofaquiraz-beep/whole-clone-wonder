@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Wand2, Save, BookOpen, ListChecks, Pencil, Trash2, ChevronDown, FileText } from "lucide-react";
+import { ArrowLeft, Wand2, Save, BookOpen, ListChecks, Pencil, Trash2, ChevronDown, FileText, Bold, Italic, AlignLeft, AlignCenter, AlignRight, Heading1, Heading2, List, Presentation } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 
@@ -328,7 +328,17 @@ export default function PlanoDeAula() {
               </div>
 
               <Field label="Conteúdos e Tópicos">
-                <Textarea rows={4} placeholder="Descreva os tópicos que serão abordados…" value={form.contents_topics} onChange={(e) => set("contents_topics", e.target.value)} />
+                <div className="border border-slate-200 rounded-lg overflow-hidden bg-slate-50 mb-1">
+                  <div className="flex flex-wrap items-center gap-1 p-1.5 bg-slate-100 border-b border-slate-200 text-slate-700">
+                    <span className="text-xs font-semibold px-2 text-slate-500 flex items-center gap-1"><Presentation className="w-3.5 h-3.5"/> Powerpoint Editor:</span>
+                    <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => set("contents_topics", form.contents_topics + "\n# Slide: ")} title="Inserir Título de Slide"><Heading1 className="w-3.5 h-3.5 mr-1"/> Slide</Button>
+                    <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => set("contents_topics", form.contents_topics + "\n## Tópico: ")} title="Inserir Subtópico"><Heading2 className="w-3.5 h-3.5 mr-1"/> Tópico</Button>
+                    <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => set("contents_topics", form.contents_topics + "\n- ")} title="Marcadores"><List className="w-3.5 h-3.5"/></Button>
+                    <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs font-bold" onClick={() => set("contents_topics", form.contents_topics + "**Texto em Negrito**")} title="Negrito"><Bold className="w-3.5 h-3.5"/></Button>
+                    <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs italic" onClick={() => set("contents_topics", form.contents_topics + "*Texto em Itálico*")} title="Itálico"><Italic className="w-3.5 h-3.5"/></Button>
+                  </div>
+                  <Textarea rows={5} className="border-0 focus-visible:ring-0 shadow-none bg-white" placeholder="Descreva os tópicos que serão abordados nos slides e na aula…" value={form.contents_topics} onChange={(e) => set("contents_topics", e.target.value)} />
+                </div>
               </Field>
 
               <Field label="Slides / Material">
