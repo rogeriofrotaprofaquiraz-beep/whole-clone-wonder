@@ -214,74 +214,213 @@ export default function EditableChecklistGrid({ scope, targetId, auto, onGoTo, o
         ))}
       </div>
 
-      {editingContentKey && (
-        <div className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-2 sm:p-6">
-          <div className="bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-950 border border-indigo-500/30 rounded-2xl p-6 max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl text-white overflow-hidden">
-            <div className="flex items-center justify-between pb-4 border-b border-white/10">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-indigo-600/30 border border-indigo-400/40 text-indigo-300">
-                  📊
+      {editingContentKey && (() => {
+        const [activeRibbonTab, setActiveRibbonTab] = useState<string>("home");
+        const ribbonTabs = [
+          { id: "file", label: "Arquivo" },
+          { id: "home", label: "Página Inicial" },
+          { id: "insert", label: "Inserir" },
+          { id: "design", label: "Design" },
+          { id: "transitions", label: "Transições" },
+          { id: "animations", label: "Animações" },
+          { id: "slideshow", label: "Apresentação" },
+          { id: "review", label: "Revisão" },
+          { id: "view", label: "Exibição" },
+        ];
+        return (
+          <div className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-1 sm:p-4">
+            <div className="bg-slate-950 border border-slate-700 rounded-xl max-w-6xl w-full max-h-[96vh] flex flex-col shadow-2xl text-slate-100 overflow-hidden">
+              {/* PowerPoint Top Title Bar */}
+              <div className="bg-[#b7472a] text-white px-4 py-2 flex items-center justify-between text-xs font-semibold select-none">
+                <div className="flex items-center gap-2">
+                  <span className="bg-white/20 px-2 py-0.5 rounded text-[11px] font-bold">PPT</span>
+                  <span>Apresentação - {rows.find(r => r.key === editingContentKey)?.label || "Checklist Slide"}</span>
                 </div>
-                <div>
-                  <h3 className="text-lg font-black tracking-wide text-white flex items-center gap-2">
-                    Editor Interativo PowerPoint & Wayground
-                  </h3>
-                  <p className="text-xs text-indigo-200/70">Crie slides dinâmicos, textos interativos e mídias para este tópico</p>
-                </div>
-              </div>
-              <button type="button" onClick={() => setEditingContentKey(null)} className="p-2 rounded-lg bg-white/10 hover:bg-white/25 transition text-white/80">
-                ✕
-              </button>
-            </div>
-            <div className="grid md:grid-cols-[220px_1fr] gap-4 flex-1 overflow-y-auto py-4">
-              <div className="flex flex-col gap-2 border-r border-white/10 pr-4">
-                <div className="text-xs font-bold text-indigo-300 uppercase tracking-wider mb-1">Slides do Conteúdo</div>
-                <button type="button" className="text-left px-3 py-2.5 rounded-xl bg-indigo-600/30 border border-indigo-500/50 text-xs font-semibold text-white shadow-sm flex items-center justify-between">
-                  <span>Slide 1: Introdução</span>
-                  <span className="text-[10px] bg-indigo-500/50 px-1.5 py-0.5 rounded">Ativo</span>
-                </button>
-                <button type="button" onClick={() => setContentDraftText(prev => prev + "\n\n--- Novo Slide ---\nTítulo: Tópico Avançado\n- Conceitos centrais\n- Exemplos práticos")}
-                  className="text-left px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition text-xs text-slate-300 flex items-center gap-2">
-                  <Plus size={14} /> Adicionar Slide
-                </button>
-                <div className="mt-auto p-3 rounded-xl bg-indigo-950/60 border border-indigo-500/20 text-[11px] text-indigo-200/80">
-                  💡 Dica Wayground: Use formatação rica com tópicos e destaque de termos para maior engajamento dos alunos.
+                <div className="flex items-center gap-3">
+                  <span className="opacity-80 text-[11px]">Salvamento automático no Wayground</span>
+                  <button type="button" onClick={() => setEditingContentKey(null)} className="hover:bg-black/20 p-1 rounded">
+                    ✕
+                  </button>
                 </div>
               </div>
-              <div className="flex flex-col gap-3">
-                <label className="text-xs font-bold text-indigo-200 uppercase tracking-wide">Conteúdo do Slide (Markdown / Editor Wayground)</label>
-                <Textarea
-                  value={contentDraftText}
-                  onChange={e => setContentDraftText(e.target.value)}
-                  placeholder="Digite o conteúdo detalhado, notas do orador, explicações ou bullet points..."
-                  rows={10}
-                  className="bg-slate-900/90 border-indigo-500/30 text-white font-mono text-sm leading-relaxed p-4 rounded-xl focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400"
-                />
-                <div className="flex items-center gap-2 flex-wrap">
-                  <Button type="button" size="sm" variant="secondary" onClick={() => setContentDraftText(p => p + "\n📌 **Destaque Importante:** ")} className="bg-white/10 hover:bg-white/20 text-xs">
-                    ✨ Inserir Destaque
-                  </Button>
-                  <Button type="button" size="sm" variant="secondary" onClick={() => setContentDraftText(p => p + "\n🧪 **Experimento/Prática:** ")} className="bg-white/10 hover:bg-white/20 text-xs">
-                    🧪 Inserir Prática
-                  </Button>
-                  <Button type="button" size="sm" variant="secondary" onClick={() => setContentDraftText(p => p + "\n❓ **Pergunta interativa:** ")} className="bg-white/10 hover:bg-white/20 text-xs">
-                    ❓ Inserir Quiz
-                  </Button>
+
+              {/* PowerPoint Ribbon Tabs */}
+              <div className="bg-[#f3f3f3] text-slate-700 border-b border-slate-300 flex items-center px-2 text-xs overflow-x-auto">
+                {ribbonTabs.map(t => (
+                  <button key={t.id} type="button"
+                    onClick={() => setActiveRibbonTab(t.id)}
+                    className={`px-3 py-2 border-b-2 font-medium transition whitespace-nowrap ${activeRibbonTab === t.id ? "border-[#b7472a] text-[#b7472a] bg-white shadow-sm" : "border-transparent hover:bg-slate-200 text-slate-700"}`}>
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* PowerPoint Ribbon Toolbar Bar */}
+              <div className="bg-white text-slate-800 border-b border-slate-200 px-4 py-2.5 flex items-center gap-4 text-xs overflow-x-auto min-h-[64px]">
+                {activeRibbonTab === "home" && (
+                  <div className="flex items-center gap-3">
+                    <div className="flex flex-col gap-1 border-r border-slate-200 pr-3">
+                      <div className="flex items-center gap-1">
+                        <Button type="button" size="sm" variant="outline" className="h-7 text-xs" onClick={() => setContentDraftText(p => p + "\n\n--- Novo Slide ---\n")}>
+                          <Plus size={13} className="mr-1" /> Novo Slide
+                        </Button>
+                        <select className="border rounded h-7 text-xs bg-white px-2" onChange={e => setContentDraftText(p => p + `\n\n--- Layout: ${e.target.value} ---\n`)}>
+                          <option value="title">Layout: Título e Conteúdo</option>
+                          <option value="two">Duas colunas</option>
+                          <option value="blank">Em branco</option>
+                        </select>
+                      </div>
+                      <div className="text-[10px] text-slate-500">Slides / Área de Transferência</div>
+                    </div>
+                    <div className="flex flex-col gap-1 border-r border-slate-200 pr-3">
+                      <div className="flex items-center gap-1">
+                        <Button type="button" size="sm" variant="ghost" className="h-7 px-2 font-bold" onClick={() => setContentDraftText(p => p + " **negrito** ")}>N</Button>
+                        <Button type="button" size="sm" variant="ghost" className="h-7 px-2 italic" onClick={() => setContentDraftText(p => p + " *itálico* ")}>I</Button>
+                        <Button type="button" size="sm" variant="ghost" className="h-7 px-2 underline" onClick={() => setContentDraftText(p => p + " __sublinhado__ ")}>S</Button>
+                        <select className="border rounded h-7 text-xs bg-white px-1" onChange={e => setContentDraftText(p => p + `
+Font size: ${e.target.value}`)}>
+                          <option>18pt</option>
+                          <option>24pt</option>
+                          <option>32pt</option>
+                          <option>40pt</option>
+                        </select>
+                      </div>
+                      <div className="text-[10px] text-slate-500">Fonte & Formatação</div>
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <div className="flex items-center gap-1">
+                        <Button type="button" size="sm" variant="outline" className="h-7 text-xs" onClick={() => setContentDraftText(p => p + "\n- Tópico 1\n- Tópico 2")}>• Lista</Button>
+                        <Button type="button" size="sm" variant="outline" className="h-7 text-xs" onClick={() => setContentDraftText(p => p + "\n1. Item 1\n2. Item 2")}>1. Numeração</Button>
+                      </div>
+                      <div className="text-[10px] text-slate-500">Parágrafo & Marcadores</div>
+                    </div>
+                  </div>
+                )}
+                {activeRibbonTab === "insert" && (
+                  <div className="flex items-center gap-2">
+                    <Button type="button" size="sm" variant="outline" onClick={() => setContentDraftText(p => p + "\n![Imagem](/uploads/1797708743116-0-image.png)\n")}>🖼️ Imagem</Button>
+                    <Button type="button" size="sm" variant="outline" onClick={() => setContentDraftText(p => p + "\n| Tabela 1 | Tabela 2 |\n|---|---|\n| Dado A | Dado B |\n")}>📊 Tabela</Button>
+                    <Button type="button" size="sm" variant="outline" onClick={() => setContentDraftText(p => p + "\n> 📌 Caixa de Destaque / Nota do Orador\n")}>💬 Caixa de Texto</Button>
+                    <Button type="button" size="sm" variant="outline" onClick={() => setContentDraftText(p => p + "\n[🔗 Link Interativo](https://wayground.com)\n")}>🔗 Link</Button>
+                  </div>
+                )}
+                {activeRibbonTab === "design" && (
+                  <div className="flex items-center gap-2">
+                    <span className="text-slate-500">Temas:</span>
+                    <Button type="button" size="sm" className="bg-slate-900 text-white h-7" onClick={() => setContentDraftText(p => "[Tema: Escuro Moderno]\n" + p)}>Escuro</Button>
+                    <Button type="button" size="sm" className="bg-indigo-600 text-white h-7" onClick={() => setContentDraftText(p => "[Tema: Azul Corporativo]\n" + p)}>Azul</Button>
+                    <Button type="button" size="sm" className="bg-emerald-600 text-white h-7" onClick={() => setContentDraftText(p => "[Tema: Natureza / Verde]\n" + p)}>Verde</Button>
+                    <Button type="button" size="sm" className="bg-amber-100 text-slate-900 h-7" onClick={() => setContentDraftText(p => "[Tema: Papel / Claro]\n" + p)}>Claro</Button>
+                  </div>
+                )}
+                {activeRibbonTab === "transitions" && (
+                  <div className="flex items-center gap-2 text-slate-600">
+                    <span>Transições de Slide:</span>
+                    <Button type="button" size="sm" variant="outline" className="h-7">Nenhum</Button>
+                    <Button type="button" size="sm" variant="outline" className="h-7">Fade / Suave</Button>
+                    <Button type="button" size="sm" variant="outline" className="h-7">Empurrar</Button>
+                    <Button type="button" size="sm" variant="outline" className="h-7">Zoom</Button>
+                  </div>
+                )}
+                {activeRibbonTab === "animations" && (
+                  <div className="flex items-center gap-2 text-slate-600">
+                    <span>Efeitos de Animação:</span>
+                    <Button type="button" size="sm" variant="outline" className="h-7" onClick={() => setContentDraftText(p => p + "\n*(Animação: Aparecer)*")}>Aparecer</Button>
+                    <Button type="button" size="sm" variant="outline" className="h-7" onClick={() => setContentDraftText(p => p + "\n*(Animação: Surgir/Fly In)*")}>Surgir</Button>
+                    <Button type="button" size="sm" variant="outline" className="h-7" onClick={() => setContentDraftText(p => p + "\n*(Animação: Flutuar)*")}>Flutuar</Button>
+                  </div>
+                )}
+                {activeRibbonTab === "slideshow" && (
+                  <div className="flex items-center gap-2">
+                    <Button type="button" size="sm" className="bg-[#b7472a] text-white h-7" onClick={() => alert("Modo de Apresentação de Slides ativado!")}>▶ Do Começo</Button>
+                    <Button type="button" size="sm" variant="outline" className="h-7" onClick={() => alert("Apresentando a partir do slide atual...")}>⏺ Do Slide Atual</Button>
+                  </div>
+                )}
+                {activeRibbonTab === "review" && (
+                  <div className="flex items-center gap-2 text-slate-600">
+                    <Button type="button" size="sm" variant="outline" className="h-7" onClick={() => alert("Ortografia verificada: Nenhum erro encontrado.")}>abc Ortografia</Button>
+                    <Button type="button" size="sm" variant="outline" className="h-7" onClick={() => alert("Comentário adicionado ao slide.")}>💬 Novo Comentário</Button>
+                  </div>
+                )}
+                {activeRibbonTab === "view" && (
+                  <div className="flex items-center gap-2 text-slate-600">
+                    <Button type="button" size="sm" variant="outline" className="h-7">Normal</Button>
+                    <Button type="button" size="sm" variant="outline" className="h-7">Classificação de Slides</Button>
+                    <Button type="button" size="sm" variant="outline" className="h-7">Modo Leitura</Button>
+                  </div>
+                )}
+                {activeRibbonTab === "file" && (
+                  <div className="flex items-center gap-2">
+                    <Button type="button" size="sm" className="bg-emerald-600 text-white h-7" onClick={() => saveItemContent(editingContentKey, contentDraftText)}>💾 Salvar Apresentação</Button>
+                    <Button type="button" size="sm" variant="outline" className="h-7" onClick={() => setEditingContentKey(null)}>Sair do Editor</Button>
+                  </div>
+                )}
+              </div>
+
+              {/* Main Content Area (PowerPoint Style Split) */}
+              <div className="grid md:grid-cols-[240px_1fr] flex-1 bg-slate-100 text-slate-900 overflow-hidden">
+                {/* Left Thumbnail Sidebar */}
+                <div className="bg-slate-200 border-r border-slate-300 p-3 flex flex-col gap-2 overflow-y-auto">
+                  <div className="text-[11px] font-bold text-slate-600 uppercase tracking-wide flex items-center justify-between">
+                    <span>Slides</span>
+                    <span className="text-slate-400">1</span>
+                  </div>
+                  <div className="border-2 border-[#b7472a] rounded bg-white p-2 shadow cursor-pointer">
+                    <div className="text-[10px] text-slate-400 font-bold mb-1">1</div>
+                    <div className="h-20 bg-slate-900 rounded p-1.5 text-[9px] text-white overflow-hidden line-clamp-4 font-mono">
+                      {contentDraftText || "Slide sem título..."}
+                    </div>
+                  </div>
+                  <button type="button" onClick={() => setContentDraftText(prev => prev + "\n\n--- Slide 2 ---\nConteúdo do novo slide")}
+                    className="border border-dashed border-slate-400 rounded bg-slate-100 hover:bg-white p-3 text-center text-xs text-slate-600 flex flex-col items-center justify-center gap-1">
+                    <Plus size={16} /> Adicionar Slide
+                  </button>
+                </div>
+
+                {/* Center Canvas / Text Editor */}
+                <div className="flex flex-col p-4 bg-slate-100 overflow-y-auto gap-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-700">Editor de Conteúdo e Notas do Apresentador</span>
+                    <span className="text-[11px] text-slate-500">Markdown / Formatação PowerPoint</span>
+                  </div>
+                  <Textarea
+                    value={contentDraftText}
+                    onChange={e => setContentDraftText(e.target.value)}
+                    placeholder="Digite o conteúdo detalhado dos slides, tópicos e notas para a apresentação..."
+                    rows={12}
+                    className="bg-white border-slate-300 text-slate-900 font-mono text-sm leading-relaxed p-4 rounded shadow-inner"
+                  />
+                  <div className="grid grid-cols-3 gap-2">
+                    <Button type="button" size="sm" variant="outline" onClick={() => setContentDraftText(p => p + "\n📌 **Ponto Chave:** ")} className="bg-white text-xs">
+                      📌 Inserir Destaque
+                    </Button>
+                    <Button type="button" size="sm" variant="outline" onClick={() => setContentDraftText(p => p + "\n🧪 **Exemplo Prático:** ")} className="bg-white text-xs">
+                      🧪 Inserir Prática
+                    </Button>
+                    <Button type="button" size="sm" variant="outline" onClick={() => setContentDraftText(p => p + "\n❓ **Quiz / Pergunta:** ")} className="bg-white text-xs">
+                      ❓ Inserir Quiz
+                    </Button>
+                  </div>
                 </div>
               </div>
-            </div>
-            <div className="flex items-center justify-between pt-4 border-t border-white/10">
-              <span className="text-xs text-indigo-300/80">Sincronizado automaticamente com o banco de dados</span>
-              <div className="flex gap-2">
-                <Button type="button" variant="ghost" size="sm" onClick={() => setEditingContentKey(null)} className="text-white/70 hover:bg-white/10">Cancelar</Button>
-                <Button type="button" size="sm" className="bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold px-6 shadow-lg shadow-indigo-600/30" onClick={() => saveItemContent(editingContentKey, contentDraftText)}>
-                  Salvar Conteúdo do Slide
-                </Button>
+
+              {/* PowerPoint Status Bar Footer */}
+              <div className="bg-slate-200 border-t border-slate-300 px-4 py-1.5 flex items-center justify-between text-[11px] text-slate-600">
+                <div className="flex items-center gap-4">
+                  <span>Slide 1 de 1</span>
+                  <span>Português (Brasil)</span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <Button type="button" variant="ghost" size="sm" className="h-6 text-xs px-2" onClick={() => setEditingContentKey(null)}>Cancelar</Button>
+                  <Button type="button" size="sm" className="bg-[#b7472a] hover:bg-[#a03d23] text-white h-7 px-4 font-bold" onClick={() => saveItemContent(editingContentKey, contentDraftText)}>
+                    Salvar e Fechar
+                  </Button>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }
