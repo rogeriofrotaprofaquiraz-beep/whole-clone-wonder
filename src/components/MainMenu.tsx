@@ -40,7 +40,6 @@ export function MainMenu({ activeTab, setActiveTab, role }: {
     ]},
     { label: "Aprendizagem", emoji: "🎓", items: [
       { label: "Escola", emoji: "🏫", to: "/escola" },
-      { label: "QUÍMICA 2027", emoji: "⚗️", tab: "quimica2027" },
       { label: "Química 2027 (Cursos)", emoji: "🧪", to: "/cursos" },
       { label: "Plano de Aula", emoji: "🗒️", to: "/plano-de-aula", show: staff },
       { label: "Desempenho dos alunos", emoji: "📊", to: "/desempenho", show: staff },
