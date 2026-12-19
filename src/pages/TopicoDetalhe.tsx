@@ -1,6 +1,7 @@
 import { lessonSection } from "@/lib/lessonSummary";
 import { subtopicChecklist, saveSubtopicChecklist } from "@/lib/publishChecklist";
 import TopicSlideDeck, { buildSlides } from "@/components/aula/TopicSlideDeck";
+import { TopicSlideEditor } from "@/components/TopicSlideEditor";
 import { clearLocalDeck, getDeckScore, isAfterReset, isLessonUnlocked, lessonPercent, lessonTopics, PASS_PERCENT, slugifyTopic } from "@/lib/deckScore";
 import { structureLesson, unifiedStructure } from "@/lib/courseStructure";
 import { courseModules } from "@/lib/courseModules";
@@ -1939,6 +1940,7 @@ export default function TopicoDetalhe() {
   const [access, setAccess] = useState<{ checking: boolean; message: string | null }>({ checking: true, message: null });
   const [override, setOverride] = useState<(Partial<Section> & { image_url?: string; video_url?: string; footer_image_url?: string; materials?: Material[]; daily_life?: string[]; curiosities?: string[]; fun_facts?: string[]; lesson_plan?: string; bncc_codes?: BnccCode[]; section_images?: Record<string, string>; custom_fields?: CustomField[]; subtopics?: any[]; slide_deck?: any[] | null; edit_complete?: boolean; reviewed?: boolean; published?: boolean; progress_reset_at?: string | null; updated_at?: string | null }) | null>(null);
   const [editing, setEditing] = useState(false);
+  const [slideDeckOpen, setSlideDeckOpen] = useState(false);
   const [subtopicFocus, setSubtopicFocus] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -2184,8 +2186,31 @@ export default function TopicoDetalhe() {
             ...(o || {}), section_images: settings,
             ...(synchronizedSlides !== undefined ? { slide_deck: synchronizedSlides } : {}),
           }))}
-        />}
-
+        />} 
+        <TopicSlideEditor
+          isOpen={slideEditOpen}
+          onClose={() => setSlideEditOpen(false)}
+          topicTitle={title}
+          initialSlides={slidePayload ? buildSlides(title, slidePayload.slide, slidePayload.image) : undefined}
+          onSave={async (newSlides) => {
+            if (!slidePayload) return;
+            const first = newSlides[0];
+            const serialized = JSON.stringify({
+              v: 1,
+              title: first.title,
+              body: first.lines.join('\n'),
+              bg: first.bg || '#ffffff',
+              color: first.textColor || '#111827',
+              size: first.text?.size || 18,
+              align: first.text?.align || 'left',
+              bold: false,
+              italic: false,
+              layout: first.image ? 'top' : 'none',
+              image: first.image || null,
+            });
+            await handleSaveSlide(slidePayload.subtopicIndex, serialized);
+          }}
+        />
 
         {isAdmin && (
           <div className="mb-4 flex flex-wrap gap-2"><Button variant="secondary" onClick={() => setAdminPreview((v) => !v)}>{adminPreview ? "✖ Fechar visualização e voltar à edição" : "👁️ Ver aula como aluno"}</Button>
