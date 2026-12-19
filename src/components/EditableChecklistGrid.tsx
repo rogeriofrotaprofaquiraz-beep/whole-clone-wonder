@@ -215,24 +215,69 @@ export default function EditableChecklistGrid({ scope, targetId, auto, onGoTo, o
       </div>
 
       {editingContentKey && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <div className="bg-slate-950 border border-slate-800 rounded-lg p-5 max-w-lg w-full space-y-4 text-white">
-            <h3 className="text-base font-bold flex items-center gap-2">
-              <span>📝 Lançar Conteúdo para o Item</span>
-            </h3>
-            <p className="text-xs text-slate-400">Insira abaixo o material, instrução ou descrição oficial que o administrador providenciou para este item do checklist.</p>
-            <Textarea
-              value={contentDraftText}
-              onChange={e => setContentDraftText(e.target.value)}
-              placeholder="Digite o conteúdo detalhado do item..."
-              rows={6}
-              className="bg-slate-900 border-slate-800 text-white"
-            />
-            <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="ghost" size="sm" onClick={() => setEditingContentKey(null)}>Cancelar</Button>
-              <Button type="button" size="sm" className="bg-violet-600 hover:bg-violet-700" onClick={() => saveItemContent(editingContentKey, contentDraftText)}>
-                Salvar Conteúdo
-              </Button>
+        <div className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-2 sm:p-6">
+          <div className="bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-950 border border-indigo-500/30 rounded-2xl p-6 max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl text-white overflow-hidden">
+            <div className="flex items-center justify-between pb-4 border-b border-white/10">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 rounded-xl bg-indigo-600/30 border border-indigo-400/40 text-indigo-300">
+                  📊
+                </div>
+                <div>
+                  <h3 className="text-lg font-black tracking-wide text-white flex items-center gap-2">
+                    Editor Interativo PowerPoint & Wayground
+                  </h3>
+                  <p className="text-xs text-indigo-200/70">Crie slides dinâmicos, textos interativos e mídias para este tópico</p>
+                </div>
+              </div>
+              <button type="button" onClick={() => setEditingContentKey(null)} className="p-2 rounded-lg bg-white/10 hover:bg-white/25 transition text-white/80">
+                ✕
+              </button>
+            </div>
+            <div className="grid md:grid-cols-[220px_1fr] gap-4 flex-1 overflow-y-auto py-4">
+              <div className="flex flex-col gap-2 border-r border-white/10 pr-4">
+                <div className="text-xs font-bold text-indigo-300 uppercase tracking-wider mb-1">Slides do Conteúdo</div>
+                <button type="button" className="text-left px-3 py-2.5 rounded-xl bg-indigo-600/30 border border-indigo-500/50 text-xs font-semibold text-white shadow-sm flex items-center justify-between">
+                  <span>Slide 1: Introdução</span>
+                  <span className="text-[10px] bg-indigo-500/50 px-1.5 py-0.5 rounded">Ativo</span>
+                </button>
+                <button type="button" onClick={() => setContentDraftText(prev => prev + "\n\n--- Novo Slide ---\nTítulo: Tópico Avançado\n- Conceitos centrais\n- Exemplos práticos")}
+                  className="text-left px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition text-xs text-slate-300 flex items-center gap-2">
+                  <Plus size={14} /> Adicionar Slide
+                </button>
+                <div className="mt-auto p-3 rounded-xl bg-indigo-950/60 border border-indigo-500/20 text-[11px] text-indigo-200/80">
+                  💡 Dica Wayground: Use formatação rica com tópicos e destaque de termos para maior engajamento dos alunos.
+                </div>
+              </div>
+              <div className="flex flex-col gap-3">
+                <label className="text-xs font-bold text-indigo-200 uppercase tracking-wide">Conteúdo do Slide (Markdown / Editor Wayground)</label>
+                <Textarea
+                  value={contentDraftText}
+                  onChange={e => setContentDraftText(e.target.value)}
+                  placeholder="Digite o conteúdo detalhado, notas do orador, explicações ou bullet points..."
+                  rows={10}
+                  className="bg-slate-900/90 border-indigo-500/30 text-white font-mono text-sm leading-relaxed p-4 rounded-xl focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400"
+                />
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Button type="button" size="sm" variant="secondary" onClick={() => setContentDraftText(p => p + "\n📌 **Destaque Importante:** ")} className="bg-white/10 hover:bg-white/20 text-xs">
+                    ✨ Inserir Destaque
+                  </Button>
+                  <Button type="button" size="sm" variant="secondary" onClick={() => setContentDraftText(p => p + "\n🧪 **Experimento/Prática:** ")} className="bg-white/10 hover:bg-white/20 text-xs">
+                    🧪 Inserir Prática
+                  </Button>
+                  <Button type="button" size="sm" variant="secondary" onClick={() => setContentDraftText(p => p + "\n❓ **Pergunta interativa:** ")} className="bg-white/10 hover:bg-white/20 text-xs">
+                    ❓ Inserir Quiz
+                  </Button>
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center justify-between pt-4 border-t border-white/10">
+              <span className="text-xs text-indigo-300/80">Sincronizado automaticamente com o banco de dados</span>
+              <div className="flex gap-2">
+                <Button type="button" variant="ghost" size="sm" onClick={() => setEditingContentKey(null)} className="text-white/70 hover:bg-white/10">Cancelar</Button>
+                <Button type="button" size="sm" className="bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold px-6 shadow-lg shadow-indigo-600/30" onClick={() => saveItemContent(editingContentKey, contentDraftText)}>
+                  Salvar Conteúdo do Slide
+                </Button>
+              </div>
             </div>
           </div>
         </div>

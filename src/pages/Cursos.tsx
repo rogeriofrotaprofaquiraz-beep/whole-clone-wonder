@@ -177,7 +177,7 @@ export default function Cursos() {
                         <Button variant="outline" onClick={() => navigate("/cursos/21b17d39-c183-4513-bba1-0d8d3eab5741?preview=edit")}>Ver</Button>
                       </div>
                       {isStaff && (
-                        <Button variant="secondary" className="w-full bg-slate-800 hover:bg-slate-700" onClick={() => navigate(`/cursos/${c.id}?preview=edit`)}>
+                        <Button variant="secondary" className="w-full bg-slate-800 hover:bg-slate-700" onClick={() => navigate(`/topicos`)}>
                           Gerenciar Tópicos & Aulas
                         </Button>
                       )}
