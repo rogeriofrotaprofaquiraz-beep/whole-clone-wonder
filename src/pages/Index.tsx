@@ -357,12 +357,24 @@ const Index = () => {
         )}
       </div>
 
-      <header className="mb-12 text-center relative">
-        <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-96 h-96 bg-blue-600/10 rounded-full blur-[120px] pointer-events-none"></div>
-        <p className="text-slate-400 text-sm md:text-lg max-w-3xl mx-auto leading-relaxed opacity-80">
-          A fronteira final da ciência e do entretenimento. Domine os 118 elementos da Tabela Periódica, 
-          evolua suas estratégias no sistema de batalha e torne-se um Mestre Elemental.
-        </p>
+      <header className="bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between shadow-sm mb-4">
+        <div className="flex items-center gap-3">
+          <span className="text-xs text-gray-500 bg-gray-100 px-2.5 py-1 rounded-md border border-gray-200 font-mono">23/64</span>
+          <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-md px-3 py-1.5 w-64">
+            <span className="text-xs font-medium text-gray-700 truncate">Apresentação sem título</span>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button variant="ghost" size="sm" className="text-xs text-gray-700 gap-1.5">
+            <Settings className="w-3.5 h-3.5" /> Configurações
+          </Button>
+          <Button variant="ghost" size="sm" className="text-xs text-gray-700 gap-1.5">
+            Visualizar
+          </Button>
+          <Button size="sm" className="bg-pink-600 hover:bg-pink-700 text-xs font-semibold gap-1.5">
+            Publicar
+          </Button>
+        </div>
       </header>
 
       {session ? (
