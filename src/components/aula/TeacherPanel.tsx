@@ -222,7 +222,7 @@ export function TeacherPanel({ userId, view = "gestao" }: { userId: string; view
                 </div>
                 <div className="flex flex-wrap items-center gap-2 pt-2 border-t">
                   <Button size="sm" className="flex-1" onClick={() => navigate(`/admin/material`)}>Gerenciar Tópicos & Aulas</Button>
-                  <Button size="sm" variant="secondary" onClick={() => navigate(`/professor/disciplina/${d.key}`)}>Abrir Curso</Button>
+                  <Button size="sm" variant="secondary" onClick={() => navigate(`/professor/disciplina/${d.key}?edit=1`)}>Abrir Curso</Button>
                 </div>
               </div>
             ))}
