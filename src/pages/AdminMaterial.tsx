@@ -705,7 +705,7 @@ export default function AdminMaterial() {
 
                       <div className="p-3 rounded-lg border border-dashed border-violet-300 bg-violet-50/40">
                         <div className="text-xs font-bold text-[#4C1D95] mb-2 flex items-center gap-1">
-                          <FileText size={13} /> Slide do módulo (PPT/PDF)
+                          <FileText size={13} /> Slide do módulo (Apresentação/PDF)
                         </div>
                         {c.slide_url && (
                           <a href={c.slide_url} target="_blank" rel="noopener"
@@ -1049,7 +1049,7 @@ export default function AdminMaterial() {
 
                 <div className="p-3 rounded-lg border border-dashed border-violet-300 bg-violet-50/40">
                   <div className="text-xs font-bold text-[#4C1D95] mb-2 flex items-center gap-1">
-                    <FileText size={13} /> Slide do capítulo (PPT/PDF)
+                    <FileText size={13} /> Slide do capítulo (Apresentação/PDF)
                   </div>
                   {editing.slide_url && (
                     <a href={editing.slide_url} target="_blank" rel="noopener"
@@ -1096,7 +1096,7 @@ export default function AdminMaterial() {
                       onChange={e => onUploadFile(e.target.files?.[0] ?? null, "image")} />
                   </label>
                   <label className="cursor-pointer inline-flex items-center gap-1 text-xs px-3 py-2 rounded-md bg-white border hover:bg-slate-50">
-                    <FileText size={13} /> PowerPoint / PDF / DOC
+                    <FileText size={13} /> Apresentação / PDF / DOC
                     <input type="file"
                       accept=".ppt,.pptx,.pdf,.doc,.docx,.xls,.xlsx,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/pdf"
                       className="hidden"
