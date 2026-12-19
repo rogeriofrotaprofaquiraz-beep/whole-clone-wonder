@@ -377,9 +377,12 @@ const Index = () => {
         </div>
       </header>
 
+      <div className="w-full flex justify-center my-2">
+        <MainMenu activeTab={activeTab} setActiveTab={setActiveTab} role={userRole} />
+      </div>
+
       {session ? (
         <Tabs defaultValue="collection" value={activeTab} onValueChange={setActiveTab} className="w-full max-w-[1440px] flex flex-col items-center">
-          <MainMenu activeTab={activeTab} setActiveTab={setActiveTab} role={userRole} />
 
 
         <TabsContent value="collection" className="w-full animate-in fade-in zoom-in-95 duration-500">
@@ -520,11 +523,6 @@ const Index = () => {
         <TabsContent value="ranking" className="w-full animate-in fade-in slide-in-from-top-10 duration-500">
           <Ranking />
         </TabsContent>
-
-
-
-
-
 
         {(userRole === 'admin' || userRole === 'teacher') && (
           <TabsContent value="admin" className="w-full animate-in fade-in slide-in-from-bottom-10 duration-500">
