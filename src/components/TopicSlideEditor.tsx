@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import { Plus, Trash2, ArrowUp, ArrowDown, Copy, Layers, Image as ImageIcon, Sparkles, MonitorPlay, LayoutTemplate } from 'lucide-react';
+import { Plus, Trash2, ArrowUp, ArrowDown, Copy, Layers, Image as ImageIcon, Sparkles, LayoutTemplate, Type, Mic, Video, Table, Palette, ChevronLeft } from 'lucide-react';
 import SlideCanvas, { type CanvasSlide } from '@/components/aula/SlideCanvas';
 
 interface TopicSlideEditorProps {
@@ -18,12 +19,13 @@ export const TopicSlideEditor: React.FC<TopicSlideEditorProps> = ({
   isOpen,
   onClose,
   topicTitle,
-  initialSlides = [{ title: 'Novo Slide', emoji: '💡', lines: ['Digite o conteúdo aqui...'] }],
+  initialSlides = [{ title: 'Insira o título aqui...', emoji: '💡', lines: ['Adicione conteúdo ou texto...'] }],
   onSave
 }) => {
-  const [slides, setSlides] = useState<CanvasSlide[]>(initialSlides.length ? initialSlides : [{ title: 'Novo Slide', emoji: '💡', lines: ['Digite o conteúdo aqui...'] }]);
+  const [slides, setSlides] = useState<CanvasSlide[]>(initialSlides.length ? initialSlides : [{ title: 'Insira o título aqui...', emoji: '💡', lines: ['Adicione conteúdo ou texto...'] }]);
   const [currentIndex, setCurrentIndex] = useState<number>(0);
   const [selectedObj, setSelectedObj] = useState<string | null>(null);
+  const [presentationTitle, setPresentationTitle] = useState<string>(topicTitle || 'Apresentação sem título');
 
   const currentSlide = slides[currentIndex] || slides[0];
 
@@ -38,7 +40,7 @@ export const TopicSlideEditor: React.FC<TopicSlideEditorProps> = ({
   };
 
   const addSlide = () => {
-    const newSl: CanvasSlide = { title: `Slide ${slides.length + 1}`, emoji: '📌', lines: ['Novo conteúdo...'] };
+    const newSl: CanvasSlide = { title: `Novo Slide ${slides.length + 1}`, emoji: '📌', lines: ['Texto do slide...'] };
     setSlides([...slides, newSl]);
     setCurrentIndex(slides.length);
   };
@@ -74,131 +76,140 @@ export const TopicSlideEditor: React.FC<TopicSlideEditorProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-[98vw] w-[1500px] h-[94vh] max-h-[98vh] flex flex-col p-0 overflow-hidden bg-slate-900 border-slate-800 text-slate-100">
-        {/* Barra superior estilo PowerPoint Ribbon */}
-        <DialogHeader className="px-6 py-3.5 bg-slate-950 border-b border-slate-800 flex flex-row items-center justify-between shrink-0 shadow-md">
+      <DialogContent className="max-w-[100vw] w-screen h-screen max-h-screen flex flex-col p-0 overflow-hidden bg-white text-slate-900 border-0 rounded-none">
+        
+        {/* Barra superior exata Wayground style */}
+        <div className="px-4 py-3 bg-white border-b border-slate-200 flex items-center justify-between shrink-0 shadow-sm">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-violet-600/20 text-violet-400 rounded-xl border border-violet-500/30">
-              <LayoutTemplate className="w-5 h-5" />
-            </div>
-            <div>
-              <DialogTitle className="text-base font-bold text-slate-100 flex items-center gap-2">
-                Editor de Apresentação · <span className="text-violet-400 font-extrabold">{topicTitle}</span>
-              </DialogTitle>
-              <p className="text-xs text-slate-400">Modo de edição profissional estilo PowerPoint com prévia em tempo real</p>
-            </div>
+            <Button variant="ghost" size="icon" onClick={onClose} className="rounded-full h-9 w-9 border border-slate-200 hover:bg-slate-100">
+              <ChevronLeft size={20} className="text-slate-700" />
+            </Button>
+            <Input 
+              value={presentationTitle} 
+              onChange={e => setPresentationTitle(e.target.value)}
+              className="max-w-xs h-9 font-medium text-slate-800 border-slate-200 bg-white shadow-none focus-visible:ring-1 focus-visible:ring-violet-500"
+            />
           </div>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={onClose} className="border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700">Cancelar</Button>
-            <Button className="bg-violet-600 hover:bg-violet-700 text-white font-bold px-5 shadow-lg shadow-violet-900/30" onClick={() => { onSave(slides); toast.success('Apresentação salva com sucesso!'); onClose(); }}>Salvar Apresentação</Button>
-          </div>
-        </DialogHeader>
 
-        <div className="flex flex-1 min-h-0 overflow-hidden bg-slate-900">
-          {/* Painel esquerdo: Miniaturas estilo PowerPoint */}
-          <div className="w-72 bg-slate-950/80 border-r border-slate-800 flex flex-col shrink-0">
-            <div className="p-3.5 border-b border-slate-800 flex items-center justify-between bg-slate-900/60">
-              <span className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
-                <Layers size={14} className="text-violet-400" /> Slides ({slides.length})
-              </span>
-              <Button size="sm" className="h-7 bg-violet-600 hover:bg-violet-700 text-white text-xs gap-1 font-bold shadow-sm" onClick={addSlide}>
-                <Plus size={14} /> Novo
+          <div className="flex items-center gap-4">
+            <span className="text-xs font-medium text-slate-500 font-mono">{currentIndex + 1}/{slides.length}</span>
+            <Button className="bg-violet-600 hover:bg-violet-700 text-white font-bold px-6 h-9 shadow-sm" onClick={() => { onSave(slides); toast.success('Apresentação salva com sucesso!'); onClose(); }}>Salvar</Button>
+          </div>
+        </div>
+
+        {/* Barra de Ferramentas Estilo Wayground (Texto, Imagem, Áudio, Vídeo, Tabela, Temas) */}
+        <div className="bg-slate-50/80 border-b border-slate-200 px-6 py-2 flex items-center gap-6 overflow-x-auto shrink-0 text-sm">
+          <button type="button" onClick={() => updateCurrentSlide({ title: currentSlide.title || 'Novo Título' })} className="flex items-center gap-1.5 text-slate-700 hover:text-violet-700 font-medium py-1 px-2 rounded hover:bg-white transition">
+            <Type size={16} className="text-violet-600" /> Texto
+          </button>
+          <label className="flex items-center gap-1.5 text-slate-700 hover:text-violet-700 font-medium py-1 px-2 rounded hover:bg-white transition cursor-pointer">
+            <ImageIcon size={16} className="text-violet-600" /> Imagem
+            <input type="file" accept="image/*" className="hidden" onChange={e => {
+              const f = e.target.files?.[0];
+              if (!f) return;
+              const url = URL.createObjectURL(f);
+              updateCurrentSlide({ image: url });
+              toast.success('Imagem adicionada!');
+            }} />
+          </label>
+          <button type="button" onClick={() => toast.info('Ferramenta de áudio / gravação ativada')} className="flex items-center gap-1.5 text-slate-700 hover:text-violet-700 font-medium py-1 px-2 rounded hover:bg-white transition">
+            <Mic size={16} className="text-violet-600" /> Áudio
+          </button>
+          <button type="button" onClick={() => {
+            const url = prompt('Cole a URL do vídeo do YouTube:');
+            if (url) updateCurrentSlide({ videoUrl: url });
+          }} className="flex items-center gap-1.5 text-slate-700 hover:text-violet-700 font-medium py-1 px-2 rounded hover:bg-white transition">
+            <Video size={16} className="text-violet-600" /> Vídeo
+          </button>
+          <div className="h-4 w-px bg-slate-300" />
+          <button type="button" onClick={() => toast.info('Tabelas')} className="flex items-center gap-1.5 text-slate-700 hover:text-violet-700 font-medium py-1 px-2 rounded hover:bg-white transition">
+            <Table size={16} className="text-violet-600" /> Tabela
+          </button>
+          <button type="button" onClick={() => toast.info('Formas')} className="flex items-center gap-1.5 text-slate-700 hover:text-violet-700 font-medium py-1 px-2 rounded hover:bg-white transition">
+            <LayoutTemplate size={16} className="text-violet-600" /> Formas
+          </button>
+          <button type="button" onClick={() => toast.info('Fórmula matemática')} className="flex items-center gap-1.5 text-slate-700 hover:text-violet-700 font-medium py-1 px-2 rounded hover:bg-white transition">
+            <span className="font-serif italic font-bold text-violet-600">f(x)</span> Fórmulas
+          </button>
+          <div className="h-4 w-px bg-slate-300" />
+          <button type="button" onClick={() => toast.info('Temas de cores disponíveis')} className="flex items-center gap-1.5 text-slate-700 hover:text-violet-700 font-medium py-1 px-2 rounded hover:bg-white transition">
+            <Palette size={16} className="text-violet-600" /> Temas
+          </button>
+        </div>
+
+        <div className="flex flex-1 min-h-0 bg-slate-100 overflow-hidden">
+          {/* Coluna Esquerda: Miniaturas dos Slides */}
+          <div className="w-64 bg-white border-r border-slate-200 flex flex-col shrink-0">
+            <div className="p-3 border-b border-slate-100">
+              <Button onClick={addSlide} variant="outline" className="w-full border-violet-200 text-violet-700 bg-violet-50/50 hover:bg-violet-100 hover:text-violet-800 font-semibold gap-2 shadow-none">
+                <Plus size={16} /> Adicionar
               </Button>
             </div>
 
             <div className="flex-1 overflow-y-auto p-3 space-y-3 custom-scrollbar">
               {slides.map((s, idx) => (
                 <div key={idx} onClick={() => { setCurrentIndex(idx); setSelectedObj(null); }}
-                  className={`group relative rounded-xl border cursor-pointer transition-all p-2 bg-slate-900 shadow hover:border-violet-500/50 ${currentIndex === idx ? 'border-violet-500 ring-2 ring-violet-500/20 bg-violet-950/20' : 'border-slate-800'}`}>
-                  <div className="flex items-center justify-between text-xs font-semibold text-slate-400 mb-1.5">
-                    <span className="bg-slate-800 px-1.5 py-0.5 rounded text-slate-300 font-mono">{idx + 1}</span>
-                    <div className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 bg-slate-800/90 px-1 rounded shadow-sm border border-slate-700" onClick={e => e.stopPropagation()}>
-                      <button type="button" title="Mover para cima" disabled={idx === 0} onClick={() => moveSlide(-1)} className="p-1 hover:bg-slate-700 text-slate-300 rounded disabled:opacity-30"><ArrowUp size={12} /></button>
-                      <button type="button" title="Mover para baixo" disabled={idx === slides.length - 1} onClick={() => moveSlide(1)} className="p-1 hover:bg-slate-700 text-slate-300 rounded disabled:opacity-30"><ArrowDown size={12} /></button>
-                      <button type="button" title="Excluir" onClick={removeSlide} className="p-1 hover:bg-red-950/50 text-red-400 rounded"><Trash2 size={12} /></button>
+                  className={`group relative rounded-lg border cursor-pointer transition-all p-2 bg-white shadow-sm hover:border-violet-400 ${currentIndex === idx ? 'border-2 border-violet-600 ring-2 ring-violet-500/10' : 'border-slate-200'}`}>
+                  <div className="flex items-center justify-between text-xs font-bold text-slate-500 mb-1">
+                    <span>{idx + 1}</span>
+                    <div className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-0.5 bg-white shadow rounded border border-slate-200 px-1" onClick={e => e.stopPropagation()}>
+                      <button type="button" disabled={idx === 0} onClick={() => moveSlide(-1)} className="p-0.5 hover:bg-slate-100 text-slate-600 rounded disabled:opacity-30"><ArrowUp size={10} /></button>
+                      <button type="button" disabled={idx === slides.length - 1} onClick={() => moveSlide(1)} className="p-0.5 hover:bg-slate-100 text-slate-600 rounded disabled:opacity-30"><ArrowDown size={10} /></button>
+                      <button type="button" onClick={removeSlide} className="p-0.5 hover:bg-red-50 text-red-600 rounded"><Trash2 size={10} /></button>
                     </div>
                   </div>
-                  <div className="pointer-events-none transform scale-[0.42] origin-top-left w-[238%] -mb-[46%] rounded-lg overflow-hidden border border-slate-700 shadow bg-white">
+                  <div className="pointer-events-none transform scale-[0.38] origin-top-left w-[260%] -mb-[52%] rounded overflow-hidden border border-slate-200 bg-white">
                     <SlideCanvas slide={s} />
                   </div>
-                  <div className="text-xs font-bold text-slate-200 truncate mt-1 flex items-center gap-1.5">
-                    <span>{s.emoji}</span>
-                    <span className="truncate">{s.title || 'Slide sem título'}</span>
+                  <div className="text-[11px] text-slate-700 truncate mt-1 font-medium">
+                    {s.title || 'Slide sem título'}
                   </div>
                 </div>
               ))}
-            </div>
 
-            <div className="p-3 border-t border-slate-800 bg-slate-900/60 flex items-center justify-between">
-              <Button variant="outline" size="sm" className="text-xs gap-1 border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700" onClick={duplicateSlide}><Copy size={12} /> Duplicar</Button>
-              <Button variant="outline" size="sm" className="text-xs text-red-400 border-slate-700 bg-slate-800 hover:bg-red-950/40 hover:text-red-300 gap-1" onClick={removeSlide}><Trash2 size={12} /> Excluir</Button>
-            </div>
-          </div>
-
-          {/* Área principal: Palco estilo PowerPoint em tamanho real */}
-          <div className="flex-1 flex flex-col min-h-0 p-6 overflow-y-auto bg-slate-950">
-            <div className="max-w-5xl w-full mx-auto space-y-4">
-              <div className="bg-slate-900 rounded-2xl shadow-2xl p-6 border border-slate-800 flex flex-col gap-4">
-                <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-                  <div className="flex items-center gap-3">
-                    <div className="bg-violet-600/20 text-violet-400 font-black px-3 py-1 rounded-lg text-sm border border-violet-500/30">
-                      Slide {currentIndex + 1} de {slides.length}
-                    </div>
-                    <Input 
-                      className="font-bold text-base max-w-sm h-9 bg-slate-800 border-slate-700 text-slate-100 focus-visible:ring-violet-500"
-                      value={currentSlide.title}
-                      onChange={e => updateCurrentSlide({ title: e.target.value })}
-                      placeholder="Título principal do slide..."
-                    />
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Button variant="outline" size="sm" className="border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700" disabled={currentIndex === 0} onClick={() => setCurrentIndex(currentIndex - 1)}>Anterior</Button>
-                    <Button variant="outline" size="sm" className="border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700" disabled={currentIndex === slides.length - 1} onClick={() => setCurrentIndex(currentIndex + 1)}>Próximo</Button>
-                  </div>
-                </div>
-
-                <SlideCanvas slide={currentSlide} editable={true} onChange={updateCurrentSlide} selected={selectedObj} onSelect={setSelectedObj} />
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-slate-800">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wider flex items-center gap-1">
-                      <ImageIcon size={14} className="text-violet-400" /> Imagem Ilustrativa (URL ou Upload)
-                    </label>
-                    <div className="flex gap-2">
-                      <Input 
-                        placeholder="https://exemplo.com/imagem.png" 
-                        value={currentSlide.image || ''} 
-                        onChange={e => updateCurrentSlide({ image: e.target.value || undefined })} 
-                        className="text-sm bg-slate-800 border-slate-700 text-slate-100"
-                      />
-                      <label className="cursor-pointer bg-violet-600/20 hover:bg-violet-600/30 text-violet-300 border border-violet-500/30 px-3 py-1.5 rounded-md text-xs font-bold flex items-center gap-1 shrink-0 transition">
-                        Enviar
-                        <input type="file" accept="image/*" className="hidden" onChange={async e => {
-                          const f = e.target.files?.[0];
-                          if (!f) return;
-                          const url = URL.createObjectURL(f);
-                          updateCurrentSlide({ image: url });
-                          toast.success('Imagem carregada com sucesso!');
-                        }} />
-                      </label>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wider flex items-center gap-1">
-                      <Sparkles size={14} className="text-violet-400" /> Notas do Apresentador
-                    </label>
-                    <Input 
-                      placeholder="Notas ou explicação oral para este slide..."
-                      value={currentSlide.imageCaption || ''}
-                      onChange={e => updateCurrentSlide({ imageCaption: e.target.value })}
-                      className="text-sm bg-slate-800 border-slate-700 text-slate-100"
-                    />
-                  </div>
-                </div>
+              <div className="pt-2">
+                <Button onClick={addSlide} variant="ghost" className="w-full text-xs text-slate-500 hover:text-slate-800 border border-dashed border-slate-300">
+                  + Adicionar
+                </Button>
               </div>
             </div>
           </div>
+
+          {/* Área Central: Palco do Slide em destaque e Notas abaixo */}
+          <div className="flex-1 flex flex-col min-h-0 p-6 overflow-y-auto bg-slate-100">
+            <div className="max-w-4xl w-full mx-auto flex flex-col gap-4 flex-1">
+              
+              {/* Canvas em tamanho grande */}
+              <div className="bg-white rounded-xl shadow-lg p-8 border border-slate-200 flex flex-col justify-center min-h-[480px]">
+                <div className="mb-4">
+                  <Input 
+                    className="font-extrabold text-2xl border-0 border-b border-transparent hover:border-slate-200 focus:border-violet-500 rounded-none px-0 shadow-none text-slate-900 bg-transparent"
+                    value={currentSlide.title}
+                    onChange={e => updateCurrentSlide({ title: e.target.value })}
+                    placeholder="Insira o título aqui..."
+                  />
+                </div>
+
+                <SlideCanvas slide={currentSlide} editable={true} onChange={updateCurrentSlide} selected={selectedObj} onSelect={setSelectedObj} />
+              </div>
+
+              {/* Notas do slide (idêntico ao wayground) */}
+              <div className="bg-white rounded-xl shadow-sm p-4 border border-slate-200">
+                <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">
+                  Notas do slide
+                </label>
+                <Textarea 
+                  placeholder="Adicione notas do apresentador para este slide (opcional). Somente você poderá vê-las."
+                  value={currentSlide.imageCaption || ''}
+                  onChange={e => updateCurrentSlide({ imageCaption: e.target.value })}
+                  className="text-sm border-slate-200 resize-none bg-white text-slate-800 focus-visible:ring-violet-500"
+                  rows={3}
+                />
+              </div>
+
+            </div>
+          </div>
+
         </div>
       </DialogContent>
     </Dialog>
