@@ -359,9 +359,9 @@ const Index = () => {
 
       <header className="bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between shadow-sm mb-4">
         <div className="flex items-center gap-3">
-          <span className="text-xs text-gray-500 bg-gray-100 px-2.5 py-1 rounded-md border border-gray-200 font-mono">23/64</span>
-          <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-md px-3 py-1.5 w-64">
-            <span className="text-xs font-medium text-gray-700 truncate">Apresentação sem título</span>
+          <span className="text-xs text-violet-700 bg-violet-50 px-2.5 py-1 rounded-md border border-violet-200 font-mono font-bold">PowerPoint Deck</span>
+          <div className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-md px-3 py-1.5 w-72">
+            <span className="text-xs font-semibold text-gray-800 truncate">Estrutura — Apresentação Elemental</span>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -369,10 +369,10 @@ const Index = () => {
             <Settings className="w-3.5 h-3.5" /> Configurações
           </Button>
           <Button variant="ghost" size="sm" className="text-xs text-gray-700 gap-1.5">
-            Visualizar
+            Modo Apresentação
           </Button>
-          <Button size="sm" className="bg-pink-600 hover:bg-pink-700 text-xs font-semibold gap-1.5">
-            Publicar
+          <Button size="sm" className="bg-pink-600 hover:bg-pink-700 text-xs font-semibold gap-1.5 shadow">
+            Apresentar
           </Button>
         </div>
       </header>
