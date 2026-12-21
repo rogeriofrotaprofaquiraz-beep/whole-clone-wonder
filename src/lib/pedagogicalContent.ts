@@ -85,6 +85,56 @@ export function classifyTopic(title: string): string {
 /* Mapa completo por categoria. Cada bloco foi escrito para ser
    pedagogicamente autoaplicável, sem depender de laboratório especializado. */
 const PACKS: Record<string, Omit<PedagogicalPack, "categoria">> = {
+  "o-que-e-quimica": {
+    fundamental: {
+      ideiaCentral: "A química estuda a matéria, suas transformações e a energia envolvida nesses processos.",
+      analogia: "O estudo da química é como entender a receita e os ingredientes de tudo o que existe no universo.",
+      vocabulario: [
+        { termo: "Matéria", explicacao: "Tudo o que tem massa e ocupa espaço no universo." },
+        { termo: "Transformação Química", explicacao: "Processo em que substâncias originais se transformam em novas substâncias." }
+      ],
+      pratica: {
+        titulo: "O que nos rodeia",
+        objetivo: "Identificar materiais e transformações no dia a dia.",
+        materiais: ["Água", "Sal", "Açúcar", "Vinagre", "Bicarbonato de sódio", "Copos plásticos"],
+        passos: [
+          "Observe diferentes objetos ao seu redor.",
+          "Classifique-os em sólidos, líquidos ou gasosos.",
+          "Note as transformações simples ao misturar ingredientes na cozinha."
+        ],
+        discussao: ["O que diferencia um sólido de um líquido?", "Como percebemos que uma transformação química ocorreu?"],
+        seguranca: "Sempre realize atividades com supervisão e nunca prove substâncias desconhecidas."
+      },
+      perguntas: [
+        "O que é química e por que ela é importante?",
+        "Dê dois exemplos de transformações da matéria no cotidiano."
+      ]
+    },
+    medio: {
+      aprofundamento: "A química investiga a estrutura, composição, propriedades da matéria e as mudanças que ela sofre através de interações energéticas, servindo de base para a biologia, física e tecnologia.",
+      conexoes: [
+        "Biologia: processos metabólicos celulares e respiração.",
+        "Física: termodinâmica e estrutura atômica."
+      ],
+      exemploResolvido: {
+        enunciado: "Classifique como fenômeno físico ou químico: (a) queima da madeira; (b) fusão do gelo.",
+        resolucao: [
+          "(a) A queima altera a composição da madeira gerando cinzas e gases (fenômeno químico).",
+          "(b) A fusão muda apenas o estado físico da água de sólido para líquido sem alterar sua fórmula H2O (fenômeno físico)."
+        ],
+        resposta: "(a) Químico; (b) Físico"
+      },
+      questoesVestibular: [
+        "(ENEM) Questão clássica sobre diferenciação entre fenômenos físicos e químicos no cotidiano."
+      ],
+      autoavaliacao: [
+        "Compreendo o objeto de estudo da química.",
+        "Diferencio fenômenos físicos e químicos.",
+        "Reconheço a presença da química no meu dia a dia."
+      ]
+    },
+    bnccSugerida: ["EF06CI01", "EM13CNT101"]
+  },
   "fundamentos-materia": {
     fundamental: {
       ideiaCentral: "A materia possui massa e ocupa espaco, apresentando estados fisicos, substancias puras e misturas.",
