@@ -12,8 +12,8 @@ import { toast } from "sonner";
 import { areaMeta } from "@/lib/aula";
 import DOMPurify from "dompurify";
 import TopicExercise from "@/components/TopicExercise";
+
 import CourseModuleAssessments from "@/components/CourseModuleAssessments";
-import CourseChecklist from "@/components/CourseChecklist";
 
 function reviewCategoryFor(course: { title: string; area: string }): string {
   const t = (course.title + " " + course.area).toLowerCase();
@@ -557,12 +557,6 @@ export default function CursoDetalhe() {
         </div>
 
         <CourseModuleAssessments courseId={course.id} userId={user?.id} isAdmin={isAdmin} />
-
-        {isAdmin && (
-          <div className="mt-6">
-            <CourseChecklist courseId={course.id} lessons={lessons} />
-          </div>
-        )}
 
         {user?.id && <CourseHistory courseId={course.id} lessons={lessons} userId={user.id} isAdmin={isAdmin} />}
 
