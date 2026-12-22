@@ -57,7 +57,7 @@ const ElementCard = ({ element }: { element: PeriodicElement }) => {
     <div className={`
       relative p-6 rounded-[2rem] w-[400px] h-[1333px] text-white font-sans
       animate-in fade-in zoom-in duration-700 border-[3px] ${frame.ring} ${frame.glow} overflow-hidden group flex flex-col
-      ${isGas ? 'backdrop-blur-2xl bg-slate-900/40' : 'bg-slate-900'}
+      ${isGas ? 'backdrop-blur-2xl bg-slate-950/90' : 'bg-slate-950'}
     `}>
       {/* Carbon Fiber / Grid Pattern */}
       <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#38bdf8_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none" />
